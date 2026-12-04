@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   TrendingDown,
   BellRing,
@@ -58,6 +58,7 @@ interface CashFlowReportsViewProps {
   bills: BillItem[];
   transactions: TransactionRecord[];
   budgetAlerts: BudgetAlertRecord[];
+  initialTab?: 'charts' | 'spreadsheet' | 'alerts';
   onApplySavingsSuggestion: (suggestion: CostReductionSuggestion) => void;
   onTriggerPushNotification: (title: string, body: string) => void;
 }
@@ -67,10 +68,14 @@ export function CashFlowReportsView({
   bills,
   transactions,
   budgetAlerts,
+  initialTab = 'charts',
   onApplySavingsSuggestion,
   onTriggerPushNotification,
 }: CashFlowReportsViewProps) {
-  const [studioTab, setStudioTab] = useState<'charts' | 'spreadsheet' | 'alerts'>('charts');
+  const [studioTab, setStudioTab] = useState<'charts' | 'spreadsheet' | 'alerts'>(initialTab);
+  useEffect(() => {
+    setStudioTab(initialTab);
+  }, [initialTab]);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(5);
   const [appliedSuggestions, setAppliedSuggestions] = useState<Record<string, boolean>>({});
   const [customAlertCategory, setCustomAlertCategory] = useState('Transporte App (Uber & 99)');
@@ -109,28 +114,28 @@ export function CashFlowReportsView({
       label: 'Faturas Nubank/Inter & Aporte CDB Porquinho',
       amount: predicted.personalBillsTotal,
       pct: predicted.personalBillsPct,
-      color: '#0B130F',
+      color: '#6366F1',
     },
     {
       id: 'house_share',
       label: 'Sua Metade da Casa (Claro, Mercado, Saúde)',
       amount: houseSplit.eachShare50,
       pct: predicted.userHouseSharePct,
-      color: '#56AD17',
+      color: '#8CE02C',
     },
     {
       id: 'savings_sobra',
       label: 'Sobra Livre Prevista no Mês',
       amount: predicted.predictedLeftover,
       pct: predicted.predictedLeftoverPct,
-      color: '#0F766E',
+      color: '#3B82F6',
     },
     {
       id: 'day_to_day',
       label: 'Gastos Dia a Dia (Padaria, Pix & Lanches)',
       amount: predicted.dayToDayBudget,
       pct: predicted.dayToDayPct,
-      color: '#736E5B',
+      color: '#A78BFA',
     },
   ];
 
@@ -435,28 +440,28 @@ export function CashFlowReportsView({
                         <span className="font-display-num text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] mb-1.5 tabular-nums whitespace-nowrap">
                           R$ {Math.round(item.leftover)}
                         </span>
-                        <div className="w-full max-w-[36px] h-32 rounded-sm overflow-hidden flex flex-col-reverse gap-0.5 bg-[#E2D8C2] dark:bg-[#1B2820]">
+                        <div className="w-full max-w-[36px] h-32 rounded-md overflow-hidden flex flex-col-reverse gap-0.5 bg-slate-200/70 dark:bg-white/[0.06]">
                           <div
                             style={{ height: `${houseHeight}%` }}
-                            className="bg-[#0B130F] dark:bg-[#3A4F41] w-full transition-all duration-300"
+                            className="bg-[#6366F1] w-full transition-all duration-300"
                             title={`Casa: R$ ${formatBRL(item.house)}`}
                           />
                           <div
                             style={{ height: `${personalHeight}%` }}
-                            className="bg-[#56AD17] dark:bg-[#8CE02C] w-full transition-all duration-300"
+                            className="bg-[#8CE02C] w-full transition-all duration-300"
                             title={`Pessoal: R$ ${formatBRL(item.personal)}`}
                           />
                           <div
                             style={{ height: `${leftoverHeight}%` }}
-                            className="bg-[#0F766E] dark:bg-[#2DD4BF] w-full transition-all duration-300"
+                            className="bg-[#38BDF8] w-full transition-all duration-300"
                             title={`Sobra: R$ ${formatBRL(item.leftover)}`}
                           />
                         </div>
                         <span
                           className={`mt-2 text-xs font-semibold ${
                             isSelected
-                              ? 'text-[#3F8A0E] dark:text-[#8CE02C]'
-                              : 'text-[#5F5D4D] dark:text-[#8B9B8E]'
+                              ? 'text-[#4C9A10] dark:text-[#8CE02C]'
+                              : 'text-slate-500 dark:text-[#98A2C3]'
                           }`}
                         >
                           {item.month}
@@ -467,17 +472,17 @@ export function CashFlowReportsView({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-display-num text-slate-600 dark:text-[#98A2C3] tabular-nums">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#0B130F] dark:bg-[#3A4F41]" /> Casa (R${' '}
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#6366F1]" /> Casa (R${' '}
                   {formatBRL(activeMonthData.house)})
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#56AD17] dark:bg-[#8CE02C]" /> Pessoal &amp; CDB (R${' '}
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#8CE02C]" /> Pessoal &amp; CDB (R${' '}
                   {formatBRL(activeMonthData.personal)})
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#0F766E] dark:bg-[#2DD4BF]" /> Sobra Livre (R${' '}
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#38BDF8]" /> Sobra Livre (R${' '}
                   {formatBRL(activeMonthData.leftover)})
                 </span>
               </div>
@@ -777,7 +782,7 @@ export function CashFlowReportsView({
                     Simulador Patrimonial &ldquo;E se?&rdquo; — 100% CDI
                   </h2>
                   <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
-                    Simule quanto vocês acumulam ajustando aportes extras e cortes de gastos
+                    Simulação projetada — estes valores são estimativas e não representam saldo ou rendimento real bancário.
                   </p>
                 </div>
               </div>

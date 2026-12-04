@@ -3,187 +3,159 @@
 
 @layer base {
   :root {
-    --tp-canvas: #F7F2E6;
-    --tp-surface: #FFFCF5;
-    --tp-subtle: #EFE7D4;
-    --tp-ink: #0F3D22;
-    --tp-muted: #586A5B;
-    --tp-rule: #E4DAC2;
-    --tp-rule-strong: #0F3D22;
-    --tp-lime: #8CE02C;
-    --tp-emerald: #1B6B38;
-    --tp-gold: #F4A91E;
-    --tp-teal: #0F766E;
-    --tp-vermilion: #C83E2B;
-    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --tp-glow: rgba(140, 224, 44, 0.14);
-    --sh-card:
-      0 1px 0 rgba(255, 255, 255, 0.85) inset,
-      0 1px 3px rgba(15, 61, 34, 0.05),
-      0 12px 28px -16px rgba(15, 61, 34, 0.12);
+    --paper: #F4F6FB;
+    --paper-2: #E8ECF7;
+    --card: rgba(255, 255, 255, 0.88);
+    --ink: #0F172A;
+    --ink-2: #52607A;
+    --line: rgba(15, 23, 42, 0.1);
+    --tapioca: #0E4D2A;
+    --tapioca-deep: #101A38;
+    --pay: #8CE02C;
+    --pay-ink: #0E2A12;
+    --gold: #FFB81C;
+    --accent-blue: #4F7BFF;
+    --accent-violet: #7C5CFF;
+    --danger: #F87171;
+    --radius: 24px;
+    --radius-sm: 14px;
+    --radius-pill: 999px;
+    --ease-tapioca: cubic-bezier(0.22, 0.8, 0.24, 1);
   }
 
   .dark {
-    --tp-canvas: #07110B;
-    --tp-surface: #0D1B12;
-    --tp-subtle: #13261A;
-    --tp-ink: #FBF6EA;
-    --tp-muted: #93A897;
-    --tp-rule: #1C3323;
-    --tp-rule-strong: #FBF6EA;
-    --tp-lime: #8CE02C;
-    --tp-emerald: #8CE02C;
-    --tp-gold: #FBBF24;
-    --tp-teal: #2DD4BF;
-    --tp-vermilion: #F9735B;
-    --tp-glow: rgba(140, 224, 44, 0.12);
-    --sh-card:
-      0 0 0 1px rgba(140, 224, 44, 0.06) inset,
-      0 20px 40px -20px rgba(0, 0, 0, 0.78);
+    --paper: #070B19;
+    --paper-2: rgba(255, 255, 255, 0.08);
+    --card: rgba(255, 255, 255, 0.055);
+    --ink: #F4F7FB;
+    --ink-2: #98A6C7;
+    --line: rgba(255, 255, 255, 0.12);
+    --tapioca: #8CE02C;
+    --tapioca-deep: rgba(18, 28, 66, 0.72);
+    --pay: #8CE02C;
+    --pay-ink: #0E2A12;
+    --gold: #FFB81C;
+    --accent-blue: #60A5FA;
+    --accent-violet: #818CF8;
+    --danger: #F87171;
   }
 
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: var(--tp-canvas);
-    color: var(--tp-ink);
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--paper);
+    color: var(--ink);
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.012em;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
     text-wrap: pretty;
-    background-color: var(--tp-canvas);
-    color: var(--tp-ink);
+    background-color: var(--paper);
+    color: var(--ink);
   }
 
-  /* 100% Sans-Serif Clean Typography */
   h1,
   h2,
   h3,
   h4,
   .font-editorial,
-  .font-accent-serif,
   .font-broadsheet {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-style: normal;
-    letter-spacing: -0.028em;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
     text-wrap: balance;
+  }
+
+  .font-display-num {
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
   }
 
   .font-mono-num,
   .font-code {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
-    font-feature-settings: 'tnum', 'zero';
-    letter-spacing: -0.02em;
-  }
-
-  .font-display-num {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum' 1;
-    letter-spacing: -0.03em;
+  }
+
+  .font-eyebrow {
+    font-family: 'JetBrains Mono', 'Manrope', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
   }
 }
 
-/* Tapioca Pay Warm Architectural Surface */
-.bento-card {
-  position: relative;
-  --mx: 50%;
-  --my: 0%;
-  box-shadow: var(--sh-card);
-  transition:
-    border-color 200ms var(--ease-out),
-    background-color 200ms var(--ease-out),
-    box-shadow 200ms var(--ease-out);
-}
-
-.bento-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(360px circle at var(--mx) var(--my), var(--tp-glow), transparent 65%);
-  transition: opacity 240ms var(--ease-out);
-}
-
-.bento-card:hover::after {
-  opacity: 1;
-}
-
-.bento-card:hover {
-  border-color: rgba(120, 214, 28, 0.45);
-}
-
-.dark .bento-card:hover {
-  border-color: rgba(140, 224, 44, 0.4);
-}
-
-/* Soft static botanical & golden tapioca ambient wash */
-.tp-aurora {
-  position: fixed;
-  inset: -18% -10% auto;
-  height: 48vh;
-  z-index: 0;
-  pointer-events: none;
-  filter: blur(60px);
-  opacity: 0.34;
+/* Soft purple/blue atmospheric backdrop inspired by atask'i */
+.ataski-backdrop {
   background:
-    radial-gradient(38% 48% at 15% 24%, rgba(140, 224, 44, 0.22), transparent 72%),
-    radial-gradient(34% 42% at 85% 18%, rgba(244, 169, 30, 0.16), transparent 72%);
+    radial-gradient(75% 55% at 15% 0%, rgba(124, 92, 255, 0.14), transparent 65%),
+    radial-gradient(65% 50% at 88% 12%, rgba(79, 123, 255, 0.12), transparent 60%),
+    linear-gradient(165deg, #EEF2FF 0%, #F4F6FB 55%, #E8ECFA 100%);
 }
 
-.dark .tp-aurora {
-  opacity: 0.18;
+.dark .ataski-backdrop {
+  background:
+    radial-gradient(75% 55% at 18% -5%, rgba(124, 92, 255, 0.34), transparent 62%),
+    radial-gradient(68% 52% at 86% 12%, rgba(59, 130, 246, 0.28), transparent 58%),
+    radial-gradient(50% 40% at 50% 95%, rgba(99, 102, 241, 0.16), transparent 65%),
+    linear-gradient(165deg, #060916 0%, #0B122A 48%, #121739 100%);
 }
 
-.tp-grain {
-  isolation: isolate;
+/* Frosted glass card system */
+.bento-card,
+.glass-card {
+  position: relative;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 16px 36px -20px rgba(15, 23, 42, 0.14);
+  transition:
+    border-color 220ms var(--ease-tapioca),
+    background-color 220ms var(--ease-tapioca),
+    box-shadow 220ms var(--ease-tapioca);
 }
 
-.tp-reveal {
-  opacity: 0;
-  transform: translateY(6px);
-  animation: tp-rise 260ms var(--ease-out) forwards;
-  animation-delay: calc(var(--i, 0) * 35ms);
+.dark .bento-card,
+.dark .glass-card {
+  background-color: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.09) inset,
+    0 22px 48px -22px rgba(3, 6, 20, 0.8);
 }
 
-.tp-stagger > * {
-  opacity: 0;
-  animation: tp-rise 260ms var(--ease-out) forwards;
-}
-.tp-stagger > *:nth-child(1) { animation-delay: 20ms; }
-.tp-stagger > *:nth-child(2) { animation-delay: 50ms; }
-.tp-stagger > *:nth-child(3) { animation-delay: 80ms; }
-.tp-stagger > *:nth-child(4) { animation-delay: 110ms; }
-.tp-stagger > *:nth-child(5) { animation-delay: 140ms; }
-.tp-stagger > *:nth-child(6) { animation-delay: 170ms; }
-
-@keyframes tp-rise {
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.bento-card:hover,
+.glass-card:hover {
+  border-color: rgba(99, 102, 241, 0.32);
 }
 
-/* Subtle tactile controls */
+.dark .bento-card:hover,
+.dark .glass-card:hover {
+  border-color: rgba(140, 224, 44, 0.35);
+}
+
+/* Tactile controls */
 button,
 [role='button'] {
   transition:
-    transform 140ms var(--ease-out),
-    box-shadow 180ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
+    transform 160ms var(--ease-tapioca),
+    background-color 180ms var(--ease-tapioca),
+    border-color 180ms var(--ease-tapioca),
+    color 180ms var(--ease-tapioca),
+    opacity 180ms var(--ease-tapioca);
 }
 
 button:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.982);
 }
 
 @layer base {
@@ -192,15 +164,6 @@ button:active:not(:disabled) {
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #1B6B38;
-    outline-offset: 2px;
-  }
-
-  .dark button:focus-visible,
-  .dark a:focus-visible,
-  .dark input:focus-visible,
-  .dark select:focus-visible,
-  .dark textarea:focus-visible {
     outline: 2px solid #8CE02C;
     outline-offset: 2px;
   }
@@ -209,22 +172,36 @@ button:active:not(:disabled) {
 input:focus,
 select:focus,
 textarea:focus {
-  box-shadow: 0 0 0 3px rgba(140, 224, 44, 0.22);
-  border-color: #1B6B38;
-  outline: none;
-}
-
-.dark input:focus,
-.dark select:focus,
-.dark textarea:focus {
   border-color: #8CE02C;
+  outline: 2px solid rgba(140, 224, 44, 0.45);
+  outline-offset: 1px;
 }
 
 ::selection {
   background: #8CE02C;
-  color: #0F3D22;
+  color: #0E2A12;
 }
 
+/* Soft glass skeleton pulse */
+.skeleton-cream {
+  background-color: rgba(148, 163, 184, 0.22);
+  animation: cream-pulse 1.5s var(--ease-tapioca) infinite;
+}
+
+.dark .skeleton-cream {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+@keyframes cream-pulse {
+  0%, 100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -233,17 +210,11 @@ textarea:focus {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(15, 61, 34, 0.18);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 61, 34, 0.34);
-}
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(140, 224, 44, 0.22);
-}
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(140, 224, 44, 0.38);
+  background: rgba(129, 140, 248, 0.28);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -265,10 +236,5 @@ textarea:focus {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-  .tp-reveal,
-  .tp-stagger > * {
-    opacity: 1;
-    transform: none;
   }
 }

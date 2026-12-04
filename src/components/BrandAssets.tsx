@@ -1,5 +1,33 @@
 import React from 'react';
 
+export function SectionEyebrow({
+  code,
+  label,
+  light = false,
+}: {
+  code: string;
+  label: string;
+  light?: boolean;
+}) {
+  return (
+    <div className="inline-flex items-center gap-2 font-eyebrow">
+      <span
+        aria-hidden="true"
+        className="w-2 h-2 rounded-full bg-[#8CE02C] shrink-0"
+      />
+      <span
+        className={
+          light
+            ? 'text-white/75'
+            : 'text-slate-500 dark:text-[#98A6C7]'
+        }
+      >
+        {code} · {label}
+      </span>
+    </div>
+  );
+}
+
 export function BankEmblem({
   institution,
   size = 'md',
@@ -14,7 +42,7 @@ export function BankEmblem({
     return (
       <span
         aria-hidden="true"
-        className={`${dim} rounded-xs bg-[#6D28D9] text-white font-editorial font-extrabold flex items-center justify-center shrink-0`}
+        className={`${dim} rounded-[6px] bg-[#0E4D2A] text-[#FBF6EA] font-bold flex items-center justify-center shrink-0`}
       >
         Nu
       </span>
@@ -24,7 +52,7 @@ export function BankEmblem({
     return (
       <span
         aria-hidden="true"
-        className={`${dim} rounded-xs bg-[#EA580C] text-white font-editorial font-extrabold flex items-center justify-center shrink-0`}
+        className={`${dim} rounded-[6px] bg-[#F5A623] text-[#0E2A12] font-bold flex items-center justify-center shrink-0`}
       >
         in
       </span>
@@ -34,7 +62,7 @@ export function BankEmblem({
     return (
       <span
         aria-hidden="true"
-        className={`${dim} rounded-xs bg-[#C83E2B] text-white font-editorial font-extrabold flex items-center justify-center shrink-0`}
+        className={`${dim} rounded-[6px] bg-[#D92D20] text-[#FBF6EA] font-bold flex items-center justify-center shrink-0`}
       >
         S
       </span>
@@ -44,7 +72,7 @@ export function BankEmblem({
     return (
       <span
         aria-hidden="true"
-        className={`${dim} rounded-xs bg-[#0B130F] text-[#8CE02C] font-editorial font-extrabold flex items-center justify-center shrink-0`}
+        className={`${dim} rounded-[6px] bg-[#08331B] text-[#FFB81C] font-bold flex items-center justify-center shrink-0`}
       >
         i
       </span>
@@ -53,7 +81,7 @@ export function BankEmblem({
   return (
     <span
       aria-hidden="true"
-      className={`${dim} rounded-xs bg-[#111110] dark:bg-[#F5F5F2] text-white dark:text-[#09090B] font-editorial font-extrabold flex items-center justify-center shrink-0`}
+      className={`${dim} rounded-[6px] bg-[#0E4D2A] dark:bg-[#12301F] text-[#FBF6EA] font-bold flex items-center justify-center shrink-0`}
     >
       TP
     </span>
@@ -71,14 +99,14 @@ export function CardChipSvg({ className = 'w-6 h-5' }: { className?: string }) {
         y="1"
         width="34"
         height="26"
-        rx="3"
-        fill="rgba(255,255,255,0.12)"
-        stroke="rgba(255,255,255,0.32)"
+        rx="4"
+        fill="rgba(251,246,234,0.12)"
+        stroke="rgba(251,246,234,0.34)"
         strokeWidth="1.2"
       />
       <path
         d="M1 10H13M23 10H35M1 18H13M23 18H35M13 1V27M23 1V27"
-        stroke="rgba(255,255,255,0.28)"
+        stroke="rgba(251,246,234,0.28)"
         strokeWidth="1"
       />
     </svg>
@@ -92,11 +120,11 @@ export function CircularGaugeSvg({
   valuePct,
   size = 54,
   strokeWidth = 4,
-  trackColor = 'rgba(17,17,16,0.1)',
-  fillColor = '#65C91D',
+  trackColor = 'rgba(20,35,27,0.12)',
+  fillColor = '#0E4D2A',
   label,
   sublabel,
-  labelClassName = 'text-[#111110] dark:text-[#F5F5F2]',
+  labelClassName = 'text-[#14231B] dark:text-[#FBF6EA]',
 }: {
   valuePct: number;
   size?: number;
@@ -156,15 +184,25 @@ export function CircularGaugeSvg({
 }
 
 /**
- * Official Tapioca Pay jumping mascot illustration for empty states or pending connections.
+ * Official Mascote Sorridente for empty states & disconnected notices (DESIGN.md §8).
  */
-export function EmptyStateVaultIllustration({ className = 'w-20 h-20' }: { className?: string }) {
+export function EmptyStateVaultIllustration({
+  className = 'w-20 h-20',
+  jumping = false,
+}: {
+  className?: string;
+  jumping?: boolean;
+}) {
   return (
     <div
-      className={`inline-flex items-center justify-center rounded-2xl bg-[#EFE7D4]/70 dark:bg-[#13261A] border border-[#E4DAC2] dark:border-[#1C3323] p-1.5 shrink-0 ${className}`}
+      className={`inline-flex items-center justify-center rounded-3xl bg-white/80 dark:bg-white/[0.07] border border-slate-200/80 dark:border-white/[0.14] backdrop-blur-xl p-2 shrink-0 ${className}`}
     >
       <img
-        src="/assets/aistudio/Mascote_Tapioca_Fofinho_Saltitante_0e9d3113.png"
+        src={
+          jumping
+            ? '/assets/aistudio/Mascote_Tapioca_Fofinho_Saltitante_0e9d3113.png'
+            : '/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png'
+        }
         alt="Mascote Tapioca Pay"
         className="w-full h-full object-contain"
       />

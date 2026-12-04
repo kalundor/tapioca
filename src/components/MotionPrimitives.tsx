@@ -3,16 +3,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { formatBRL } from '../utils/financeMath';
 
 /**
- * Curvas de easing personalizadas em harmonia com a tipografia editorial Swiss Broadsheet:
- * Abertura decisiva seguida de desaceleração arquitetônica precisa.
+ * Curva única do DESIGN.md do Tapioca Pay:
+ * cubic-bezier(0.22, 0.8, 0.24, 1), entrada 280ms, troca de tela 320ms, contagem 600ms.
  */
-export const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
-export const EDITORIAL_EXIT_EASE = [0.4, 0, 1, 1] as const;
+export const EDITORIAL_EASE = [0.22, 0.8, 0.24, 1] as const;
+export const EDITORIAL_EXIT_EASE = [0.22, 0.8, 0.24, 1] as const;
 export const EDITORIAL_SPRING = {
-  type: 'spring' as const,
-  stiffness: 400,
-  damping: 34,
-  mass: 0.8,
+  duration: 0.28,
+  ease: [0.22, 0.8, 0.24, 1] as const,
 };
 
 interface NumberTickerProps {
@@ -26,16 +24,16 @@ interface NumberTickerProps {
 }
 
 /**
- * Smooth tabular number ticker with split-cents editorial typography.
+ * Smooth tabular number ticker (600ms, never resets to 0 when updating).
  */
 export function NumberTicker({
   value,
   prefix = '',
   suffix = '',
   className = '',
-  centsClassName = 'text-[0.58em] font-medium opacity-55',
-  splitCents = true,
-  durationMs = 360,
+  centsClassName = '',
+  splitCents = false,
+  durationMs = 600,
 }: NumberTickerProps) {
   const [displayValue, setDisplayValue] = useState<number>(value);
   const prevValueRef = useRef<number>(value);
@@ -63,6 +61,7 @@ export function NumberTicker({
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / durationMs);
+      // Smooth cubic deceleration matching cubic-bezier(0.22, 0.8, 0.24, 1)
       const eased = 1 - Math.pow(1 - progress, 3);
       setDisplayValue(startVal + (endVal - startVal) * eased);
       if (progress < 1) {
@@ -78,10 +77,10 @@ export function NumberTicker({
 
   const formatted = formatBRL(displayValue);
 
-  if (!splitCents) {
+  if (!splitCents || !centsClassName) {
     return (
       <span className={`font-display-num tabular-nums ${className}`}>
-        {prefix}
+        {prefix && <span className="text-[0.45em] font-bold mr-1 opacity-85 align-baseline">{prefix.trim()}</span>}
         {formatted}
         {suffix}
       </span>
@@ -111,8 +110,7 @@ interface SpotlightBentoProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 /**
- * Botanical Pearl Hairline Bento Surface with smooth Framer Motion scale (0.985 -> 1)
- * and restrained Tapioca Lime spotlight sweep.
+ * Paper-warm architectural card with 1px hairline border (--line) and single 280ms entrance.
  */
 export function SpotlightBento({
   children,
@@ -122,39 +120,27 @@ export function SpotlightBento({
   hoverLift = false,
   ...rest
 }: SpotlightBentoProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    const el = containerRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
-
   const MotionTag = as === 'div' ? motion.div : motion.section;
-  const cappedDelay = Math.min(delay, 0.14);
+  const cappedDelay = Math.min(delay, 0.15);
 
   return (
     <MotionTag
-      ref={containerRef as any}
-      onMouseMove={handleMouseMove}
-      initial={{ opacity: 0, scale: 0.992, y: 4 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={
         hoverLift
           ? {
               y: -1,
-              transition: { duration: 0.16, ease: EDITORIAL_EASE },
+              transition: { duration: 0.2, ease: EDITORIAL_EASE },
             }
           : undefined
       }
       transition={{
-        duration: 0.24,
+        duration: 0.28,
         delay: cappedDelay,
         ease: EDITORIAL_EASE,
       }}
-      className={`bento-card bg-[#FFFCF5] dark:bg-[#0B120E] rounded-2xl border border-[#E2D8C2] dark:border-[#1B2820] overflow-hidden ${className}`}
+      className={`glass-card bg-white/85 dark:bg-white/[0.055] backdrop-blur-xl rounded-[24px] border border-slate-200/80 dark:border-white/[0.12] overflow-hidden ${className}`}
       {...(rest as any)}
     >
       <div className="relative z-10 h-full">{children}</div>
@@ -176,12 +162,11 @@ export function BentoMotionTile({
 }: BentoMotionTileProps) {
   return (
     <motion.button
-      initial={{ opacity: 0, scale: 0.992, y: 4 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      whileHover={{ y: -1, transition: { duration: 0.15, ease: EDITORIAL_EASE } }}
-      whileTap={{ scale: 0.985, transition: { duration: 0.08 } }}
-      transition={{ duration: 0.22, delay: Math.min(delay, 0.14), ease: EDITORIAL_EASE }}
-      className={`bento-card ${className}`}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileTap={{ scale: 0.985 }}
+      transition={{ duration: 0.28, delay: Math.min(delay, 0.15), ease: EDITORIAL_EASE }}
+      className={`glass-card ${className}`}
       {...(props as any)}
     >
       {children}
@@ -229,12 +214,12 @@ export function EditorialModalShell({
           animate: {
             opacity: 1,
             y: 0,
-            transition: { duration: 0.26, ease: EDITORIAL_EASE },
+            transition: { duration: 0.28, ease: EDITORIAL_EASE },
           },
           exit: {
             opacity: 0,
             y: '100%',
-            transition: { duration: 0.18, ease: EDITORIAL_EXIT_EASE },
+            transition: { duration: 0.2, ease: EDITORIAL_EXIT_EASE },
           },
         }
       : variant === 'palette'
@@ -244,13 +229,13 @@ export function EditorialModalShell({
               opacity: 1,
               y: 0,
               scale: 1,
-              transition: { duration: 0.2, ease: EDITORIAL_EASE },
+              transition: { duration: 0.24, ease: EDITORIAL_EASE },
             },
             exit: {
               opacity: 0,
               y: -6,
               scale: 0.985,
-              transition: { duration: 0.12, ease: EDITORIAL_EXIT_EASE },
+              transition: { duration: 0.15, ease: EDITORIAL_EXIT_EASE },
             },
           }
         : {
@@ -259,13 +244,13 @@ export function EditorialModalShell({
               opacity: 1,
               y: 0,
               scale: 1,
-              transition: { duration: 0.22, ease: EDITORIAL_EASE },
+              transition: { duration: 0.28, ease: EDITORIAL_EASE },
             },
             exit: {
               opacity: 0,
               y: 8,
               scale: 0.985,
-              transition: { duration: 0.14, ease: EDITORIAL_EXIT_EASE },
+              transition: { duration: 0.18, ease: EDITORIAL_EXIT_EASE },
             },
           };
 
@@ -282,10 +267,10 @@ export function EditorialModalShell({
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.18, ease: EDITORIAL_EASE } }}
-            exit={{ opacity: 0, transition: { duration: 0.14, ease: EDITORIAL_EXIT_EASE } }}
+            animate={{ opacity: 1, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
+            exit={{ opacity: 0, transition: { duration: 0.16, ease: EDITORIAL_EXIT_EASE } }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#050906]/68 backdrop-blur-[3px]"
+            className="fixed inset-0 bg-[#060916]/75 backdrop-blur-sm"
           />
           <motion.div
             initial={panelVariants.initial}
@@ -317,9 +302,6 @@ interface AnimatedSegmentedControlProps<T extends string> {
   className?: string;
 }
 
-/**
- * Botanical Pearl architectural segmented switch with shared spring indicator.
- */
 export function AnimatedSegmentedControl<T extends string>({
   options,
   value,
@@ -334,11 +316,7 @@ export function AnimatedSegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`p-1 rounded-xl inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-0.5 ${
-        isHero
-          ? 'bg-[#EDE5D3] dark:bg-[#111A14] border border-[#D8CEB6] dark:border-[#1F2E24]'
-          : 'bg-[#EDE5D3]/85 dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820]'
-      } ${className}`}
+      className="p-1 rounded-full inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-0.5 bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.12] backdrop-blur-md"
     >
       {options.map((opt) => {
         const active = opt.id === value;
@@ -347,23 +325,19 @@ export function AnimatedSegmentedControl<T extends string>({
             key={opt.id}
             type="button"
             onClick={() => onChange(opt.id)}
-            className={`relative min-h-[32px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`relative min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer ${
               active
                 ? isHero
-                  ? 'text-[#8CE02C] dark:text-[#0B130F]'
-                  : 'text-[#0B130F] dark:text-[#F2F6F0]'
-                : 'text-[#5F5D4D] dark:text-[#8B9B8E] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
+                  ? 'text-[#0E2A12]'
+                  : 'text-slate-900 dark:text-[#0E2A12]'
+                : 'text-slate-600 dark:text-[#98A6C7] hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
                 transition={EDITORIAL_SPRING}
-                className={`absolute inset-0 rounded-lg ${
-                  isHero
-                    ? 'bg-[#0B130F] dark:bg-[#8CE02C] shadow-sm'
-                    : 'bg-[#FFFCF5] dark:bg-[#19261E] border border-[#D8CEB6] dark:border-[#283B2E] shadow-xs'
-                }`}
+                className="absolute inset-0 rounded-full bg-[#8CE02C]"
               />
             )}
             <span className="relative z-10 flex items-center gap-1.5">
@@ -387,16 +361,16 @@ export function SlideViewTransition({ viewKey, children }: SlideViewTransitionPr
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={viewKey}
-        initial={{ opacity: 0, y: 4 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{
           opacity: 1,
           y: 0,
-          transition: { duration: 0.18, ease: EDITORIAL_EASE },
+          transition: { duration: 0.32, ease: EDITORIAL_EASE },
         }}
         exit={{
           opacity: 0,
-          y: -3,
-          transition: { duration: 0.1, ease: EDITORIAL_EXIT_EASE },
+          y: -4,
+          transition: { duration: 0.16, ease: EDITORIAL_EXIT_EASE },
         }}
       >
         {children}
@@ -411,7 +385,7 @@ interface ShimmerActionButtonProps extends React.ButtonHTMLAttributes<HTMLButton
 }
 
 /**
- * Architectural tactile primary action button in Tapioca Lime or Botanical Forest Ink.
+ * Capsule primary/dark button matching DESIGN.md §7 (no gradients, no colored shadows).
  */
 export function ShimmerActionButton({
   children,
@@ -422,20 +396,15 @@ export function ShimmerActionButton({
   const isLime = variant === 'lime' || variant === 'cobalt';
   return (
     <motion.button
-      whileHover={{ y: -1, transition: { duration: 0.18, ease: EDITORIAL_EASE } }}
       whileTap={{ scale: 0.985 }}
-      transition={{ duration: 0.14, ease: EDITORIAL_EASE }}
-      className={`relative overflow-hidden group cursor-pointer ${
+      transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+      className={`rounded-full font-bold cursor-pointer ${
         isLime
-          ? 'bg-[#8CE02C] hover:bg-[#7ED122] dark:bg-[#8CE02C] dark:hover:bg-[#9CF03E] text-[#0B130F] dark:text-[#0B130F] shadow-[0_8px_22px_-8px_rgba(140,224,44,0.55)]'
-          : 'bg-[#0B130F] hover:bg-[#15241C] dark:bg-[#8CE02C] dark:hover:bg-[#9CF03E] text-[#FFFCF5] dark:text-[#0B130F] shadow-[0_8px_22px_-10px_rgba(11,19,15,0.5)]'
+          ? 'bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12]'
+          : 'bg-[#0E4D2A] hover:bg-[#0B3D21] dark:bg-[#79C70D] dark:hover:bg-[#6FB70B] text-[#FBF6EA] dark:text-[#0E2A12]'
       } ${className}`}
       {...(props as any)}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out bg-gradient-to-r from-transparent via-white/25 to-transparent"
-      />
       <span className="relative z-10 flex items-center justify-center gap-2">{children}</span>
     </motion.button>
   );

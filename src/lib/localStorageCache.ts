@@ -92,11 +92,12 @@ export function saveCachedWorkspace(
 }
 
 export function loadCachedDarkMode(): boolean {
-  if (typeof window === 'undefined' || !window.localStorage) return false;
+  if (typeof window === 'undefined' || !window.localStorage) return true;
   try {
-    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return stored !== 'light';
   } catch {
-    return false;
+    return true;
   }
 }
 

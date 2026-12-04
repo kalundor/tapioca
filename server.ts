@@ -29,9 +29,22 @@ import {
 
 dotenv.config();
 
+function isPlaceholderSecret(val: string): boolean {
+  if (!val) return true;
+  const upper = val.toUpperCase();
+  return (
+    upper.startsWith('YOUR_') ||
+    upper.startsWith('MY_') ||
+    upper === 'UNDEFINED' ||
+    upper === 'NULL'
+  );
+}
+
 // Server-side Pluggy API Key & Connect Token (configured exclusively via process.env)
-let runtimePluggyApiKey = (process.env.PLUGGY_API_KEY || '').trim();
-let runtimePluggyConnectToken = (process.env.PLUGGY_CONNECT_TOKEN || '').trim();
+const rawEnvApiKey = (process.env.PLUGGY_API_KEY || '').trim();
+const rawEnvConnectToken = (process.env.PLUGGY_CONNECT_TOKEN || '').trim();
+let runtimePluggyApiKey = isPlaceholderSecret(rawEnvApiKey) ? '' : rawEnvApiKey;
+let runtimePluggyConnectToken = isPlaceholderSecret(rawEnvConnectToken) ? '' : rawEnvConnectToken;
 
 const DEFAULT_PLUGGY_CLIENT_ID = '';
 const DEFAULT_PLUGGY_CLIENT_SECRET = '';
@@ -46,15 +59,11 @@ function hasEnvPluggyClientCredentials(): { clientId: string; clientSecret: stri
   const rawClientSecret = (process.env.CLIENT_SECRET || process.env.PLUGGY_CLIENT_SECRET || '').trim();
 
   const clientId =
-    rawClientId &&
-    rawClientId !== 'YOUR_PLUGGY_CLIENT_ID' &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawClientId)
+    rawClientId && !isPlaceholderSecret(rawClientId) && rawClientId.length >= 8
       ? rawClientId
       : DEFAULT_PLUGGY_CLIENT_ID;
   const clientSecret =
-    rawClientSecret &&
-    rawClientSecret !== 'YOUR_PLUGGY_CLIENT_SECRET' &&
-    rawClientSecret.startsWith('pluggy_sk_')
+    rawClientSecret && !isPlaceholderSecret(rawClientSecret) && rawClientSecret.length >= 8
       ? rawClientSecret
       : DEFAULT_PLUGGY_CLIENT_SECRET;
 

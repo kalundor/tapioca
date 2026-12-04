@@ -22,17 +22,22 @@ import {
   X,
   ArrowUpRight,
   ArrowDownLeft,
-  Info,
+  ArrowLeft,
   LayoutGrid,
+  Receipt,
   BarChart3,
   CreditCard,
+  ArrowLeftRight,
+  Users,
+  Target,
+  SlidersHorizontal,
   Building2,
-  PiggyBank,
-  Wallet,
-  Share2,
-  Bot,
-  Plus,
   Bell,
+  Settings2,
+  Bot,
+  Share2,
+  Plus,
+  Download,
 } from 'lucide-react';
 import {
   initAuth,
@@ -54,7 +59,7 @@ import {
   type CoupleProfile,
   type CostReductionSuggestion,
 } from './utils/financeMath';
-import type { CreditCardRecord } from './components/OverviewView';
+import { OverviewView, type CreditCardRecord } from './components/OverviewView';
 import {
   CashFlowReportsView,
   type TransactionRecord,
@@ -80,36 +85,62 @@ import {
   NumberTicker,
   SlideViewTransition,
   EDITORIAL_EASE,
-  EDITORIAL_SPRING,
 } from './components/MotionPrimitives';
 import {
+  SectionEyebrow,
   BankEmblem,
   EmptyStateVaultIllustration,
 } from './components/BrandAssets';
 
 type AppSection =
   | 'overview'
+  | 'ledger'
   | 'cashflow'
+  | 'flow'
+  | 'simulate'
+  | 'alerts'
+  | 'couple'
   | 'cards'
   | 'house'
   | 'savings'
   | 'income'
   | 'workspace';
 
-const NAV_ITEMS: ReadonlyArray<{
-  id: AppSection;
+interface IconGridTool {
+  id: AppSection | 'copilot';
   label: string;
-  shortLabel: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: 'overview', label: 'Início · Visão Geral', shortLabel: 'Início', icon: LayoutGrid },
-  { id: 'cashflow', label: 'Fluxo, Relatórios & CDI', shortLabel: 'Fluxo', icon: BarChart3 },
-  { id: 'cards', label: 'Pluggy Open Finance & Cartões', shortLabel: 'Cartões', icon: CreditCard },
-  { id: 'house', label: 'Casa & Rateio 50/50', shortLabel: 'Casa', icon: Building2 },
-  { id: 'savings', label: 'Metas & Reservas CDB', shortLabel: 'Metas', icon: PiggyBank },
-  { id: 'income', label: 'Renda & Regras do Casal', shortLabel: 'Renda', icon: Wallet },
-  { id: 'workspace', label: 'Google Workspace Hub', shortLabel: 'Hub', icon: Share2 },
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+}
+
+const DASHBOARD_ICON_GRID: ReadonlyArray<IconGridTool> = [
+  { id: 'ledger', label: 'Extrato', icon: Receipt },
+  { id: 'cashflow', label: 'Gráficos', icon: BarChart3 },
+  { id: 'cards', label: 'Cartões', icon: CreditCard },
+  { id: 'flow', label: 'Fluxo', icon: ArrowLeftRight },
+  { id: 'couple', label: 'Casal', icon: Users },
+  { id: 'savings', label: 'Metas', icon: Target },
+  { id: 'simulate', label: 'Simular', icon: SlidersHorizontal },
+  { id: 'house', label: 'Contas', icon: Building2 },
+  { id: 'alerts', label: 'Alertas', icon: Bell },
+  { id: 'income', label: 'Ajustes', icon: Settings2 },
+  { id: 'copilot', label: 'Copiloto', icon: Bot },
+  { id: 'workspace', label: 'Workspace', icon: Share2 },
 ];
+
+const SECTION_LABELS: Record<AppSection, { code: string; title: string }> = {
+  overview: { code: '01', title: 'Visão Geral' },
+  ledger: { code: '04', title: 'Extrato Completo' },
+  cashflow: { code: '05', title: 'Gráficos & Relatórios' },
+  flow: { code: '06', title: 'Fluxo & Planilha' },
+  simulate: { code: '07', title: 'Simulações CDI' },
+  alerts: { code: '08', title: 'Vencimentos & Alertas' },
+  couple: { code: '09', title: 'Visão Alan × Larissa' },
+  cards: { code: '10', title: 'Cartões & Open Finance' },
+  house: { code: '11', title: 'Contas & Vencimentos' },
+  savings: { code: '12', title: 'Metas do Casal' },
+  income: { code: '13', title: 'Configurações & Conexão' },
+  workspace: { code: '14', title: 'Google Workspace Hub' },
+};
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -117,9 +148,17 @@ type SyncFeedbackState = {
   tone: 'info' | 'success' | 'warning' | 'error';
   title: string;
   detail?: string;
-  reconnectSlot?: 'user' | 'partner';
-  reconnectItemId?: string;
 } | null;
+
+function formatPtBrTimeOnly(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function formatPtBrTimestamp(iso: string | null | undefined): string {
   if (!iso) return 'Ainda não sincronizado';
@@ -179,8 +218,12 @@ export default function App() {
   );
 
   // Sync & Pluggy Connect state
+  const [pluggyCredentialsActive, setPluggyCredentialsActive] = useState<boolean>(true);
+  const [showMissingCredHint, setShowMissingCredHint] = useState<boolean>(false);
   const [syncingTarget, setSyncingTarget] = useState<'all' | 'user' | 'partner' | null>(null);
   const [syncFeedback, setSyncFeedback] = useState<SyncFeedbackState>(null);
+  const [rateLimited409At, setRateLimited409At] = useState<string | null>(null);
+  const [mascotJumpKey, setMascotJumpKey] = useState<number>(0);
 
   const [connectToken, setConnectToken] = useState<string | null>(null);
   const [connectSlot, setConnectSlot] = useState<'user' | 'partner'>('user');
@@ -192,12 +235,13 @@ export default function App() {
   const [uuidInput, setUuidInput] = useState('');
   const [disconnectingSlot, setDisconnectingSlot] = useState<'user' | 'partner' | null>(null);
 
-  // Ledger filters on main dashboard
+  // Full Ledger filters ('ledger' screen)
   const [ownerFilter, setOwnerFilter] = useState<'all' | 'user' | 'partner'>('all');
+  const [txTypeFilter, setTxTypeFilter] = useState<'all' | 'inflow' | 'outflow'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [visibleLimit, setVisibleLimit] = useState(15);
+  const [visibleLimit, setVisibleLimit] = useState(30);
 
-  // Overlays & modals for subviews
+  // Overlays & modals
   const [isAddBillOpen, setIsAddBillOpen] = useState(false);
   const [addBillCategory, setAddBillCategory] = useState<'house' | 'personal'>('house');
   const [selectedInvoiceCard, setSelectedInvoiceCard] = useState<CreditCardRecord | null>(null);
@@ -229,7 +273,7 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Keyboard shortcut Cmd/Ctrl + K for Command Palette
+  // Keyboard shortcut Cmd/Ctrl + K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -239,6 +283,10 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const triggerSingleMascotJump = useCallback(() => {
+    setMascotJumpKey((prev) => prev + 1);
   }, []);
 
   const triggerPushNotification = useCallback((title: string, body: string) => {
@@ -257,12 +305,32 @@ export default function App() {
     return headers;
   };
 
+  const fetchPluggyStatus = useCallback(async () => {
+    try {
+      const headers = await buildAuthHeaders();
+      const res = await fetch('/api/pluggy/status', { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.credentialsActive === 'boolean') {
+        setPluggyCredentialsActive(data.credentialsActive);
+        if (data.credentialsActive) {
+          setShowMissingCredHint(false);
+        }
+      }
+    } catch {
+      // Ignore offline status check
+    }
+  }, []);
+
   const fetchWorkspace = useCallback(async () => {
     try {
       const headers = await buildAuthHeaders();
-      const res = await fetch('/api/workspace', { headers });
-      if (!res.ok) return;
-      const data = await res.json();
+      const [wsRes] = await Promise.all([
+        fetch('/api/workspace', { headers }),
+        fetchPluggyStatus(),
+      ]);
+      if (!wsRes.ok) return;
+      const data = await wsRes.json();
       if (data.profile) setProfile(data.profile);
       if (Array.isArray(data.pluggyConnections)) setPluggyConnections(data.pluggyConnections);
       if (Array.isArray(data.bills)) setBills(data.bills);
@@ -275,7 +343,7 @@ export default function App() {
     } finally {
       setIsInitialLoading(false);
     }
-  }, []);
+  }, [fetchPluggyStatus]);
 
   useEffect(() => {
     const unsub = initAuth(
@@ -293,7 +361,7 @@ export default function App() {
     return () => unsub();
   }, [fetchWorkspace]);
 
-  // Normalize strictly to the 2 couple accounts (Alan & Larissa)
+  // Strictly normalize the 2 equal couple accounts (Alan & Larissa)
   const accountSlots: PluggyConnectionSlot[] = useMemo(() => {
     const userExisting = pluggyConnections.find((c) => c.slot === 'user');
     const partnerExisting = pluggyConnections.find((c) => c.slot === 'partner');
@@ -304,7 +372,7 @@ export default function App() {
         ownerName: profile.displayName || 'Alan Pires',
         roleLabel: 'Titular',
         itemId: null,
-        institutionName: 'Nenhuma instituição conectada',
+        institutionName: 'Aguardando conexão',
         status: 'pending',
         lastSyncAt: null,
         accountsCount: 0,
@@ -316,7 +384,7 @@ export default function App() {
         ownerName: profile.partnerName || 'Larissa Ferraz',
         roleLabel: 'Parceira',
         itemId: null,
-        institutionName: 'Nenhuma instituição conectada',
+        institutionName: 'Aguardando conexão',
         status: 'pending',
         lastSyncAt: null,
         accountsCount: 0,
@@ -344,6 +412,80 @@ export default function App() {
     return timestamps[0] || null;
   }, [connectedSlots]);
 
+  // Real Pluggy transactions sorted newest first
+  const allRealTransactions = useMemo(
+    () =>
+      transactions
+        .filter((tx) => tx.source === 'pluggy_live')
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    [transactions]
+  );
+
+  const monthlyCashSummary = useMemo(() => {
+    if (allRealTransactions.length === 0) {
+      return { inflows: 0, outflows: 0 };
+    }
+    const latestMonth = allRealTransactions[0].date.slice(0, 7);
+    let inflows = 0;
+    let outflows = 0;
+    for (const tx of allRealTransactions) {
+      if (!tx.date.startsWith(latestMonth)) continue;
+      const isCredit = tx.type === 'CREDIT' || isIncomeTransaction(tx);
+      if (isCredit) {
+        inflows += Math.abs(tx.amount);
+      } else {
+        outflows += Math.abs(tx.amount);
+      }
+    }
+    return { inflows, outflows };
+  }, [allRealTransactions]);
+
+  const filteredLedgerTransactions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return allRealTransactions.filter((tx) => {
+      if (ownerFilter !== 'all' && (tx.owner || 'user') !== ownerFilter) return false;
+      const isCredit = tx.type === 'CREDIT' || isIncomeTransaction(tx);
+      if (txTypeFilter === 'inflow' && !isCredit) return false;
+      if (txTypeFilter === 'outflow' && isCredit) return false;
+      if (!query) return true;
+      return (
+        tx.description.toLowerCase().includes(query) ||
+        tx.merchant.toLowerCase().includes(query) ||
+        tx.accountName.toLowerCase().includes(query) ||
+        tx.category.toLowerCase().includes(query)
+      );
+    });
+  }, [allRealTransactions, ownerFilter, txTypeFilter, searchQuery]);
+
+  const closingSummary = useMemo(() => {
+    const unpaidBills = bills
+      .filter((b) => !b.isPaid)
+      .sort((a, b) => a.dueDay - b.dueDay);
+    if (unpaidBills.length > 0) {
+      const next = unpaidBills[0];
+      return {
+        label: 'Próximo vencimento',
+        text: `${next.title} · dia ${next.dueDay < 10 ? `0${next.dueDay}` : next.dueDay}`,
+        amount: next.amount,
+        targetSection: 'house' as AppSection,
+        actionLabel: 'Ver contas',
+      };
+    }
+    if (savingsGoals.length > 0) {
+      const goal = savingsGoals[0];
+      const pct =
+        goal.targetAmount > 0 ? Math.round((goal.currentAmount / goal.targetAmount) * 100) : 0;
+      return {
+        label: 'Meta do mês',
+        text: `${goal.title} · ${pct}% concluído`,
+        amount: goal.currentAmount,
+        targetSection: 'savings' as AppSection,
+        actionLabel: 'Ver metas',
+      };
+    }
+    return null;
+  }, [bills, savingsGoals]);
+
   const openPluggyConnect = async (slot: 'user' | 'partner', updateItemId?: string | null) => {
     setOpeningConnectSlot(slot);
     setConnectSlot(slot);
@@ -366,17 +508,25 @@ export default function App() {
       });
       const data = await response.json();
 
+      if (data.missingCredentials) {
+        // Show clean empty state instead of a giant red error banner
+        setPluggyCredentialsActive(false);
+        setShowMissingCredHint(true);
+        setSyncFeedback(null);
+        return;
+      }
+
       if (!response.ok || !data.accessToken) {
         setSyncFeedback({
-          tone: 'error',
-          title: 'Não foi possível abrir o Pluggy Connect',
-          detail:
-            data.error ||
-            'Verifique se CLIENT_ID e CLIENT_SECRET da Pluggy estão configurados no servidor.',
+          tone: 'warning',
+          title: 'Não foi possível iniciar o Pluggy Connect',
+          detail: data.error || 'Tente novamente em alguns instantes.',
         });
         return;
       }
 
+      setPluggyCredentialsActive(true);
+      setShowMissingCredHint(false);
       setConnectToken(data.accessToken);
     } catch (err: any) {
       setSyncFeedback({
@@ -401,9 +551,10 @@ export default function App() {
     }
 
     setSyncingTarget(targetOwner);
+    setRateLimited409At(null);
     setSyncFeedback({
       tone: 'info',
-      title: 'Sincronizando...',
+      title: 'Sincronizando…',
       detail: 'Importando saldo e movimentações reais da instituição.',
     });
 
@@ -422,6 +573,12 @@ export default function App() {
       await fetchWorkspace();
 
       if (!res.ok) {
+        if (summary.missingCredentials) {
+          setPluggyCredentialsActive(false);
+          setShowMissingCredHint(true);
+          setSyncFeedback(null);
+          return;
+        }
         setSyncFeedback({
           tone: 'error',
           title: 'Falha ao importar dados',
@@ -430,12 +587,13 @@ export default function App() {
         return;
       }
 
+      triggerSingleMascotJump();
       setSyncFeedback({
         tone: 'success',
         title: 'Conta conectada e atualizada',
-        detail: `${summary.institutionName || 'Instituição'} · Última atualização: ${formatPtBrTimestamp(
-          summary.lastUpdatedAt
-        )}`,
+        detail: `${summary.institutionName || 'Instituição'} · Atualizado às ${
+          formatPtBrTimeOnly(summary.lastUpdatedAt) || 'agora'
+        }`,
       });
     } catch (err: any) {
       setSyncFeedback({
@@ -460,11 +618,8 @@ export default function App() {
     }
 
     setSyncingTarget(target);
-    setSyncFeedback({
-      tone: 'info',
-      title: 'Sincronizando...',
-      detail: 'Consultando a instituição via Open Finance (Pluggy).',
-    });
+    setRateLimited409At(null);
+    setSyncFeedback(null);
 
     try {
       const headers = await buildAuthHeaders();
@@ -479,6 +634,13 @@ export default function App() {
       const data = await res.json();
       await fetchWorkspace();
 
+      if (data.missingCredentials) {
+        setPluggyCredentialsActive(false);
+        setShowMissingCredHint(true);
+        setSyncFeedback(null);
+        return;
+      }
+
       if (!res.ok) {
         setSyncFeedback({
           tone: 'error',
@@ -491,35 +653,26 @@ export default function App() {
       if (data.needsReconnect && data.reconnectItem) {
         const rec = data.reconnectItem;
         const recSlot: 'user' | 'partner' = rec.owner === 'partner' ? 'partner' : 'user';
-        setSyncFeedback({
-          tone: 'warning',
-          title:
-            rec.actionType === 'mfa'
-              ? 'Verificação adicional (MFA) necessária'
-              : 'Credenciais expiradas na instituição',
-          detail: `${rec.institutionName || 'Conta'} precisa ser atualizada pelo Pluggy Connect.`,
-          reconnectSlot: recSlot,
-          reconnectItemId: rec.itemId,
-        });
         await openPluggyConnect(recSlot, rec.itemId);
         return;
       }
 
       if (data.rateLimited409) {
+        const timeStr = formatPtBrTimeOnly(data.lastUpdatedAt || latestSyncIso);
+        setRateLimited409At(timeStr || 'agora');
         setSyncFeedback({
-          tone: 'info',
-          title: 'Já atualizado recentemente',
-          detail: `Último sync em ${formatPtBrTimestamp(
-            data.lastUpdatedAt
-          )}. Aguarde antes de solicitar nova atualização manual.`,
+          tone: 'warning',
+          title: `Já atualizado recentemente — última sincronização às ${timeStr || 'poucos minutos'}`,
+          detail: 'A Pluggy limita atualizações manuais consecutivas na mesma janela.',
         });
         return;
       }
 
+      triggerSingleMascotJump();
       setSyncFeedback({
         tone: 'success',
         title: 'Dados atualizados',
-        detail: `Última atualização: ${formatPtBrTimestamp(data.lastUpdatedAt)}`,
+        detail: `Atualizado às ${formatPtBrTimeOnly(data.lastUpdatedAt) || 'agora'}`,
       });
     } catch (err: any) {
       setSyncFeedback({
@@ -537,19 +690,15 @@ export default function App() {
     const cleaned = uuidInput.trim();
     if (!UUID_REGEX.test(cleaned)) {
       setSyncFeedback({
-        tone: 'error',
+        tone: 'warning',
         title: 'Item ID inválido',
-        detail: 'Informe um UUID válido da Pluggy (ex: 7982b3e3-d73a-49f1-bc68-dbf48c8e55a6).',
+        detail: 'Informe um UUID válido da Pluggy.',
       });
       return;
     }
 
     setSyncingTarget(slot);
-    setSyncFeedback({
-      tone: 'info',
-      title: 'Sincronizando...',
-      detail: 'Buscando contas e movimentações do Item ID informado.',
-    });
+    setRateLimited409At(null);
 
     try {
       const headers = await buildAuthHeaders();
@@ -560,6 +709,13 @@ export default function App() {
       });
       const data = await res.json();
       await fetchWorkspace();
+
+      if (data.missingCredentials) {
+        setPluggyCredentialsActive(false);
+        setShowMissingCredHint(true);
+        setSyncFeedback(null);
+        return;
+      }
 
       if (!res.ok) {
         setSyncFeedback({
@@ -578,10 +734,21 @@ export default function App() {
         return;
       }
 
+      if (data.rateLimited409) {
+        const timeStr = formatPtBrTimeOnly(data.lastUpdatedAt);
+        setRateLimited409At(timeStr || 'agora');
+        setSyncFeedback({
+          tone: 'warning',
+          title: `Já atualizado recentemente — última sincronização às ${timeStr || 'agora'}`,
+        });
+        return;
+      }
+
+      triggerSingleMascotJump();
       setSyncFeedback({
-        tone: data.rateLimited409 ? 'info' : 'success',
-        title: data.rateLimited409 ? 'Já atualizado recentemente' : 'Conta vinculada',
-        detail: `Última atualização: ${formatPtBrTimestamp(data.lastUpdatedAt)}`,
+        tone: 'success',
+        title: 'Conta vinculada',
+        detail: `Atualizado às ${formatPtBrTimeOnly(data.lastUpdatedAt) || 'agora'}`,
       });
     } catch (err: any) {
       setSyncFeedback({
@@ -622,8 +789,11 @@ export default function App() {
     }
   };
 
-  // Subview mutation handlers (preserved for all legacy screens)
-  const handleSyncPluggyInstitutionFromCards = async (_institutionName: string, itemId?: string) => {
+  // Subview mutation handlers
+  const handleSyncPluggyInstitutionFromCards = async (
+    _institutionName: string,
+    itemId?: string
+  ) => {
     if (itemId) {
       const matched = accountSlots.find((s) => s.itemId === itemId);
       await handleManualSync(matched?.slot || 'all');
@@ -709,6 +879,7 @@ export default function App() {
     });
     if (res.ok) {
       await fetchWorkspace();
+      triggerSingleMascotJump();
       triggerPushNotification('Meta criada', payload.title);
     }
   };
@@ -722,15 +893,47 @@ export default function App() {
     });
     if (res.ok) {
       await fetchWorkspace();
-      triggerPushNotification('Aporte registrado', `+ R$ ${formatBRL(amount)} na reserva`);
+      triggerSingleMascotJump();
+      triggerPushNotification('Aporte registrado', `+ R$ ${formatBRL(amount)} na meta`);
     }
   };
 
   const handleApplySavingsSuggestion = (suggestion: CostReductionSuggestion) => {
     triggerPushNotification(
       'Plano de economia aplicado',
-      `${suggestion.title}: potencial de +R$ ${formatBRL(suggestion.potentialMonthlySavings)}/mês`
+      `${suggestion.title}: +R$ ${formatBRL(suggestion.potentialMonthlySavings)}/mês`
     );
+  };
+
+  const handleExportLedgerCsv = () => {
+    const header = 'Data,Pessoa,Conta,Categoria,Descrição,Tipo,Valor\n';
+    const rows = filteredLedgerTransactions
+      .map((tx) => {
+        const isCredit = tx.type === 'CREDIT' || isIncomeTransaction(tx);
+        const ownerLabel =
+          (tx.owner || 'user') === 'partner'
+            ? profile.partnerName.split(' ')[0] || 'Larissa'
+            : profile.displayName.split(' ')[0] || 'Alan';
+        const val = isCredit ? Math.abs(tx.amount) : -Math.abs(tx.amount);
+        return [
+          tx.date,
+          ownerLabel,
+          `"${(tx.accountName || '').replace(/"/g, '""')}"`,
+          `"${(tx.category || '').replace(/"/g, '""')}"`,
+          `"${cleanTxDescription(tx.description).replace(/"/g, '""')}"`,
+          isCredit ? 'Entrada' : 'Saída',
+          val.toFixed(2),
+        ].join(',');
+      })
+      .join('\n');
+
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tapioca-pay-extrato-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleGoogleLogin = async () => {
@@ -746,30 +949,34 @@ export default function App() {
     }
   };
 
-  // Real Pluggy transactions sorted newest first
-  const realTransactions = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return transactions
-      .filter((tx) => tx.source === 'pluggy_live')
-      .filter((tx) => {
-        if (ownerFilter !== 'all' && (tx.owner || 'user') !== ownerFilter) return false;
-        if (!query) return true;
-        return (
-          tx.description.toLowerCase().includes(query) ||
-          tx.merchant.toLowerCase().includes(query) ||
-          tx.accountName.toLowerCase().includes(query) ||
-          tx.category.toLowerCase().includes(query)
-        );
-      })
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [transactions, ownerFilter, searchQuery]);
+  const firstName = (profile.displayName || 'Alan').split(' ')[0];
+  const syncTimeLabel = formatPtBrTimeOnly(latestSyncIso);
+  const dashboardTopTransactions = allRealTransactions.slice(0, 5);
+  const visibleLedgerRows = filteredLedgerTransactions.slice(0, visibleLimit);
 
-  const visibleTransactions = realTransactions.slice(0, visibleLimit);
+  // Initial splash screen using official 3D logo
+  if (isInitialLoading) {
+    return (
+      <div className="min-h-screen ataski-backdrop flex flex-col items-center justify-center px-6">
+        <div className="w-full max-w-sm flex flex-col items-center text-center gap-6">
+          <img
+            src="/assets/aistudio/Logo_3D_Tapioca_Pay_com_Mascote_8e2240d8.png"
+            alt="Tapioca Pay"
+            className="w-56 h-auto object-contain"
+          />
+          <div className="w-full space-y-3">
+            <div className="h-4 w-40 mx-auto rounded-full skeleton-cream" />
+            <div className="h-14 w-full rounded-3xl skeleton-cream" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F7F2E6] dark:bg-[#07110B] text-[#0F3D22] dark:text-[#FBF6EA] pb-20 md:pb-12">
-        {/* Pluggy Connect Widget (new connection or updateItem for credentials/MFA) */}
+      <div className="min-h-screen ataski-backdrop text-slate-900 dark:text-[#F4F7FB] pb-28">
+        {/* Pluggy Connect Modal Widget (new link or updateItem for credentials/MFA) */}
         {connectToken && (
           <PluggyConnect
             connectToken={connectToken}
@@ -781,9 +988,9 @@ export default function App() {
               setConnectToken(null);
               setConnectUpdateItemId(null);
               setSyncFeedback({
-                tone: 'error',
-                title: 'Erro no Pluggy Connect',
-                detail: err?.message || 'Não foi possível concluir a autenticação bancária.',
+                tone: 'warning',
+                title: 'Conexão não concluída',
+                detail: err?.message || 'Você pode tentar conectar novamente quando preferir.',
               });
             }}
             onClose={() => {
@@ -793,109 +1000,109 @@ export default function App() {
           />
         )}
 
-        {/* Sticky Minimalist Header with Tapioca Pay Identity + Icon Navigation */}
-        <header className="sticky top-0 z-30 bg-[#F7F2E6]/92 dark:bg-[#07110B]/92 backdrop-blur-md border-b border-[#E4DAC2] dark:border-[#1C3323]">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            {/* Zone 1: Brand Lockup (3D Tapioca Pay Logo) */}
-            <button
-              type="button"
-              onClick={() => setActiveSection('overview')}
-              className="flex items-center gap-2.5 min-w-0 shrink-0 cursor-pointer group text-left"
-              aria-label="Tapioca Pay — Ir para Início"
-            >
-              <img
-                src="/assets/aistudio/Logo_3D_Tapioca_Pay_com_Mascote_8e2240d8.png"
-                alt="Tapioca Pay"
-                className="h-9 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-[1.03]"
-              />
-              <div className="hidden sm:flex flex-col leading-none">
-                <span className="text-sm font-extrabold tracking-tight text-[#0F3D22] dark:text-[#FBF6EA] whitespace-nowrap">
-                  Tapioca Pay
-                </span>
-                <span className="text-[10px] font-medium text-[#5D7060] dark:text-[#96AD9B] mt-0.5 whitespace-nowrap">
-                  {connectedSlots.length}/2 conectadas
-                </span>
+        {/* TOP BAR — Clean glass header with small Tapioca mascot */}
+        <header className="sticky top-0 z-30 border-b border-slate-200/70 dark:border-white/[0.1] bg-white/75 dark:bg-[#070B19]/70 backdrop-blur-xl">
+          <div className="w-[min(1160px,calc(100%-32px))] md:w-[min(1160px,calc(100%-48px))] mx-auto min-h-[64px] py-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {activeSection !== 'overview' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('overview')}
+                  aria-label="Voltar ao painel principal"
+                  className="min-h-[42px] px-3 rounded-full border border-slate-200 dark:border-white/[0.14] bg-white/70 dark:bg-white/[0.06] text-slate-900 dark:text-[#F4F7FB] hover:bg-slate-100 dark:hover:bg-white/[0.12] inline-flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Início</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setActiveSection('overview')}
+                className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left rounded-full py-0.5 pr-2"
+                aria-label="Tapioca Pay — Início"
+              >
+                <motion.img
+                  key={mascotJumpKey}
+                  initial={mascotJumpKey > 0 ? { y: 0 } : false}
+                  animate={mascotJumpKey > 0 ? { y: [0, -8, 0] } : { y: 0 }}
+                  transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
+                  src={
+                    mascotJumpKey > 0 && syncFeedback?.tone === 'success'
+                      ? '/assets/aistudio/Mascote_Tapioca_Fofinho_Saltitante_0e9d3113.png'
+                      : '/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png'
+                  }
+                  alt="Mascote Tapioca Pay"
+                  className="w-9 h-9 object-contain shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-base sm:text-lg font-extrabold tracking-[-0.03em] leading-none whitespace-nowrap">
+                    <span className="text-slate-900 dark:text-white">Tapioca </span>
+                    <span className="text-[#4F8A0C] dark:text-[#8CE02C]">pay</span>
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-[#98A6C7] mt-0.5 truncate">
+                    Oi, {firstName}
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Honest Sync Chip */}
+              <div
+                className={`hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium backdrop-blur-md ${
+                  syncingTarget !== null
+                    ? 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-200 dark:border-indigo-400/30 text-indigo-700 dark:text-indigo-200'
+                    : rateLimited409At
+                      ? 'bg-amber-50 dark:bg-amber-400/10 border-amber-300 dark:border-amber-400/30 text-amber-800 dark:text-amber-200'
+                      : 'bg-white/75 dark:bg-white/[0.06] border-slate-200 dark:border-white/[0.12] text-slate-600 dark:text-[#98A6C7]'
+                }`}
+              >
+                {syncingTarget !== null ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0 text-[#8CE02C]" />
+                    <span>Sincronizando…</span>
+                  </>
+                ) : rateLimited409At ? (
+                  <>
+                    <Clock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                    <span className="font-mono-num">Já atualizado ({rateLimited409At})</span>
+                  </>
+                ) : syncTimeLabel ? (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8CE02C]" />
+                    <span className="font-mono-num">Atualizado às {syncTimeLabel}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#818CF8]" />
+                    <span>{connectedSlots.length}/2 contas</span>
+                  </>
+                )}
               </div>
-            </button>
 
-            {/* Zone 2: Icon-Only Navigation (Desktop) — All views 1 click away */}
-            <nav
-              aria-label="Navegação principal"
-              className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[#EFE7D4]/85 dark:bg-[#0D1B12] border border-[#E4DAC2] dark:border-[#1C3323]"
-            >
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = activeSection === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveSection(item.id)}
-                    title={item.label}
-                    aria-label={item.label}
-                    aria-current={active ? 'page' : undefined}
-                    className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                      active
-                        ? 'text-[#0F3D22] dark:text-[#07110B]'
-                        : 'text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA]'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="tapioca-nav-pill"
-                        transition={EDITORIAL_SPRING}
-                        className="absolute inset-0 rounded-lg bg-[#8CE02C] shadow-xs"
-                      />
-                    )}
-                    <Icon className="w-4 h-4 relative z-10" />
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Zone 3: Compact Utility Icons + Primary "Atualizar agora" CTA */}
-            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsCommandPaletteOpen(true)}
                 title="Busca rápida (⌘K)"
                 aria-label="Busca rápida"
-                className="w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full border border-slate-200 dark:border-white/[0.12] bg-white/75 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] text-slate-700 dark:text-[#F4F7FB] flex items-center justify-center cursor-pointer"
               >
-                <Search className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsVoiceOpen(true)}
-                title="Copiloto Tapioca AI & Voz"
-                aria-label="Abrir Copiloto AI"
-                className="w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] flex items-center justify-center cursor-pointer"
-              >
-                <Bot className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAddBillCategory('house');
-                  setIsAddBillOpen(true);
-                }}
-                title="Nova conta ou despesa"
-                aria-label="Adicionar nova conta"
-                className="hidden sm:flex w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] items-center justify-center cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
+                <Search className="w-4 h-4" strokeWidth={1.8} />
               </button>
 
               <button
                 type="button"
                 onClick={() => setDarkMode((prev) => !prev)}
-                title={darkMode ? 'Tema Creme Claro' : 'Tema Verde Escuro'}
+                title={darkMode ? 'Tema Claro' : 'Tema Escuro'}
                 aria-label={darkMode ? 'Ativar tema claro' : 'Ativar tema escuro'}
-                className="w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full border border-slate-200 dark:border-white/[0.12] bg-white/75 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] text-slate-700 dark:text-[#F4F7FB] flex items-center justify-center cursor-pointer"
               >
-                {darkMode ? <Sun className="w-4 h-4 text-[#FBBF24]" /> : <Moon className="w-4 h-4" />}
+                {darkMode ? (
+                  <Sun className="w-4 h-4 text-[#8CE02C]" strokeWidth={1.8} />
+                ) : (
+                  <Moon className="w-4 h-4" strokeWidth={1.8} />
+                )}
               </button>
 
               {isAuthenticated ? (
@@ -904,42 +1111,25 @@ export default function App() {
                   onClick={logout}
                   title={`Sair (${userEmail || 'Conta Google'})`}
                   aria-label="Sair da conta Google"
-                  className="hidden sm:flex w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-full border border-slate-200 dark:border-white/[0.12] bg-white/75 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] text-slate-700 dark:text-[#F4F7FB] flex items-center justify-center cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-4 h-4" strokeWidth={1.8} />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
-                  title="Entrar com Google"
-                  className="hidden lg:inline-flex h-9 px-2.5 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-xs font-semibold text-[#0F3D22] dark:text-[#FBF6EA] items-center cursor-pointer whitespace-nowrap"
+                  className="hidden sm:inline-flex h-10 px-4 rounded-full border border-slate-200 dark:border-white/[0.12] bg-white/75 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] text-xs font-bold text-slate-800 dark:text-[#F4F7FB] items-center cursor-pointer whitespace-nowrap"
                 >
-                  Google
+                  Entrar
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => handleManualSync('all')}
-                disabled={syncingTarget !== null}
-                className="h-9 px-3.5 rounded-xl bg-[#0F3D22] hover:bg-[#175430] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] text-[#FFFCF5] dark:text-[#07110B] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-70 transition-colors"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${
-                    syncingTarget !== null
-                      ? 'animate-spin'
-                      : 'text-[#8CE02C] dark:text-[#07110B]'
-                  }`}
-                />
-                <span>{syncingTarget !== null ? 'Sincronizando...' : 'Atualizar agora'}</span>
-              </button>
             </div>
           </div>
         </header>
 
-        {/* Main Viewport */}
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+        {/* MAIN VIEWPORT */}
+        <main className="w-[min(1160px,calc(100%-32px))] md:w-[min(1160px,calc(100%-48px))] mx-auto pt-6 sm:pt-8 space-y-7 sm:space-y-8">
           {/* Non-blocking Toast Notice for subview actions */}
           <AnimatePresence initial={false}>
             {toastNotice && (
@@ -947,82 +1137,22 @@ export default function App() {
                 key="toast-notice"
                 role="status"
                 initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="rounded-xl border border-[#8CE02C]/50 bg-[#FFFCF5] dark:bg-[#0D1B12] px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EDITORIAL_EASE } }}
+                exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
+                className="glass-card rounded-2xl border border-slate-200 dark:border-white/[0.14] bg-white/85 dark:bg-white/[0.08] px-4 py-3 flex items-center justify-between gap-3 text-sm"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Bell className="w-3.5 h-3.5 text-[#1B6B38] dark:text-[#8CE02C] shrink-0" />
-                  <span className="font-semibold">{toastNotice.title}</span>
-                  <span className="text-[#5D7060] dark:text-[#96AD9B] truncate">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-[#4F8A0C] dark:text-[#8CE02C] shrink-0" />
+                  <span className="font-bold">{toastNotice.title}</span>
+                  <span className="text-slate-500 dark:text-[#98A6C7] truncate">
                     {toastNotice.body}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setToastNotice(null)}
-                  className="p-1 opacity-60 hover:opacity-100 cursor-pointer"
+                  className="p-1.5 opacity-60 hover:opacity-100 cursor-pointer"
                   aria-label="Fechar notificação"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Non-blocking Pluggy Sync Status Banner */}
-          <AnimatePresence initial={false}>
-            {syncFeedback && (
-              <motion.div
-                key="sync-feedback"
-                role="status"
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
-                exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
-                className={`rounded-xl border px-4 py-3 flex items-start justify-between gap-3 text-sm ${
-                  syncFeedback.tone === 'error'
-                    ? 'bg-red-50/85 dark:bg-red-950/30 border-red-200 dark:border-red-900/50 text-red-900 dark:text-red-200'
-                    : syncFeedback.tone === 'warning'
-                      ? 'bg-[#FFF5DF] dark:bg-amber-950/30 border-[#F4A91E]/60 dark:border-amber-800/60 text-[#7A4B00] dark:text-amber-200'
-                      : syncFeedback.tone === 'success'
-                        ? 'bg-[#EEF7E4] dark:bg-[#13261A] border-[#8CE02C]/60 dark:border-[#8CE02C]/35 text-[#0F3D22] dark:text-[#FBF6EA]'
-                        : 'bg-[#FFFCF5] dark:bg-[#0D1B12] border-[#E4DAC2] dark:border-[#1C3323] text-[#0F3D22] dark:text-[#FBF6EA]'
-                }`}
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  {syncFeedback.tone === 'error' || syncFeedback.tone === 'warning' ? (
-                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-[#B87308] dark:text-[#FBBF24]" />
-                  ) : syncFeedback.tone === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-[#1B6B38] dark:text-[#8CE02C]" />
-                  ) : (
-                    <Clock className="w-4 h-4 mt-0.5 shrink-0 text-[#4B6350] dark:text-[#96AD9B]" />
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-semibold text-xs sm:text-sm">{syncFeedback.title}</div>
-                    {syncFeedback.detail && (
-                      <div className="text-xs opacity-85 mt-0.5">{syncFeedback.detail}</div>
-                    )}
-                    {syncFeedback.reconnectItemId && syncFeedback.reconnectSlot && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openPluggyConnect(
-                            syncFeedback.reconnectSlot!,
-                            syncFeedback.reconnectItemId
-                          )
-                        }
-                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold underline underline-offset-2 cursor-pointer"
-                      >
-                        Abrir Pluggy Connect para corrigir →
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSyncFeedback(null)}
-                  aria-label="Fechar aviso"
-                  className="p-1 opacity-60 hover:opacity-100 cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1030,105 +1160,235 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          {/* Active View Router via Icon Navigation */}
+          {/* Non-blocking Sync Feedback (no giant red banner for missing credentials) */}
+          <AnimatePresence initial={false}>
+            {syncFeedback && (
+              <motion.div
+                key="sync-feedback"
+                role="status"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EDITORIAL_EASE } }}
+                exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
+                className={`glass-card rounded-2xl border px-4 py-3 flex items-start justify-between gap-3 text-sm ${
+                  syncFeedback.tone === 'error'
+                    ? 'border-red-300 dark:border-red-400/30 bg-red-50/90 dark:bg-red-500/10'
+                    : syncFeedback.tone === 'warning'
+                      ? 'border-amber-300 dark:border-amber-400/30 bg-amber-50/90 dark:bg-amber-400/10'
+                      : 'border-slate-200 dark:border-white/[0.14] bg-white/85 dark:bg-white/[0.07]'
+                }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  {syncFeedback.tone === 'error' ? (
+                    <AlertCircle className="w-4 h-4 mt-1 shrink-0 text-red-500 dark:text-red-400" />
+                  ) : syncFeedback.tone === 'warning' ? (
+                    <Clock className="w-4 h-4 mt-1 shrink-0 text-amber-500 dark:text-amber-300" />
+                  ) : syncFeedback.tone === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 mt-1 shrink-0 text-[#4F8A0C] dark:text-[#8CE02C]" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4 mt-1 shrink-0 text-indigo-400 animate-spin" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-bold">{syncFeedback.title}</div>
+                    {syncFeedback.detail && (
+                      <div className="text-xs text-slate-600 dark:text-[#98A6C7] mt-0.5">
+                        {syncFeedback.detail}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSyncFeedback(null)}
+                  aria-label="Fechar aviso"
+                  className="p-1.5 opacity-60 hover:opacity-100 cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Subview Breadcrumb Header */}
+          {activeSection !== 'overview' && (
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/[0.1]">
+              <div className="space-y-1">
+                <SectionEyebrow
+                  code={SECTION_LABELS[activeSection].code}
+                  label={SECTION_LABELS[activeSection].title}
+                />
+                <h1 className="font-editorial text-2xl sm:text-3xl text-slate-900 dark:text-white">
+                  {SECTION_LABELS[activeSection].title}
+                </h1>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {activeSection === 'ledger' && (
+                  <button
+                    type="button"
+                    onClick={handleExportLedgerCsv}
+                    className="h-10 px-4 rounded-full border border-slate-200 dark:border-white/[0.14] bg-white/75 dark:bg-white/[0.06] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Exportar CSV</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddBillCategory('house');
+                    setIsAddBillOpen(true);
+                  }}
+                  className="h-10 px-4 rounded-full bg-[#8CE02C] hover:bg-[#7AD020] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Nova conta</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ACTIVE VIEW */}
           <SlideViewTransition viewKey={activeSection}>
             {activeSection === 'overview' && (
-              <div className="space-y-8">
-                {/* 1. SALDO TOTAL CONSOLIDADO + MASCOTE TAPIOCA PAY */}
+              <div className="space-y-7 sm:space-y-8">
+                {/* 01 · VISÃO GERAL — HERO GLASS BALANCE CARD (ATASK'I + TAPIOCA LIME) */}
                 <motion.section
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EDITORIAL_EASE } }}
-                  className="bento-card rounded-2xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] p-6 sm:p-8"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.28, ease: EDITORIAL_EASE },
+                  }}
+                  className="glass-card relative overflow-hidden rounded-[28px] border border-slate-200/80 dark:border-white/[0.15] bg-white/85 dark:bg-gradient-to-br dark:from-indigo-500/[0.16] dark:via-white/[0.06] dark:to-blue-500/[0.12] backdrop-blur-2xl p-6 sm:p-8"
                 >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="flex items-center gap-5 min-w-0">
-                      {/* Tapioca Folded Mascot — visible on dashboard, gentle bounce while syncing */}
-                      <motion.div
-                        animate={
-                          syncingTarget !== null
-                            ? { y: [0, -6, 0] }
-                            : { y: 0 }
-                        }
-                        transition={
-                          syncingTarget !== null
-                            ? { repeat: Infinity, duration: 1.1, ease: 'easeInOut' }
-                            : { duration: 0.2 }
-                        }
-                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#EFE7D4]/80 dark:bg-[#13261A] border border-[#E4DAC2] dark:border-[#1C3323] p-1.5 flex items-center justify-center shrink-0"
-                      >
-                        <img
-                          src={
-                            syncingTarget !== null
-                              ? '/assets/aistudio/Mascote_Tapioca_Fofinho_Saltitante_0e9d3113.png'
-                              : '/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png'
-                          }
-                          alt="Mascote Tapioca Pay"
-                          className="w-full h-full object-contain"
-                        />
-                      </motion.div>
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                    <div className="space-y-3 min-w-0">
+                      <SectionEyebrow code="01" label="VISÃO GERAL" />
 
-                      <div className="space-y-1.5 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#4B6350] dark:text-[#96AD9B]">
-                          <span>Saldo total consolidado</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                syncingTarget !== null
-                                  ? 'bg-[#F4A91E] animate-pulse'
-                                  : connectedSlots.length > 0
-                                    ? 'bg-[#1B6B38] dark:bg-[#8CE02C]'
-                                    : 'bg-[#8E9B8F]'
-                              }`}
-                            />
-                            <span>
-                              {syncingTarget !== null
-                                ? 'Sincronizando...'
-                                : `${connectedSlots.length} de 2 contas conectadas`}
-                            </span>
-                          </span>
-                        </div>
+                      <div className="text-xs font-medium text-slate-500 dark:text-[#98A6C7]">
+                        Saldo total consolidado
+                      </div>
 
-                        {isInitialLoading ? (
-                          <div className="h-11 w-52 rounded-lg bg-[#EFE7D4] dark:bg-[#13261A] animate-pulse" />
-                        ) : (
-                          <div className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F3D22] dark:text-[#FBF6EA]">
-                            <NumberTicker
-                              value={totalConsolidatedBalance}
-                              prefix="R$ "
-                              centsClassName="text-[0.56em] font-semibold text-[#5D7060] dark:text-[#96AD9B]"
-                            />
-                          </div>
-                        )}
+                      <div className="text-[clamp(36px,6.5vw,56px)] font-extrabold tracking-[-0.04em] leading-[1.04] text-slate-900 dark:text-white break-words">
+                        <NumberTicker value={totalConsolidatedBalance} prefix="R$" />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-display-num tabular-nums text-slate-600 dark:text-[#98A6C7]">
+                        <span>
+                          Entradas{' '}
+                          <strong className="text-[#4F8A0C] dark:text-[#8CE02C] font-bold">
+                            + R$ {formatBRL(monthlyCashSummary.inflows)}
+                          </strong>
+                        </span>
+                        <span aria-hidden="true" className="opacity-35">
+                          ·
+                        </span>
+                        <span>
+                          Saídas{' '}
+                          <strong className="text-slate-900 dark:text-white font-bold">
+                            − R$ {formatBRL(monthlyCashSummary.outflows)}
+                          </strong>
+                        </span>
+                        <span aria-hidden="true" className="opacity-35">
+                          ·
+                        </span>
+                        <span className="font-mono-num text-xs">
+                          {syncTimeLabel
+                            ? `Atualizado às ${syncTimeLabel}`
+                            : `${connectedSlots.length} de 2 contas conectadas`}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="text-left md:text-right space-y-1.5 shrink-0">
-                      <div className="text-xs font-medium text-[#4B6350] dark:text-[#96AD9B] flex md:justify-end items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#B87308] dark:text-[#FBBF24] shrink-0" />
-                        <span className="font-mono-num">
-                          Última atualização: {formatPtBrTimestamp(latestSyncIso)}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#5D7060] dark:text-[#96AD9B] flex md:justify-end items-center gap-1">
-                        <Info className="w-3 h-3 shrink-0" />
-                        <span>Em Open Finance, novas transações podem levar até 24h.</span>
+                    <div className="flex flex-col lg:items-end gap-2 shrink-0">
+                      {!pluggyCredentialsActive ? (
+                        <button
+                          type="button"
+                          onClick={() => openPluggyConnect('user')}
+                          className="h-12 px-6 rounded-full bg-[#8CE02C] hover:bg-[#7AD020] text-[#0E2A12] text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-[0_10px_28px_-8px_rgba(140,224,44,0.45)]"
+                        >
+                          <Link2 className="w-4 h-4" />
+                          <span>Conectar Pluggy</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleManualSync('all')}
+                          disabled={syncingTarget !== null || Boolean(rateLimited409At)}
+                          title={
+                            rateLimited409At
+                              ? `Já atualizado recentemente — última sincronização às ${rateLimited409At}`
+                              : 'Atualizar dados via Open Finance'
+                          }
+                          className="h-12 px-6 rounded-full bg-[#8CE02C] hover:bg-[#7AD020] disabled:opacity-70 text-[#0E2A12] text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-[0_10px_28px_-8px_rgba(140,224,44,0.45)]"
+                        >
+                          <span>
+                            {syncingTarget !== null
+                              ? 'Sincronizando…'
+                              : rateLimited409At
+                                ? `Já atualizado às ${rateLimited409At}`
+                                : 'Atualizar agora'}
+                          </span>
+                          <RefreshCw
+                            className={`w-4 h-4 ${syncingTarget !== null ? 'animate-spin' : ''}`}
+                            strokeWidth={2}
+                          />
+                        </button>
+                      )}
+
+                      <p className="text-[11px] text-slate-500 dark:text-[#98A6C7] lg:text-right max-w-xs">
+                        Transações novas podem levar até 24h para aparecer no Open Finance.
                       </p>
                     </div>
                   </div>
+
+                  {/* Thin non-blocking lime progress bar while syncing */}
+                  {syncingTarget !== null && (
+                    <motion.div
+                      aria-hidden="true"
+                      initial={{ scaleX: 0.15 }}
+                      animate={{ scaleX: [0.15, 0.85, 0.45, 0.95] }}
+                      transition={{ duration: 2.2, repeat: Infinity, ease: EDITORIAL_EASE }}
+                      style={{ transformOrigin: 'left' }}
+                      className="absolute bottom-0 inset-x-0 h-[3px] bg-[#8CE02C]"
+                    />
+                  )}
                 </motion.section>
 
-                {/* 2. AS 2 CONTAS DO CASAL (ALAN E LARISSA) */}
-                <section aria-labelledby="accounts-heading" className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2
-                      id="accounts-heading"
-                      className="text-sm font-bold text-[#0F3D22] dark:text-[#FBF6EA]"
+                {/* CLEAN EMPTY STATE WHEN PLUGGY CREDENTIALS ARE NOT CONFIGURED */}
+                {(!pluggyCredentialsActive || showMissingCredHint) && connectedSlots.length === 0 && (
+                  <section className="glass-card rounded-[24px] border border-slate-200/80 dark:border-white/[0.12] bg-white/80 dark:bg-white/[0.05] backdrop-blur-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-5">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <EmptyStateVaultIllustration className="w-16 h-16" />
+                      <div className="space-y-1 min-w-0">
+                        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                          Conectar Pluggy Open Finance
+                        </h2>
+                        <p className="text-xs text-slate-600 dark:text-[#98A6C7] max-w-xl">
+                          Adicione as variáveis <code className="font-mono-num">CLIENT_ID</code> e{' '}
+                          <code className="font-mono-num">CLIENT_SECRET</code> nos Secrets do servidor para
+                          liberar a conexão bancária automática de Alan e Larissa.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => openPluggyConnect('user')}
+                      className="h-11 px-5 rounded-full bg-[#8CE02C] hover:bg-[#7AD020] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-2 shrink-0 cursor-pointer"
                     >
-                      Contas conectadas
-                    </h2>
-                    <span className="text-xs text-[#5D7060] dark:text-[#96AD9B]">
-                      Sincronização diária automática via Pluggy
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>Conectar Pluggy</span>
+                    </button>
+                  </section>
+                )}
+
+                {/* 02 · CONTAS — ALAN E LARISSA (CARDS DE VIDRO IGUAIS) */}
+                <section aria-labelledby="accounts-heading" className="space-y-3.5">
+                  <div id="accounts-heading" className="flex flex-wrap items-center justify-between gap-2">
+                    <SectionEyebrow code="02" label="CONTAS" />
+                    <span className="text-xs text-slate-500 dark:text-[#98A6C7]">
+                      Alan &amp; Larissa · Open Finance
                     </span>
                   </div>
 
@@ -1140,26 +1400,7 @@ export default function App() {
                       const isOpeningThis = openingConnectSlot === slot.slot;
                       const needsReconnect = Boolean(slot.needsReconnect);
                       const isManageOpen = expandedManageSlot === slot.slot;
-
-                      const statusLabel = isThisSyncing
-                        ? 'Sincronizando...'
-                        : !isConnected
-                          ? 'Não conectada'
-                          : needsReconnect
-                            ? slot.needsActionType === 'mfa'
-                              ? 'Aguardando MFA'
-                              : 'Credenciais expiradas'
-                            : slot.itemStatus === 'UPDATING'
-                              ? 'Sincronizando...'
-                              : 'Conectada';
-
-                      const statusDotClass = isThisSyncing
-                        ? 'bg-[#F4A91E] animate-pulse'
-                        : !isConnected
-                          ? 'bg-[#8E9B8F]'
-                          : needsReconnect
-                            ? 'bg-red-500'
-                            : 'bg-[#1B6B38] dark:bg-[#8CE02C]';
+                      const slotSyncTime = formatPtBrTimeOnly(slot.lastUpdatedAt || slot.lastSyncAt);
 
                       return (
                         <motion.article
@@ -1168,119 +1409,97 @@ export default function App() {
                           animate={{
                             opacity: 1,
                             y: 0,
-                            transition: { duration: 0.24, delay: idx * 0.05, ease: EDITORIAL_EASE },
+                            transition: { duration: 0.28, delay: idx * 0.04, ease: EDITORIAL_EASE },
                           }}
-                          className="bento-card rounded-2xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] p-5 sm:p-6 flex flex-col justify-between gap-5"
+                          className="glass-card rounded-[24px] border border-slate-200/80 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.055] backdrop-blur-xl p-5 sm:p-6 flex flex-col justify-between gap-5"
                         >
-                          {/* Card Header */}
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 min-w-0">
                               <BankEmblem institution={slot.institutionName || slot.ownerName} />
                               <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <h3 className="text-sm font-bold text-[#0F3D22] dark:text-[#FBF6EA] truncate">
-                                    {slot.ownerName.split(' ')[0]}
-                                  </h3>
-                                  <span className="text-[11px] text-[#5D7060] dark:text-[#96AD9B]">
-                                    {slot.slot === 'user' ? 'Titular' : 'Parceira'}
-                                  </span>
+                                <div className="font-eyebrow text-[10px] text-slate-500 dark:text-[#98A6C7] truncate">
+                                  {isConnected ? slot.institutionName : 'OPEN FINANCE'}
                                 </div>
-                                <p className="text-xs text-[#4B6350] dark:text-[#96AD9B] truncate mt-0.5">
-                                  {isConnected
-                                    ? slot.institutionName
-                                    : 'Aguardando conexão Open Finance'}
-                                </p>
+                                <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                                  {slot.ownerName}
+                                </h3>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 text-xs font-medium text-[#0F3D22] dark:text-[#FBF6EA] shrink-0">
-                              <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
-                              <span>{statusLabel}</span>
+                            <div className="text-right ml-auto">
+                              <div className="text-xl sm:text-2xl font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white font-display-num tabular-nums break-words">
+                                {isConnected ? (
+                                  <NumberTicker value={slot.totalBalance} prefix="R$" />
+                                ) : (
+                                  <span className="text-slate-400 dark:text-white/30">R$ —</span>
+                                )}
+                              </div>
+                              {isConnected &&
+                              slot.creditInvoiceTotal &&
+                              slot.creditInvoiceTotal > 0 ? (
+                                <div className="text-xs font-mono-num text-slate-500 dark:text-[#98A6C7] mt-0.5">
+                                  Fatura R$ {formatBRL(slot.creditInvoiceTotal)}
+                                </div>
+                              ) : null}
                             </div>
                           </div>
 
-                          {/* Real Balance & Accounts */}
-                          <div className="space-y-2">
-                            <div className="text-2xl font-extrabold tracking-tight text-[#0F3D22] dark:text-[#FBF6EA]">
-                              {isConnected ? (
-                                <NumberTicker
-                                  value={slot.totalBalance}
-                                  prefix="R$ "
-                                  centsClassName="text-[0.6em] font-semibold text-[#5D7060] dark:text-[#96AD9B]"
-                                />
-                              ) : (
-                                <span className="text-[#C7BCA3] dark:text-[#2D4535] font-display-num">
-                                  R$ —
-                                </span>
-                              )}
+                          {isConnected && needsReconnect && (
+                            <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-3 flex items-start gap-2.5 text-xs">
+                              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                              <div className="text-slate-800 dark:text-[#F4F7FB]">
+                                {slot.needsActionType === 'mfa'
+                                  ? 'A instituição solicitou confirmação adicional (MFA).'
+                                  : 'Credenciais expiradas. Reconecte pelo Pluggy Connect.'}
+                              </div>
                             </div>
+                          )}
 
-                            {isConnected && (
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5D7060] dark:text-[#96AD9B]">
-                                <span className="font-mono-num">
-                                  Sync: {formatPtBrTimestamp(slot.lastUpdatedAt || slot.lastSyncAt)}
-                                </span>
-                                {slot.creditInvoiceTotal && slot.creditInvoiceTotal > 0 ? (
-                                  <span className="font-mono-num text-[#B87308] dark:text-[#FBBF24] font-semibold">
-                                    Fatura: R$ {formatBRL(slot.creditInvoiceTotal)}
-                                  </span>
-                                ) : null}
-                              </div>
+                          <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.1] flex flex-wrap items-center justify-between gap-2">
+                            {!isConnected ? (
+                              <button
+                                type="button"
+                                onClick={() => openPluggyConnect(slot.slot)}
+                                disabled={isOpeningThis}
+                                className="min-h-[38px] px-4 rounded-full bg-[#8CE02C] hover:bg-[#7AD020] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                              >
+                                <Link2 className="w-3.5 h-3.5" />
+                                <span>{isOpeningThis ? 'Abrindo…' : 'Conectar Pluggy'}</span>
+                              </button>
+                            ) : needsReconnect ? (
+                              <button
+                                type="button"
+                                onClick={() => openPluggyConnect(slot.slot, slot.itemId)}
+                                disabled={isOpeningThis}
+                                className="min-h-[38px] px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5" />
+                                <span>{isOpeningThis ? 'Abrindo…' : 'Reconectar'}</span>
+                              </button>
+                            ) : (
+                              <span className="text-xs text-slate-500 dark:text-[#98A6C7] font-mono-num">
+                                {isThisSyncing
+                                  ? 'Sincronizando…'
+                                  : slotSyncTime
+                                    ? `Atualizado às ${slotSyncTime}`
+                                    : 'Conectada'}
+                              </span>
                             )}
 
-                            {isConnected && slot.accounts && slot.accounts.length > 0 && (
-                              <div className="pt-2 space-y-1 border-t border-[#EFE7D4] dark:border-[#1C3323]">
-                                {slot.accounts.slice(0, 3).map((acc) => (
-                                  <div
-                                    key={acc.id}
-                                    className="flex items-center justify-between text-xs text-[#4B6350] dark:text-[#96AD9B]"
-                                  >
-                                    <span className="truncate pr-2">{acc.name}</span>
-                                    <span className="font-mono-num text-[#0F3D22] dark:text-[#FBF6EA] font-medium shrink-0">
-                                      R$ {formatBRL(Math.abs(acc.balance))}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Contextual Actions */}
-                          <div className="space-y-3 pt-1">
-                            <div className="flex items-center justify-between gap-2">
-                              {!isConnected ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openPluggyConnect(slot.slot)}
-                                  disabled={isOpeningThis}
-                                  className="h-9 px-3.5 rounded-xl bg-[#0F3D22] hover:bg-[#175430] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] text-[#FFFCF5] dark:text-[#07110B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                                >
-                                  <Link2 className="w-3.5 h-3.5 text-[#8CE02C] dark:text-[#07110B]" />
-                                  <span>{isOpeningThis ? 'Abrindo...' : 'Conectar conta'}</span>
-                                </button>
-                              ) : needsReconnect ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openPluggyConnect(slot.slot, slot.itemId)}
-                                  disabled={isOpeningThis}
-                                  className="h-9 px-3.5 rounded-xl bg-[#F4A91E] hover:bg-[#D9910F] text-[#0F3D22] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                                >
-                                  <AlertCircle className="w-3.5 h-3.5" />
-                                  <span>{isOpeningThis ? 'Abrindo...' : 'Reconectar / MFA'}</span>
-                                </button>
-                              ) : (
+                            <div className="flex items-center gap-2 ml-auto">
+                              {isConnected && !needsReconnect && (
                                 <button
                                   type="button"
                                   onClick={() => handleManualSync(slot.slot)}
                                   disabled={syncingTarget !== null}
-                                  className="h-8 px-3 rounded-xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#F7F2E6] dark:bg-[#13261A] hover:border-[#8CE02C] text-xs font-semibold text-[#0F3D22] dark:text-[#FBF6EA] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                  className="min-h-[34px] px-3 rounded-full bg-slate-900 dark:bg-white/[0.1] hover:bg-slate-800 dark:hover:bg-white/[0.16] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                                 >
                                   <RefreshCw
-                                    className={`w-3.5 h-3.5 text-[#1B6B38] dark:text-[#8CE02C] ${
+                                    className={`w-3 h-3 text-[#8CE02C] ${
                                       isThisSyncing ? 'animate-spin' : ''
                                     }`}
                                   />
-                                  <span>{isThisSyncing ? 'Sincronizando...' : 'Atualizar'}</span>
+                                  <span>{isThisSyncing ? 'Atualizando…' : 'Atualizar'}</span>
                                 </button>
                               )}
 
@@ -1290,7 +1509,7 @@ export default function App() {
                                   setExpandedManageSlot(isManageOpen ? null : slot.slot);
                                   setUuidInput('');
                                 }}
-                                className="h-8 px-2.5 rounded-lg text-xs text-[#5D7060] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] inline-flex items-center gap-1 cursor-pointer"
+                                className="min-h-[34px] px-3 rounded-full border border-slate-200 dark:border-white/[0.12] text-xs font-semibold text-slate-600 dark:text-[#98A6C7] hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <span>Gerenciar</span>
                                 {isManageOpen ? (
@@ -1300,178 +1519,160 @@ export default function App() {
                                 )}
                               </button>
                             </div>
-
-                            <AnimatePresence initial={false}>
-                              {isManageOpen && (
-                                <motion.div
-                                  initial={{ opacity: 0, height: 0 }}
-                                  animate={{ opacity: 1, height: 'auto' }}
-                                  exit={{ opacity: 0, height: 0 }}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="pt-3 border-t border-[#EFE7D4] dark:border-[#1C3323] space-y-2.5">
-                                    <form
-                                      onSubmit={(e) => handleLinkUuid(e, slot.slot)}
-                                      className="flex items-center gap-2"
-                                    >
-                                      <input
-                                        type="text"
-                                        value={uuidInput}
-                                        onChange={(e) => setUuidInput(e.target.value)}
-                                        placeholder="Vincular Item ID (UUID Pluggy)"
-                                        className="flex-1 min-w-0 h-8 px-2.5 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#F7F2E6] dark:bg-[#07110B] text-xs font-mono-num text-[#0F3D22] dark:text-[#FBF6EA] placeholder:text-[#8E9B8F]"
-                                      />
-                                      <button
-                                        type="submit"
-                                        disabled={syncingTarget !== null}
-                                        className="h-8 px-3 rounded-lg bg-[#0F3D22] dark:bg-[#8CE02C] text-[#FFFCF5] dark:text-[#07110B] text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-60"
-                                      >
-                                        Salvar
-                                      </button>
-                                    </form>
-
-                                    {isConnected && (
-                                      <div className="flex items-center justify-between text-[11px] text-[#5D7060] dark:text-[#96AD9B]">
-                                        <span className="font-mono-num truncate pr-2">
-                                          ID: {slot.itemId}
-                                        </span>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleDisconnectSlot(slot.slot)}
-                                          disabled={disconnectingSlot === slot.slot}
-                                          className="text-red-600 dark:text-red-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                                        >
-                                          <Unlink className="w-3 h-3" />
-                                          <span>
-                                            {disconnectingSlot === slot.slot
-                                              ? 'Removendo...'
-                                              : 'Desconectar'}
-                                          </span>
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
                           </div>
+
+                          <AnimatePresence initial={false}>
+                            {isManageOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="overflow-hidden"
+                              >
+                                <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.1] space-y-3">
+                                  <form
+                                    onSubmit={(e) => handleLinkUuid(e, slot.slot)}
+                                    className="flex items-center gap-2"
+                                  >
+                                    <input
+                                      type="text"
+                                      value={uuidInput}
+                                      onChange={(e) => setUuidInput(e.target.value)}
+                                      placeholder="Vincular Item ID (UUID Pluggy)"
+                                      className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-slate-200 dark:border-white/[0.14] bg-white/80 dark:bg-black/25 text-xs font-mono-num text-slate-900 dark:text-white placeholder:text-slate-400"
+                                    />
+                                    <button
+                                      type="submit"
+                                      disabled={syncingTarget !== null}
+                                      className="h-9 px-4 rounded-full bg-[#8CE02C] text-[#0E2A12] text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+                                    >
+                                      Salvar
+                                    </button>
+                                  </form>
+
+                                  {isConnected && (
+                                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#98A6C7]">
+                                      <span className="font-mono-num truncate pr-2">
+                                        itemId: {slot.itemId}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDisconnectSlot(slot.slot)}
+                                        disabled={disconnectingSlot === slot.slot}
+                                        className="text-red-500 dark:text-red-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer font-semibold"
+                                      >
+                                        <Unlink className="w-3 h-3" />
+                                        <span>
+                                          {disconnectingSlot === slot.slot
+                                            ? 'Removendo…'
+                                            : 'Desconectar'}
+                                        </span>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </motion.article>
                       );
                     })}
                   </div>
                 </section>
 
-                {/* 3. ÚLTIMAS MOVIMENTAÇÕES REAIS */}
-                <section
-                  aria-labelledby="transactions-heading"
-                  className="bento-card rounded-2xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] overflow-hidden"
-                >
-                  <div className="p-5 sm:p-6 border-b border-[#EFE7D4] dark:border-[#1C3323] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <h2
-                        id="transactions-heading"
-                        className="text-sm font-bold text-[#0F3D22] dark:text-[#FBF6EA]"
-                      >
-                        Últimas movimentações
-                      </h2>
-                      <p className="text-xs text-[#5D7060] dark:text-[#96AD9B] mt-0.5">
-                        {realTransactions.length}{' '}
-                        {realTransactions.length === 1
-                          ? 'lançamento real'
-                          : 'lançamentos reais'}{' '}
-                        via Pluggy · atualização bancária em até 24h
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                      {/* Owner Filter */}
-                      <div
-                        role="group"
-                        aria-label="Filtrar movimentações por pessoa"
-                        className="inline-flex p-0.5 rounded-lg bg-[#EFE7D4] dark:bg-[#13261A] border border-[#E4DAC2] dark:border-[#1C3323]"
-                      >
-                        {(
-                          [
-                            { id: 'all', label: 'Casal' },
-                            { id: 'user', label: profile.displayName.split(' ')[0] || 'Alan' },
-                            { id: 'partner', label: profile.partnerName.split(' ')[0] || 'Larissa' },
-                          ] as const
-                        ).map((opt) => {
-                          const active = ownerFilter === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => {
-                                setOwnerFilter(opt.id);
-                                setVisibleLimit(15);
-                              }}
-                              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#0F3D22] dark:text-[#8CE02C] shadow-xs'
-                                  : 'text-[#5D7060] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA]'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Search Input */}
-                      <div className="relative flex-1 sm:w-52">
-                        <Search className="w-3.5 h-3.5 text-[#5D7060] dark:text-[#96AD9B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="search"
-                          value={searchQuery}
-                          onChange={(e) => {
-                            setSearchQuery(e.target.value);
-                            setVisibleLimit(15);
-                          }}
-                          placeholder="Buscar..."
-                          aria-label="Buscar movimentações"
-                          className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#F7F2E6] dark:bg-[#07110B] text-xs text-[#0F3D22] dark:text-[#FBF6EA] placeholder:text-[#8E9B8F]"
-                        />
-                      </div>
-                    </div>
+                {/* 03 · FERRAMENTAS — GRADE DE ÍCONES DE VIDRO (TODAS AS FUNÇÕES) */}
+                <section aria-labelledby="tools-heading" className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <SectionEyebrow code="03" label="FERRAMENTAS" />
+                    <span className="text-xs text-slate-500 dark:text-[#98A6C7]">
+                      Todas as funções do app
+                    </span>
                   </div>
 
-                  {isInitialLoading ? (
-                    <div className="p-6 space-y-3">
-                      {[0, 1, 2, 3].map((row) => (
-                        <div
-                          key={row}
-                          className="h-11 rounded-lg bg-[#EFE7D4]/70 dark:bg-[#13261A] animate-pulse"
-                        />
-                      ))}
+                  <div
+                    id="tools-heading"
+                    className="glass-card rounded-[24px] border border-slate-200/80 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.055] backdrop-blur-xl p-4 sm:p-6"
+                  >
+                    <div className="grid grid-cols-4 lg:grid-cols-6 gap-y-4 gap-x-2">
+                      {DASHBOARD_ICON_GRID.map((tool) => {
+                        const Icon = tool.icon;
+                        const isActive =
+                          tool.id !== 'copilot' && activeSection === tool.id;
+                        return (
+                          <button
+                            key={tool.id}
+                            type="button"
+                            onClick={() => {
+                              if (tool.id === 'copilot') {
+                                setIsVoiceOpen(true);
+                              } else {
+                                setActiveSection(tool.id);
+                              }
+                            }}
+                            className="group min-h-[48px] flex flex-col items-center justify-start gap-2 p-1.5 rounded-2xl cursor-pointer"
+                          >
+                            <span
+                              className={`w-12 h-12 rounded-2xl flex items-center justify-center border transition-all ${
+                                isActive
+                                  ? 'bg-[#8CE02C] border-[#8CE02C] text-[#0E2A12]'
+                                  : 'bg-slate-100/90 dark:bg-white/[0.07] border-slate-200/70 dark:border-white/[0.12] text-slate-700 dark:text-[#F4F7FB] group-hover:bg-[#8CE02C] group-hover:border-[#8CE02C] group-hover:text-[#0E2A12]'
+                              }`}
+                            >
+                              <Icon className="w-5 h-5" strokeWidth={1.8} />
+                            </span>
+                            <span className="text-[11px] sm:text-xs font-semibold leading-tight text-slate-700 dark:text-[#E2E8F0] text-center">
+                              {tool.label}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  ) : visibleTransactions.length === 0 ? (
-                    <div className="px-6 py-12 text-center flex flex-col items-center gap-3">
-                      <EmptyStateVaultIllustration className="w-20 h-20" />
-                      <p className="text-sm font-semibold text-[#0F3D22] dark:text-[#FBF6EA]">
-                        {searchQuery || ownerFilter !== 'all'
-                          ? 'Nenhuma movimentação encontrada para este filtro.'
-                          : 'Nenhuma movimentação importada ainda.'}
-                      </p>
-                      <p className="text-xs text-[#5D7060] dark:text-[#96AD9B] max-w-md mx-auto">
-                        Conecte uma conta via Pluggy ou clique em &ldquo;Atualizar agora&rdquo;. Em
-                        Open Finance, transações recentes podem levar até 24h para aparecer.
-                      </p>
-                      {connectedSlots.length === 0 && (
-                        <button
-                          type="button"
-                          onClick={() => openPluggyConnect('user')}
-                          className="mt-1 h-9 px-4 rounded-xl bg-[#0F3D22] hover:bg-[#175430] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] text-[#FFFCF5] dark:text-[#07110B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Link2 className="w-3.5 h-3.5 text-[#8CE02C] dark:text-[#07110B]" />
-                          <span>Conectar primeira conta</span>
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <>
-                      <div className="divide-y divide-[#EFE7D4] dark:divide-[#1C3323]">
-                        {visibleTransactions.map((tx) => {
+                  </div>
+                </section>
+
+                {/* 04 · MOVIMENTAÇÕES — ÚLTIMAS 5 REAIS */}
+                <section aria-labelledby="transactions-heading" className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <SectionEyebrow code="04" label="MOVIMENTAÇÕES" />
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('ledger')}
+                      className="text-xs font-bold text-[#4F8A0C] dark:text-[#8CE02C] hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[32px] px-2"
+                    >
+                      <span>Ver todas</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+
+                  <div
+                    id="transactions-heading"
+                    className="glass-card rounded-[24px] border border-slate-200/80 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.055] backdrop-blur-xl overflow-hidden"
+                  >
+                    {dashboardTopTransactions.length === 0 ? (
+                      <div className="px-6 py-10 text-center flex flex-col items-center gap-3">
+                        <EmptyStateVaultIllustration className="w-16 h-16" />
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">
+                          Nada por aqui ainda
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-[#98A6C7] max-w-md">
+                          {latestSyncIso
+                            ? `Última sincronização em ${formatPtBrTimestamp(latestSyncIso)}. Transações novas podem levar até 24h no Open Finance.`
+                            : 'Conecte sua conta Pluggy para acompanhar as movimentações reais do casal.'}
+                        </p>
+                        {connectedSlots.length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => openPluggyConnect('user')}
+                            className="mt-1 h-10 px-5 rounded-full bg-[#8CE02C] hover:bg-[#7AD020] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                          >
+                            <Link2 className="w-3.5 h-3.5" />
+                            <span>Conectar Pluggy</span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08]">
+                        {dashboardTopTransactions.map((tx, idx) => {
                           const isCredit = tx.type === 'CREDIT' || isIncomeTransaction(tx);
                           const ownerShort =
                             (tx.owner || 'user') === 'partner'
@@ -1479,31 +1680,37 @@ export default function App() {
                               : profile.displayName.split(' ')[0] || 'Alan';
 
                           return (
-                            <div
+                            <motion.div
                               key={tx.id}
-                              className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-[#F7F2E6]/65 dark:hover:bg-[#13261A]/60 transition-colors"
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{
+                                opacity: 1,
+                                y: 0,
+                                transition: {
+                                  duration: 0.24,
+                                  delay: idx * 0.03,
+                                  ease: EDITORIAL_EASE,
+                                },
+                              }}
+                              className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.04] transition-colors"
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <span
                                   aria-hidden="true"
-                                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                                    isCredit
-                                      ? 'bg-[#EEF7E4] dark:bg-[#13261A] text-[#1B6B38] dark:text-[#8CE02C]'
-                                      : 'bg-[#EFE7D4] dark:bg-[#13261A] text-[#5D7060] dark:text-[#96AD9B]'
-                                  }`}
+                                  className="w-9 h-9 rounded-2xl bg-slate-100 dark:bg-white/[0.07] border border-slate-200/60 dark:border-white/[0.1] flex items-center justify-center shrink-0"
                                 >
                                   {isCredit ? (
-                                    <ArrowDownLeft className="w-3.5 h-3.5" />
+                                    <ArrowDownLeft className="w-4 h-4 text-[#4F8A0C] dark:text-[#8CE02C]" />
                                   ) : (
-                                    <ArrowUpRight className="w-3.5 h-3.5" />
+                                    <ArrowUpRight className="w-4 h-4 text-indigo-500 dark:text-indigo-300" />
                                   )}
                                 </span>
 
                                 <div className="min-w-0">
-                                  <div className="text-sm font-semibold text-[#0F3D22] dark:text-[#FBF6EA] truncate">
+                                  <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
                                     {cleanTxDescription(tx.description)}
                                   </div>
-                                  <div className="text-xs text-[#5D7060] dark:text-[#96AD9B] flex items-center gap-1.5 truncate">
+                                  <div className="text-xs text-slate-500 dark:text-[#98A6C7] flex flex-wrap items-center gap-x-1.5">
                                     <span className="font-mono-num">{formatShortDate(tx.date)}</span>
                                     <span aria-hidden="true">·</span>
                                     <span className="truncate">{tx.accountName}</span>
@@ -1514,47 +1721,266 @@ export default function App() {
                               </div>
 
                               <div
-                                className={`text-sm font-bold font-mono-num whitespace-nowrap shrink-0 ${
+                                className={`text-sm sm:text-base font-bold font-display-num tabular-nums text-right shrink-0 ${
                                   isCredit
-                                    ? 'text-[#1B6B38] dark:text-[#8CE02C]'
-                                    : 'text-[#0F3D22] dark:text-[#FBF6EA]'
+                                    ? 'text-[#4F8A0C] dark:text-[#8CE02C]'
+                                    : 'text-slate-900 dark:text-white'
                                 }`}
                               >
-                                {isCredit ? '+' : '-'} R$ {formatBRL(Math.abs(tx.amount))}
+                                {isCredit ? '+ ' : '− '}R$ {formatBRL(Math.abs(tx.amount))}
                               </div>
-                            </div>
+                            </motion.div>
                           );
                         })}
                       </div>
-
-                      {realTransactions.length > visibleLimit && (
-                        <div className="px-6 py-3.5 border-t border-[#EFE7D4] dark:border-[#1C3323] text-center">
-                          <button
-                            type="button"
-                            onClick={() => setVisibleLimit((prev) => prev + 25)}
-                            className="text-xs font-semibold text-[#1B6B38] dark:text-[#8CE02C] hover:underline cursor-pointer"
-                          >
-                            Mostrar mais ({realTransactions.length - visibleLimit} restantes)
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
+                    )}
+                  </div>
                 </section>
+
+                {/* FECHAMENTO — UMA LINHA */}
+                {closingSummary && (
+                  <footer className="glass-card rounded-2xl border border-slate-200/70 dark:border-white/[0.1] bg-white/70 dark:bg-white/[0.04] px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-slate-600 dark:text-[#98A6C7]">
+                      <span className="w-2 h-2 rounded-full bg-[#8CE02C] shrink-0" aria-hidden="true" />
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {closingSummary.label}:
+                      </span>
+                      <span>{closingSummary.text}</span>
+                      <span className="font-display-num tabular-nums font-bold text-[#4F8A0C] dark:text-[#8CE02C]">
+                        (R$ {formatBRL(closingSummary.amount)})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection(closingSummary.targetSection)}
+                      className="text-xs font-bold text-[#4F8A0C] dark:text-[#8CE02C] hover:underline cursor-pointer"
+                    >
+                      {closingSummary.actionLabel} →
+                    </button>
+                  </footer>
+                )}
               </div>
             )}
 
-            {activeSection === 'cashflow' && (
+            {/* EXTRATO COMPLETO */}
+            {activeSection === 'ledger' && (
+              <section className="glass-card rounded-[24px] border border-slate-200/80 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.055] backdrop-blur-xl overflow-hidden">
+                <div className="p-5 sm:p-6 border-b border-slate-200/70 dark:border-white/[0.1] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="text-xs text-slate-500 dark:text-[#98A6C7]">
+                    {filteredLedgerTransactions.length}{' '}
+                    {filteredLedgerTransactions.length === 1
+                      ? 'movimentação real'
+                      : 'movimentações reais'}{' '}
+                    via Pluggy Open Finance
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div
+                      role="group"
+                      aria-label="Filtrar por pessoa"
+                      className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.12]"
+                    >
+                      {(
+                        [
+                          { id: 'all', label: 'Casal' },
+                          { id: 'user', label: profile.displayName.split(' ')[0] || 'Alan' },
+                          { id: 'partner', label: profile.partnerName.split(' ')[0] || 'Larissa' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setOwnerFilter(opt.id);
+                            setVisibleLimit(30);
+                          }}
+                          className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer ${
+                            ownerFilter === opt.id
+                              ? 'bg-[#8CE02C] text-[#0E2A12]'
+                              : 'text-slate-600 dark:text-[#98A6C7]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div
+                      role="group"
+                      aria-label="Filtrar por tipo"
+                      className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.12]"
+                    >
+                      {(
+                        [
+                          { id: 'all', label: 'Tudo' },
+                          { id: 'inflow', label: 'Entradas' },
+                          { id: 'outflow', label: 'Saídas' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setTxTypeFilter(opt.id);
+                            setVisibleLimit(30);
+                          }}
+                          className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer ${
+                            txTypeFilter === opt.id
+                              ? 'bg-[#8CE02C] text-[#0E2A12]'
+                              : 'text-slate-600 dark:text-[#98A6C7]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="relative flex-1 sm:w-56">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setVisibleLimit(30);
+                        }}
+                        placeholder="Buscar lançamento..."
+                        aria-label="Buscar movimentações"
+                        className="w-full h-9 pl-9 pr-3 rounded-full border border-slate-200 dark:border-white/[0.14] bg-white/80 dark:bg-black/25 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {visibleLedgerRows.length === 0 ? (
+                  <div className="px-6 py-12 text-center flex flex-col items-center gap-3">
+                    <EmptyStateVaultIllustration className="w-16 h-16" />
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      Nada por aqui ainda
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-[#98A6C7]">
+                      Nenhuma movimentação encontrada para os filtros atuais.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08]">
+                      {visibleLedgerRows.map((tx) => {
+                        const isCredit = tx.type === 'CREDIT' || isIncomeTransaction(tx);
+                        const ownerShort =
+                          (tx.owner || 'user') === 'partner'
+                            ? profile.partnerName.split(' ')[0] || 'Larissa'
+                            : profile.displayName.split(' ')[0] || 'Alan';
+
+                        return (
+                          <div
+                            key={tx.id}
+                            className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.04] transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                aria-hidden="true"
+                                className="w-9 h-9 rounded-2xl bg-slate-100 dark:bg-white/[0.07] border border-slate-200/60 dark:border-white/[0.1] flex items-center justify-center shrink-0"
+                              >
+                                {isCredit ? (
+                                  <ArrowDownLeft className="w-4 h-4 text-[#4F8A0C] dark:text-[#8CE02C]" />
+                                ) : (
+                                  <ArrowUpRight className="w-4 h-4 text-indigo-500 dark:text-indigo-300" />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                  {cleanTxDescription(tx.description)}
+                                </div>
+                                <div className="text-xs text-slate-500 dark:text-[#98A6C7] flex flex-wrap items-center gap-x-1.5">
+                                  <span className="font-mono-num">{formatShortDate(tx.date)}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{tx.accountName}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{tx.category}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{ownerShort}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div
+                              className={`text-sm sm:text-base font-bold font-display-num tabular-nums text-right shrink-0 ${
+                                isCredit
+                                  ? 'text-[#4F8A0C] dark:text-[#8CE02C]'
+                                  : 'text-slate-900 dark:text-white'
+                              }`}
+                            >
+                              {isCredit ? '+ ' : '− '}R$ {formatBRL(Math.abs(tx.amount))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {filteredLedgerTransactions.length > visibleLimit && (
+                      <div className="px-6 py-4 border-t border-slate-200/70 dark:border-white/[0.08] text-center">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleLimit((prev) => prev + 30)}
+                          className="h-10 px-5 rounded-full border border-slate-200 dark:border-white/[0.14] text-xs font-bold text-[#4F8A0C] dark:text-[#8CE02C] hover:bg-white/10 cursor-pointer"
+                        >
+                          Mostrar mais ({filteredLedgerTransactions.length - visibleLimit} restantes)
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+
+            {/* GRÁFICOS, FLUXO, SIMULAÇÕES & ALERTAS */}
+            {(activeSection === 'cashflow' ||
+              activeSection === 'flow' ||
+              activeSection === 'simulate' ||
+              activeSection === 'alerts') && (
               <CashFlowReportsView
                 profile={profile}
                 bills={bills}
                 transactions={transactions}
                 budgetAlerts={budgetAlerts}
+                initialTab={
+                  activeSection === 'alerts'
+                    ? 'alerts'
+                    : activeSection === 'flow' || activeSection === 'simulate'
+                      ? 'spreadsheet'
+                      : 'charts'
+                }
                 onApplySavingsSuggestion={handleApplySavingsSuggestion}
                 onTriggerPushNotification={triggerPushNotification}
               />
             )}
 
+            {/* VISÃO DO CASAL (ALAN × LARISSA) */}
+            {activeSection === 'couple' && (
+              <OverviewView
+                profile={profile}
+                pluggyConnections={accountSlots}
+                bills={bills}
+                creditCards={creditCards}
+                transactions={transactions}
+                savingsGoals={savingsGoals}
+                onToggleBillPaid={handleToggleBillPaid}
+                onSettlePix={handleSettlePix}
+                onEditSalaryClick={() => setActiveSection('income')}
+                onOpenInvoiceModal={(card) => setSelectedInvoiceCard(card)}
+                onOpenAddBillModal={(cat) => {
+                  setAddBillCategory(cat || 'house');
+                  setIsAddBillOpen(true);
+                }}
+                onNavigateToCards={() => setActiveSection('cards')}
+                onNavigateSection={(sec) => setActiveSection(sec)}
+                onQuickSyncPluggy={() => handleManualSync('all')}
+                onOpenCopilot={() => setIsVoiceOpen(true)}
+              />
+            )}
+
+            {/* CARTÕES & OPEN FINANCE PLUGGY */}
             {activeSection === 'cards' && (
               <CardsPluggyView
                 profile={profile}
@@ -1569,6 +1995,7 @@ export default function App() {
               />
             )}
 
+            {/* CONTAS DA CASA & VENCIMENTOS */}
             {activeSection === 'house' && (
               <IncomeAndHouseSettingsView
                 profile={profile}
@@ -1585,6 +2012,7 @@ export default function App() {
               />
             )}
 
+            {/* METAS DO CASAL */}
             {activeSection === 'savings' && (
               <SavingsGoalsView
                 goals={savingsGoals}
@@ -1593,6 +2021,7 @@ export default function App() {
               />
             )}
 
+            {/* AJUSTES / RENDA & DIVISÃO */}
             {activeSection === 'income' && (
               <IncomeAndHouseSettingsView
                 profile={profile}
@@ -1609,6 +2038,7 @@ export default function App() {
               />
             )}
 
+            {/* GOOGLE WORKSPACE HUB */}
             {activeSection === 'workspace' && (
               <WorkspaceHubView
                 profile={profile}
@@ -1620,32 +2050,81 @@ export default function App() {
           </SlideViewTransition>
         </main>
 
-        {/* Mobile Bottom Icon Bar (compact, thumb-friendly, all 7 sections accessible) */}
+        {/* FLOATING GLASS BOTTOM DOCK WITH CENTER + BUTTON (ATASK'I REFERENCE) */}
         <nav
-          aria-label="Navegação móvel"
-          className="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#F7F2E6]/95 dark:bg-[#07110B]/95 backdrop-blur-md border-t border-[#E4DAC2] dark:border-[#1C3323] px-2 flex items-center justify-around"
+          aria-label="Navegação inferior"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40"
         >
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveSection(item.id)}
-                aria-label={item.label}
-                aria-current={active ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center min-w-[44px] h-11 rounded-xl transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#8CE02C] text-[#07110B]'
-                    : 'text-[#4B6350] dark:text-[#96AD9B]'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-[9px] font-bold leading-none mt-0.5">{item.shortLabel}</span>
-              </button>
-            );
-          })}
+          <div className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-full bg-white/85 dark:bg-[#0D132E]/85 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.16] shadow-[0_18px_42px_-12px_rgba(3,6,22,0.75)]">
+            <button
+              type="button"
+              onClick={() => setActiveSection('overview')}
+              aria-label="Início"
+              aria-current={activeSection === 'overview' ? 'page' : undefined}
+              className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                activeSection === 'overview'
+                  ? 'bg-slate-900/10 dark:bg-white/[0.14] text-[#4F8A0C] dark:text-[#8CE02C]'
+                  : 'text-slate-500 dark:text-[#98A6C7] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <LayoutGrid className="w-5 h-5" strokeWidth={1.9} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection('cashflow')}
+              aria-label="Gráficos"
+              aria-current={activeSection === 'cashflow' ? 'page' : undefined}
+              className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                activeSection === 'cashflow' || activeSection === 'flow' || activeSection === 'simulate'
+                  ? 'bg-slate-900/10 dark:bg-white/[0.14] text-[#4F8A0C] dark:text-[#8CE02C]'
+                  : 'text-slate-500 dark:text-[#98A6C7] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <BarChart3 className="w-5 h-5" strokeWidth={1.9} />
+            </button>
+
+            {/* Center + Action Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setAddBillCategory('house');
+                setIsAddBillOpen(true);
+              }}
+              aria-label="Adicionar nova conta ou despesa"
+              className="w-12 h-12 -my-1 mx-1 rounded-full bg-[#8CE02C] hover:bg-[#7AD020] text-[#0E2A12] flex items-center justify-center shadow-[0_10px_26px_-6px_rgba(140,224,44,0.55)] cursor-pointer"
+            >
+              <Plus className="w-6 h-6" strokeWidth={2.4} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection('cards')}
+              aria-label="Cartões"
+              aria-current={activeSection === 'cards' ? 'page' : undefined}
+              className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                activeSection === 'cards'
+                  ? 'bg-slate-900/10 dark:bg-white/[0.14] text-[#4F8A0C] dark:text-[#8CE02C]'
+                  : 'text-slate-500 dark:text-[#98A6C7] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <CreditCard className="w-5 h-5" strokeWidth={1.9} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection('couple')}
+              aria-label="Casal"
+              aria-current={activeSection === 'couple' ? 'page' : undefined}
+              className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                activeSection === 'couple'
+                  ? 'bg-slate-900/10 dark:bg-white/[0.14] text-[#4F8A0C] dark:text-[#8CE02C]'
+                  : 'text-slate-500 dark:text-[#98A6C7] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Users className="w-5 h-5" strokeWidth={1.9} />
+            </button>
+          </div>
         </nav>
 
         {/* Preserved Interactive Modals & AI Copilot */}

@@ -98,41 +98,40 @@ export function CardsPluggyView({
   const [connectSlot, setConnectSlot] = useState<'user' | 'partner'>('user');
   const [connectUpdateItemId, setConnectUpdateItemId] = useState<string | null>(null);
   const [openingSlot, setOpeningSlot] = useState<'user' | 'partner' | null>(null);
+  const [missingCredsPrompt, setMissingCredsPrompt] = useState(false);
   const [connectStatusMsg, setConnectStatusMsg] = useState<{
     type: 'info' | 'error' | 'success';
     text: string;
   } | null>(null);
 
-  // Ensure exactly 2 normalized slots even if initial fallback state hasn't hydrated yet
-  const slots: PluggyConnectionSlot[] =
-    pluggyConnections.length === 2
-      ? pluggyConnections
-      : [
-          {
-            slot: 'user',
-            ownerName: profile.displayName || 'Alan Pires',
-            roleLabel: 'Titular',
-            itemId: '7982b3e3-d73a-49f1-bc68-dbf48c8e55a6',
-            institutionName: 'Nubank & Open Finance · Alan',
-            status: 'connected',
-            lastSyncAt: null,
-            accountsCount: creditCards.filter((c) => (c.owner || 'user') === 'user').length,
-            transactionsCount: transactions.filter((t) => (t.owner || 'user') === 'user').length,
-            totalBalance: 515.9,
-          },
-          {
-            slot: 'partner',
-            ownerName: profile.partnerName || 'Larissa Ferraz',
-            roleLabel: 'Namorada',
-            itemId: null,
-            institutionName: 'Aguardando conexão Pluggy',
-            status: 'pending',
-            lastSyncAt: null,
-            accountsCount: creditCards.filter((c) => c.owner === 'partner').length,
-            transactionsCount: transactions.filter((t) => t.owner === 'partner').length,
-            totalBalance: 0,
-          },
-        ];
+  const userSlot = pluggyConnections.find((c) => c.slot === 'user');
+  const partnerSlot = pluggyConnections.find((c) => c.slot === 'partner');
+  const slots: PluggyConnectionSlot[] = [
+    userSlot || {
+      slot: 'user',
+      ownerName: profile.displayName || 'Alan Pires',
+      roleLabel: 'Titular',
+      itemId: null,
+      institutionName: 'Aguardando conexão Pluggy',
+      status: 'pending',
+      lastSyncAt: null,
+      accountsCount: 0,
+      transactionsCount: 0,
+      totalBalance: 0,
+    },
+    partnerSlot || {
+      slot: 'partner',
+      ownerName: profile.partnerName || 'Larissa Ferraz',
+      roleLabel: 'Parceira',
+      itemId: null,
+      institutionName: 'Aguardando conexão Pluggy',
+      status: 'pending',
+      lastSyncAt: null,
+      accountsCount: 0,
+      transactionsCount: 0,
+      totalBalance: 0,
+    },
+  ];
 
   const connectedCount = slots.filter((s) => s.status === 'connected').length;
 
@@ -144,6 +143,7 @@ export function CardsPluggyView({
     setConnectSlot(slot);
     setConnectUpdateItemId(updateItemId || null);
     setConnectStatusMsg(null);
+    setMissingCredsPrompt(false);
     const scopedClientUserId =
       slot === 'user' ? clientUserId : 'larissa-namorada@tapiocapay.app';
 
@@ -159,11 +159,15 @@ export function CardsPluggyView({
       const data = await response.json();
 
       if (!response.ok || !data.accessToken) {
+        if (data.missingCredentials) {
+          setMissingCredsPrompt(true);
+          return;
+        }
         setConnectStatusMsg({
           type: 'error',
           text:
             data.error ||
-            'Configure CLIENT_ID e CLIENT_SECRET reais da Pluggy no servidor para gerar o Connect Token.',
+            'Não foi possível iniciar o Pluggy Connect no momento. Tente novamente em instantes.',
         });
         return;
       }
@@ -250,6 +254,10 @@ export function CardsPluggyView({
       });
       const summary = await res.json();
       if (!res.ok) {
+        if (summary.missingCredentials) {
+          setMissingCredsPrompt(true);
+          return;
+        }
         throw new Error(summary.error || 'Erro ao atualizar esta conta Pluggy.');
       }
       if (onRefreshWorkspace) await onRefreshWorkspace();
@@ -310,7 +318,13 @@ export function CardsPluggyView({
         }),
       });
       const summary = await res.json();
-      if (!res.ok) throw new Error(summary.error || 'Falha ao atualizar contas conectadas.');
+      if (!res.ok) {
+        if (summary.missingCredentials) {
+          setMissingCredsPrompt(true);
+          return;
+        }
+        throw new Error(summary.error || 'Falha ao atualizar contas conectadas.');
+      }
       if (onRefreshWorkspace) await onRefreshWorkspace();
       if (summary.needsReconnect && summary.reconnectItem) {
         const targetOwner = summary.reconnectItem.owner === 'partner' ? 'partner' : 'user';
@@ -482,47 +496,42 @@ export function CardsPluggyView({
         />
       )}
 
-      {/* OPEN SWISS BROADSHEET MASTHEAD — PLUGGY 2-ACCOUNT ARCHITECTURE */}
+      {/* OPEN FROSTED GLASS MASTHEAD — PLUGGY 2-ACCOUNT ARCHITECTURE */}
       <section
         aria-label="Central Pluggy 2 Contas do Casal"
-        className="border-t-2 border-[#0B130F] dark:border-[#8CE02C] border-b border-b-[#E2D8C2] dark:border-b-[#1B2820] pt-5 pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-5"
+        className="glass-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-end justify-between gap-5"
       >
         <div className="space-y-2 max-w-2xl">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3F8A0E] dark:text-[#8CE02C]">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4C9A10] dark:text-[#8CE02C]">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span>Open Finance Pluggy · Arquitetura Direta de 2 Contas</span>
           </div>
-          <h1 className="font-broadsheet text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.06] text-[#0B130F] dark:text-[#F2F6F0]">
+          <h1 className="font-broadsheet text-2xl sm:text-3xl font-semibold tracking-[-0.025em] leading-[1.08] text-slate-900 dark:text-[#F4F7FB]">
             Conexões do Casal:{' '}
-            <span className="font-accent-serif font-normal text-[#3F8A0E] dark:text-[#8CE02C]">
-              Alan
-            </span>{' '}
-            &amp;{' '}
-            <span className="font-accent-serif font-normal text-[#C83E2B] dark:text-[#F9735B]">
-              {profile.partnerName}
-            </span>
+            <span className="text-[#4C9A10] dark:text-[#8CE02C]">Alan</span> &amp;{' '}
+            <span className="text-[#6366F1] dark:text-[#A78BFA]">{profile.partnerName}</span>
           </h1>
-          <p className="text-xs sm:text-[13px] text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
-            Conecte exatamente 2 contas Pluggy sincronizadas em tempo real: 1 para Alan (Titular) e 1
-            para {profile.partnerName} (Namorada). Tudo entra automaticamente no cálculo de divisão 50/50
-            e saldo previsto.
+          <p className="text-xs sm:text-[13px] text-slate-600 dark:text-[#98A2C3] leading-relaxed">
+            Conecte 2 contas Pluggy sincronizadas: 1 para Alan (Titular) e 1 para{' '}
+            {profile.partnerName} (Namorada). O saldo e os lançamentos entram automaticamente na
+            divisão 50/50.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
-          <div className="flex items-center gap-3 bg-[#FFFCF5] dark:bg-[#0B120E] border border-[#E2D8C2] dark:border-[#1B2820] px-4 py-2.5 rounded-xl">
-            <div className="w-11 h-11 rounded-lg overflow-hidden bg-[#FFFCF5] dark:bg-[#0D1B12] border border-[#E4DAC2] dark:border-[#1C3323] p-0.5 shrink-0">
+          <div className="flex items-center gap-3 bg-white/75 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.12] px-4 py-2.5 rounded-2xl backdrop-blur-md">
+            <div className="w-10 h-10 rounded-xl overflow-hidden bg-white/80 dark:bg-white/[0.06] border border-slate-200/70 dark:border-white/[0.10] p-0.5 shrink-0">
               <img
-                src="/assets/aistudio/Logo_3D_Tapioca_Pay_com_Mascote_8e2240d8.png"
+                src="/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png"
                 alt="Tapioca Pay Pluggy"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="border-l border-[#E2D8C2] dark:border-[#1B2820] pl-3 pr-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#5F5D4D] dark:text-[#8B9B8E]">
+            <div className="border-l border-slate-200/80 dark:border-white/[0.10] pl-3 pr-1">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#98A2C3]">
                 Sincronização
               </div>
-              <div className="font-display-num text-base font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap tabular-nums">
+              <div className="font-display-num text-base font-bold text-slate-900 dark:text-[#F4F7FB] whitespace-nowrap tabular-nums">
                 {connectedCount} de 2 ativas
               </div>
             </div>
@@ -532,23 +541,52 @@ export function CardsPluggyView({
             type="button"
             onClick={handleSyncAllActiveSlots}
             disabled={syncingSlot === 'all'}
-            className="min-h-[46px] px-5 py-3 rounded-xl bg-[#0B130F] dark:bg-[#8CE02C] hover:bg-[#192820] dark:hover:bg-[#9AE83E] disabled:opacity-60 text-white dark:text-[#0B130F] text-xs font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            className="min-h-[46px] px-5 py-3 rounded-2xl bg-[#8CE02C] hover:bg-[#9AE83E] disabled:opacity-60 text-[#070B19] text-xs font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer shadow-[0_8px_22px_rgba(140,224,44,0.28)]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingSlot === 'all' ? 'animate-spin' : ''}`} />
-            <span>{syncingSlot === 'all' ? 'Sincronizando...' : 'Sincronizar Contas'}</span>
+            <span>{syncingSlot === 'all' ? 'Sincronizando...' : 'Atualizar agora'}</span>
           </button>
         </div>
       </section>
 
+      {missingCredsPrompt && (
+        <div
+          role="status"
+          className="glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <EmptyStateVaultIllustration className="w-12 h-12 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900 dark:text-[#F4F7FB]">
+                Pronto para conectar via Open Finance
+              </p>
+              <p className="text-xs text-slate-600 dark:text-[#98A2C3] mt-0.5 leading-relaxed">
+                Defina <code className="font-code">CLIENT_ID</code> e{' '}
+                <code className="font-code">CLIENT_SECRET</code> nas variáveis do servidor para
+                gerar o Pluggy Connect Token com segurança.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleOpenPluggyConnectForSlot(connectSlot)}
+            className="min-h-[40px] px-4 py-2 rounded-full bg-[#8CE02C] hover:bg-[#9AE83E] text-[#070B19] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Conectar Pluggy</span>
+          </button>
+        </div>
+      )}
+
       {connectStatusMsg && (
         <div
           role="status"
-          className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
+          className={`p-3.5 rounded-2xl border backdrop-blur-md text-xs flex items-start gap-2.5 ${
             connectStatusMsg.type === 'error'
-              ? 'bg-[#FDF2F0] dark:bg-[#231210] border-[#C83E2B]/30 dark:border-[#F9735B]/30 text-[#C83E2B] dark:text-[#F9735B]'
+              ? 'bg-amber-500/10 border-amber-400/25 text-amber-800 dark:text-amber-200'
               : connectStatusMsg.type === 'success'
-                ? 'bg-[#E6F4F1] dark:bg-[#0D2624] border-[#0F766E]/30 dark:border-[#2DD4BF]/30 text-[#0F766E] dark:text-[#2DD4BF]'
-                : 'bg-[#EDE5D3] dark:bg-[#111A14] border-[#E2D8C2] dark:border-[#1B2820] text-[#0B130F] dark:text-[#D5DFD8]'
+                ? 'bg-[#8CE02C]/15 border-[#8CE02C]/30 text-[#3F8A0E] dark:text-[#8CE02C]'
+                : 'bg-white/75 dark:bg-white/[0.06] border-slate-200/80 dark:border-white/[0.12] text-slate-800 dark:text-[#E2E8F8]'
           }`}
         >
           {connectStatusMsg.type === 'error' ? (
