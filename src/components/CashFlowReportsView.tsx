@@ -31,9 +31,11 @@ import { SpotlightBento, AnimatedSegmentedControl } from './MotionPrimitives';
 
 export interface TransactionRecord {
   id: number;
+  externalId?: string;
   description: string;
   merchant: string;
   amount: number;
+  type?: string;
   category: string;
   date: string;
   accountName: string;
@@ -68,7 +70,7 @@ export function CashFlowReportsView({
   onApplySavingsSuggestion,
   onTriggerPushNotification,
 }: CashFlowReportsViewProps) {
-  const [studioTab, setStudioTab] = useState<'charts' | 'spreadsheet'>('charts');
+  const [studioTab, setStudioTab] = useState<'charts' | 'spreadsheet' | 'alerts'>('charts');
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(5);
   const [appliedSuggestions, setAppliedSuggestions] = useState<Record<string, boolean>>({});
   const [customAlertCategory, setCustomAlertCategory] = useState('Transporte App (Uber & 99)');
@@ -107,14 +109,14 @@ export function CashFlowReportsView({
       label: 'Faturas Nubank/Inter & Aporte CDB Porquinho',
       amount: predicted.personalBillsTotal,
       pct: predicted.personalBillsPct,
-      color: '#18181B',
+      color: '#0B130F',
     },
     {
       id: 'house_share',
       label: 'Sua Metade da Casa (Claro, Mercado, Saúde)',
       amount: houseSplit.eachShare50,
       pct: predicted.userHouseSharePct,
-      color: '#1D4ED8',
+      color: '#56AD17',
     },
     {
       id: 'savings_sobra',
@@ -128,7 +130,7 @@ export function CashFlowReportsView({
       label: 'Gastos Dia a Dia (Padaria, Pix & Lanches)',
       amount: predicted.dayToDayBudget,
       pct: predicted.dayToDayPct,
-      color: '#64748B',
+      color: '#736E5B',
     },
   ];
 
@@ -276,195 +278,202 @@ export function CashFlowReportsView({
     .join(' ');
 
   return (
-    <div className="tp-stagger space-y-6">
-      {/* OPEN SWISS BROADSHEET MASTHEAD */}
-      <header className="border-t-2 border-[#111110] dark:border-[#F5F5F2] border-b border-b-[#E2E2DC] dark:border-b-[#242429] pt-5 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A5A54] dark:text-[#8E8E96]">
-            Análise Patrimonial · Série Real Pluggy
+    <div className="space-y-6">
+      {/* MINIMALIST CONTEXTUAL MASTHEAD */}
+      <header className="border-t-2 border-[#0B130F] dark:border-[#8CE02C] border-b border-b-[#E2D8C2] dark:border-b-[#1B2820] pt-5 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5F5D4D] dark:text-[#8B9B8E]">
+            Fluxo &amp; Inteligência · Open Finance
           </div>
-          <h1 className="font-broadsheet text-3xl sm:text-4xl font-semibold text-[#111110] dark:text-[#F5F5F2] tracking-[-0.025em] mt-1">
+          <h1 className="font-broadsheet text-2xl sm:text-3xl lg:text-4xl font-semibold text-[#0B130F] dark:text-[#F2F6F0] tracking-[-0.025em] mt-1">
             Fluxo, Gráficos &amp;{' '}
-            <span className="font-accent-serif text-[#1D4ED8] dark:text-[#6088FF] font-normal">
+            <span className="text-[#3F8A0E] dark:text-[#8CE02C] font-semibold">
               Planilha Viva
             </span>
           </h1>
-          <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
-            Análise multidimensional Open Finance com matriz orçamentária editável e projeção 100% CDI
+          <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1">
+            Visualize o semestre, explore gastos por categoria, edite metas e acompanhe alertas em um só lugar.
           </p>
         </div>
 
-        <AnimatedSegmentedControl
-          options={[
-            {
-              id: 'charts',
-              label: 'Gráficos & Relatórios',
-              icon: <BarChart3 className="w-3.5 h-3.5" />,
-            },
-            {
-              id: 'spreadsheet',
-              label: 'Planilha & Simulador CDI',
-              icon: <Table2 className="w-3.5 h-3.5" />,
-            },
-          ]}
-          value={studioTab}
-          onChange={setStudioTab}
-          layoutId="cashflow-studio-mode"
-          ariaLabel="Modo do estúdio financeiro"
-        />
+        <div className="w-full lg:w-auto overflow-x-auto no-scrollbar pb-0.5 shrink-0">
+          <AnimatedSegmentedControl
+            options={[
+              {
+                id: 'charts',
+                label: 'Fluxo & Gráficos',
+                icon: <BarChart3 className="w-3.5 h-3.5" />,
+              },
+              {
+                id: 'spreadsheet',
+                label: 'Planilha & CDI',
+                icon: <Table2 className="w-3.5 h-3.5" />,
+              },
+              {
+                id: 'alerts',
+                label: `Cortes (${localAlerts.length})`,
+                icon: <BellRing className="w-3.5 h-3.5" />,
+              },
+            ]}
+            value={studioTab}
+            onChange={setStudioTab}
+            layoutId="cashflow-studio-mode"
+            ariaLabel="Seções do módulo de fluxo"
+            variant="hero"
+          />
+        </div>
       </header>
 
       {/* UNIFIED HAIRLINE KPI STRIP */}
       <SpotlightBento className="overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E2DC] dark:divide-[#242429]">
-          <div className="p-5 sm:p-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A5A54] dark:text-[#8E8E96]">
-              Receita Total do Casal
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2D8C2] dark:divide-[#1B2820]">
+          <div className="p-4 sm:p-5">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F5D4D] dark:text-[#8B9B8E]">
+              Receita do Casal
             </div>
-            <div className="font-display-num text-2xl sm:text-3xl font-bold text-[#111110] dark:text-[#F5F5F2] mt-2 tabular-nums">
+            <div className="font-display-num text-2xl sm:text-3xl font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-1.5 tabular-nums">
               R$ {formatBRL(profile.userSalary + profile.partnerSalary)}
             </div>
-            <div className="text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
+            <div className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] mt-1 tabular-nums">
               Alan: R$ {formatBRL(profile.userSalary)} · {profile.partnerName.split(' ')[0]}: R${' '}
               {formatBRL(profile.partnerSalary)}
             </div>
           </div>
 
-          <div className="p-5 sm:p-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A5A54] dark:text-[#8E8E96]">
-              Potencial de Redução Detectado
+          <button
+            type="button"
+            onClick={() => setStudioTab('alerts')}
+            className="p-4 sm:p-5 text-left hover:bg-[#F5EFE3]/70 dark:hover:bg-[#111A14] transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F5D4D] dark:text-[#8B9B8E]">
+              Economia Potencial
             </div>
-            <div className="font-display-num text-2xl sm:text-3xl font-bold text-[#0F766E] dark:text-[#2DD4BF] mt-2 tabular-nums">
+            <div className="font-display-num text-2xl sm:text-3xl font-bold text-[#0F766E] dark:text-[#2DD4BF] mt-1.5 tabular-nums">
               R$ {formatBRL(totalMonthlySavingsPotential)}/mês
             </div>
-            <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
+            <div className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1">
               Em 12 meses:{' '}
-              <strong className="font-mono-num text-[#111110] dark:text-[#F5F5F2]">
+              <strong className="font-display-num text-sm text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                 R$ {formatBRL(totalMonthlySavingsPotential * 12)}
               </strong>
             </div>
-          </div>
+          </button>
 
-          <div className="p-5 sm:p-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A5A54] dark:text-[#8E8E96]">
-              Alertas de Despesas Excedentes
+          <button
+            type="button"
+            onClick={() => setStudioTab('alerts')}
+            className="p-4 sm:p-5 text-left hover:bg-[#F5EFE3]/70 dark:hover:bg-[#111A14] transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F5D4D] dark:text-[#8B9B8E]">
+              Alertas de Teto
             </div>
-            <div className="font-display-num text-2xl sm:text-3xl font-bold text-[#C83E2B] dark:text-[#F9735B] mt-2 tabular-nums">
-              {localAlerts.length} alertas ativos
+            <div className="font-display-num text-2xl sm:text-3xl font-bold text-[#C83E2B] dark:text-[#F9735B] mt-1.5 tabular-nums">
+              {localAlerts.length} ativos
             </div>
-            <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
-              Monitoramento automático via Pluggy Open Finance
+            <div className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1">
+              Toque para gerenciar limites e cortes
             </div>
-          </div>
+          </button>
         </div>
       </SpotlightBento>
 
-      {studioTab === 'charts' ? (
-        <>
-          {/* FULL 5-MODE INTERACTIVE CHART STUDIO */}
-          <MonthlyExpenseExplorer profile={profile} bills={bills} transactions={transactions} />
-
-          {/* D3.JS CATEGORY SPENDING TREEMAP & CIRCULAR PACKING */}
-          <CategorySpendingD3Map
-            transactions={transactions}
-            bills={bills}
-            partnerName={profile.partnerName}
-            instanceId="cashflow"
-          />
-
-          {/* INTERACTIVE CHARTS ROW */}
+      {studioTab === 'charts' && (
+        <div className="space-y-6">
+          {/* SEMESTRE FLOW + BUDGET COMPOSITION (IMMEDIATE CLARITY FIRST) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <SpotlightBento
               as="section"
               aria-label="Evolução Mensal de Gastos e Sobra"
-              className="lg:col-span-7 p-5 sm:p-6"
+              className="lg:col-span-7 p-4 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
-                  <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                     Fluxo de Caixa — Semestre
                   </h2>
-                  <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96]">
-                    Série real via Open Finance · Toque em qualquer mês para inspecionar
+                  <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
+                    Toque em qualquer mês para inspecionar a sobra
                   </p>
                 </div>
-                <div className="font-mono-num text-xs bg-[#F3F3EF] dark:bg-[#161619] px-3 py-1.5 rounded-xs border border-[#E2E2DC] dark:border-[#242429]">
-                  <span className="text-[#5A5A54] dark:text-[#8E8E96] mr-1.5">{activeMonthData.month}/26:</span>
-                  <strong className="text-[#0F766E] dark:text-[#2DD4BF]">
+                <div className="font-display-num text-xs bg-[#EDE5D3] dark:bg-[#111A14] px-3 py-1.5 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] tabular-nums">
+                  <span className="text-[#5F5D4D] dark:text-[#8B9B8E] mr-1.5">{activeMonthData.month}/26:</span>
+                  <strong className="font-display-num text-sm text-[#0F766E] dark:text-[#2DD4BF]">
                     Sobra R$ {formatBRL(activeMonthData.leftover)}
                   </strong>
                 </div>
               </div>
 
-              <div
-                className="grid gap-2 sm:gap-3 items-end h-52 pt-6 pb-2 px-1 sm:px-2 border-b border-[#E2E2DC] dark:border-[#242429]"
-                style={{
-                  gridTemplateColumns: `repeat(${Math.max(1, monthlyHistory.length)}, minmax(0, 1fr))`,
-                }}
-              >
-                {monthlyHistory.map((item, idx) => {
-                  const isSelected = idx === safeSelectedMonthIdx;
-                  const baseIncome = Math.max(1, item.income);
-                  const houseHeight = Math.min(70, Math.round((item.house / baseIncome) * 100));
-                  const personalHeight = Math.min(
-                    85 - houseHeight,
-                    Math.round((item.personal / baseIncome) * 100)
-                  );
-                  const leftoverHeight = Math.max(8, 100 - houseHeight - personalHeight);
+              <div className="overflow-x-auto no-scrollbar">
+                <div
+                  className="min-w-[330px] grid gap-1.5 sm:gap-3 items-end h-52 pt-6 pb-2 px-1 sm:px-2 border-b border-[#E2D8C2] dark:border-[#1B2820]"
+                  style={{
+                    gridTemplateColumns: `repeat(${Math.max(1, monthlyHistory.length)}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {monthlyHistory.map((item, idx) => {
+                    const isSelected = idx === safeSelectedMonthIdx;
+                    const baseIncome = Math.max(1, item.income);
+                    const houseHeight = Math.min(70, Math.round((item.house / baseIncome) * 100));
+                    const personalHeight = Math.min(
+                      85 - houseHeight,
+                      Math.round((item.personal / baseIncome) * 100)
+                    );
+                    const leftoverHeight = Math.max(8, 100 - houseHeight - personalHeight);
 
-                  return (
-                    <button
-                      key={item.monthKey}
-                      type="button"
-                      onClick={() => setSelectedMonthIdx(idx)}
-                      aria-label={`Inspecionar fluxo de ${item.month}`}
-                      className={`group flex flex-col items-center h-full justify-end rounded-xs p-1 sm:p-1.5 transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#ECECE6]/90 dark:bg-[#1A1A20] ring-1 ring-[#1D4ED8]/50 dark:ring-[#6088FF]/60'
-                          : 'hover:bg-[#F3F3EF] dark:hover:bg-[#161619]'
-                      }`}
-                    >
-                      <span className="font-mono-num text-[10px] font-semibold text-[#5A5A54] dark:text-[#8E8E96] mb-1.5">
-                        R$ {Math.round(item.leftover)}
-                      </span>
-                      <div className="w-full max-w-[36px] h-32 rounded-xs overflow-hidden flex flex-col-reverse gap-0.5 bg-[#ECECE6] dark:bg-[#1D1D22]">
-                        <div
-                          style={{ height: `${houseHeight}%` }}
-                          className="bg-[#18181B] dark:bg-[#3F3F46] w-full transition-all duration-300"
-                          title={`Casa: R$ ${formatBRL(item.house)}`}
-                        />
-                        <div
-                          style={{ height: `${personalHeight}%` }}
-                          className="bg-[#1D4ED8] dark:bg-[#6088FF] w-full transition-all duration-300"
-                          title={`Pessoal: R$ ${formatBRL(item.personal)}`}
-                        />
-                        <div
-                          style={{ height: `${leftoverHeight}%` }}
-                          className="bg-[#0F766E] dark:bg-[#2DD4BF] w-full transition-all duration-300"
-                          title={`Sobra: R$ ${formatBRL(item.leftover)}`}
-                        />
-                      </div>
-                      <span
-                        className={`mt-2 text-xs font-semibold ${
+                    return (
+                      <button
+                        key={item.monthKey}
+                        type="button"
+                        onClick={() => setSelectedMonthIdx(idx)}
+                        aria-label={`Inspecionar fluxo de ${item.month}`}
+                        className={`group flex flex-col items-center h-full justify-end rounded-lg p-1 sm:p-1.5 transition-all cursor-pointer ${
                           isSelected
-                            ? 'text-[#1D4ED8] dark:text-[#6088FF]'
-                            : 'text-[#5A5A54] dark:text-[#8E8E96]'
+                            ? 'bg-[#EDE5D3]/90 dark:bg-[#16221A] ring-1 ring-[#3F8A0E]/50 dark:ring-[#8CE02C]/60'
+                            : 'hover:bg-[#F5EFE3] dark:hover:bg-[#111A14]'
                         }`}
                       >
-                        {item.month}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span className="font-display-num text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] mb-1.5 tabular-nums whitespace-nowrap">
+                          R$ {Math.round(item.leftover)}
+                        </span>
+                        <div className="w-full max-w-[36px] h-32 rounded-sm overflow-hidden flex flex-col-reverse gap-0.5 bg-[#E2D8C2] dark:bg-[#1B2820]">
+                          <div
+                            style={{ height: `${houseHeight}%` }}
+                            className="bg-[#0B130F] dark:bg-[#3A4F41] w-full transition-all duration-300"
+                            title={`Casa: R$ ${formatBRL(item.house)}`}
+                          />
+                          <div
+                            style={{ height: `${personalHeight}%` }}
+                            className="bg-[#56AD17] dark:bg-[#8CE02C] w-full transition-all duration-300"
+                            title={`Pessoal: R$ ${formatBRL(item.personal)}`}
+                          />
+                          <div
+                            style={{ height: `${leftoverHeight}%` }}
+                            className="bg-[#0F766E] dark:bg-[#2DD4BF] w-full transition-all duration-300"
+                            title={`Sobra: R$ ${formatBRL(item.leftover)}`}
+                          />
+                        </div>
+                        <span
+                          className={`mt-2 text-xs font-semibold ${
+                            isSelected
+                              ? 'text-[#3F8A0E] dark:text-[#8CE02C]'
+                              : 'text-[#5F5D4D] dark:text-[#8B9B8E]'
+                          }`}
+                        >
+                          {item.month}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-[#5A5A54] dark:text-[#8E8E96]">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#18181B] dark:bg-[#3F3F46]" /> Casa (R${' '}
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#0B130F] dark:bg-[#3A4F41]" /> Casa (R${' '}
                   {formatBRL(activeMonthData.house)})
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF]" /> Pessoal &amp; CDB (R${' '}
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#56AD17] dark:bg-[#8CE02C]" /> Pessoal &amp; CDB (R${' '}
                   {formatBRL(activeMonthData.personal)})
                 </span>
                 <span className="flex items-center gap-1.5">
@@ -477,29 +486,29 @@ export function CashFlowReportsView({
             <SpotlightBento
               as="section"
               aria-label="Distribuição por Categoria"
-              className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between"
+              className="lg:col-span-5 p-4 sm:p-6 flex flex-col justify-between"
             >
               <div>
-                <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Composição do Orçamento
                 </h2>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
-                  Baseado nas entradas líquidas de R$ {formatBRL(predicted.salary)}
+                <p className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5 tabular-nums">
+                  Entradas líquidas de R$ {formatBRL(predicted.salary)}
                 </p>
 
                 <div className="mt-4 space-y-3.5">
                   {categoryBreakdown.map((cat) => (
                     <div key={cat.id} className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs gap-2">
-                        <span className="font-medium text-[#111110] dark:text-[#D5D5D0] truncate">
+                        <span className="font-medium text-[#0B130F] dark:text-[#D5DFD8] truncate">
                           {cat.label}
                         </span>
-                        <span className="font-mono-num font-bold text-[#111110] dark:text-[#F5F5F2] whitespace-nowrap shrink-0">
+                        <span className="font-display-num text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap shrink-0 tabular-nums">
                           R$ {formatBRL(cat.amount)}{' '}
-                          <span className="text-[#5A5A54] dark:text-[#8E8E96] font-normal">({cat.pct}%)</span>
+                          <span className="text-[#5F5D4D] dark:text-[#8B9B8E] font-normal">({cat.pct}%)</span>
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-[#ECECE6] dark:bg-[#1D1D22] rounded-xs overflow-hidden">
+                      <div className="h-2 w-full bg-[#EDE5D3] dark:bg-[#111A14] rounded-xs overflow-hidden">
                         <div
                           style={{ width: `${Math.max(4, cat.pct)}%`, backgroundColor: cat.color }}
                           className="h-full transition-all duration-300"
@@ -510,244 +519,165 @@ export function CashFlowReportsView({
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-[#E2E2DC] dark:border-[#242429] flex items-center justify-between text-xs">
-                <span className="text-[#5A5A54] dark:text-[#8E8E96]">Eficiência Financeira</span>
-                <span className="font-mono-num font-bold text-[#0F766E] dark:text-[#2DD4BF]">
+              <div className="mt-5 pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-between text-xs">
+                <span className="text-[#5F5D4D] dark:text-[#8B9B8E]">Eficiência Financeira</span>
+                <span className="font-display-num text-sm font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                   {predicted.predictedLeftoverPct}% livre + CDB Inter
                 </span>
               </div>
             </SpotlightBento>
           </div>
 
-          {/* DETAILED COST REDUCTION REPORT & PUSH ALERTS */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <SpotlightBento
-              as="section"
-              aria-label="Sugestões Automáticas de Redução de Custos"
-              className="lg:col-span-7 p-5 sm:p-6"
-            >
-              <div className="mb-4">
-                <div className="flex items-center gap-2">
-                  <TrendingDown className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />
-                  <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
-                    Sugestões de Redução de Custos
-                  </h2>
-                </div>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
-                  Diagnóstico gerado a partir das movimentações sincronizadas via Pluggy Open Finance
-                </p>
-              </div>
+          {/* 5-MODE INTERACTIVE CHART STUDIO */}
+          <MonthlyExpenseExplorer profile={profile} bills={bills} transactions={transactions} />
 
-              <div className="space-y-3">
-                {costReductionSuggestions.map((s) => {
-                  const isApplied = Boolean(appliedSuggestions[s.id]);
-                  return (
-                    <div
-                      key={s.id}
-                      className="p-4 rounded-sm border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-[#5A5A54] dark:text-[#8E8E96]">
-                          <span className="font-semibold text-[#111110] dark:text-[#D5D5D0]">
-                            {s.category}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono-num">Atual: R$ {formatBRL(s.currentMonthlySpend)}/mês</span>
-                        </div>
-                        <h3 className="text-sm font-bold text-[#111110] dark:text-[#F5F5F2]">{s.title}</h3>
-                        <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
-                          {s.reason}
-                        </p>
-                      </div>
+          {/* D3.JS CATEGORY SPENDING TREEMAP & CIRCULAR PACKING */}
+          <CategorySpendingD3Map
+            transactions={transactions}
+            bills={bills}
+            partnerName={profile.partnerName}
+            instanceId="cashflow"
+          />
+        </div>
+      )}
 
-                      <div className="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2">
-                        <div>
-                          <div className="font-mono-num text-sm font-bold text-[#0F766E] dark:text-[#2DD4BF] flex items-center sm:justify-end gap-0.5">
-                            <ArrowDownRight className="w-4 h-4" />
-                            <span>– R$ {formatBRL(s.potentialMonthlySavings)}/mês</span>
-                          </div>
-                          <div className="font-mono-num text-[11px] text-[#5A5A54] dark:text-[#8E8E96]">
-                            R$ {formatBRL(s.annualSavings)} / ano
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={isApplied}
-                          onClick={() => {
-                            setAppliedSuggestions((prev) => ({ ...prev, [s.id]: true }));
-                            onApplySavingsSuggestion(s);
-                          }}
-                          className={`min-h-[38px] px-3.5 py-1.5 rounded-xs text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                            isApplied
-                              ? 'bg-[#E6F4F1] dark:bg-[#0D2624] text-[#0F766E] dark:text-[#2DD4BF] border border-[#0F766E]/25'
-                              : 'bg-[#1D4ED8] dark:bg-[#6088FF] hover:bg-[#1E40AF] dark:hover:bg-[#4F78F5] text-white dark:text-[#09090B]'
-                          }`}
-                        >
-                          {isApplied ? 'Meta Aplicada ✓' : s.actionLabel}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </SpotlightBento>
-
-            <SpotlightBento
-              as="section"
-              aria-label="Alertas Push de Despesas Excedentes"
-              className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <BellRing className="w-4 h-4 text-[#C83E2B] dark:text-[#F9735B]" />
-                    <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
-                      Alertas de Teto
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onTriggerPushNotification(
-                        'Alerta Open Finance — Tapioca Pay',
-                        'Gastos com Uber & 99 atingiram R$ 71,94 (acima do teto mensal de R$ 60,00).'
-                      )
-                    }
-                    className="min-h-[34px] px-2.5 py-1 text-[11px] font-semibold bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] text-[#111110] dark:text-[#F5F5F2] rounded-xs transition-colors flex items-center gap-1 cursor-pointer"
-                  >
-                    <Send className="w-3 h-3 text-[#1D4ED8] dark:text-[#6088FF]" /> Testar Push
-                  </button>
-                </div>
-
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mb-4">
-                  Notificações automáticas quando uma categoria ultrapassar o limite mensal do casal.
-                </p>
-
-                <div className="space-y-2.5">
-                  {localAlerts.map((alert) => {
-                    const excess = Math.max(0, alert.currentSpent - alert.limitAmount);
-                    const pct = Math.round(
-                      (alert.currentSpent / Math.max(1, alert.limitAmount)) * 100
-                    );
-                    return (
-                      <div
-                        key={alert.id}
-                        className="p-3 rounded-sm border border-[#C83E2B]/30 dark:border-[#F9735B]/30 bg-[#FDF2F0] dark:bg-[#231210]"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1.5 min-w-0 truncate">
-                            <AlertTriangle className="w-3.5 h-3.5 text-[#C83E2B] dark:text-[#F9735B] shrink-0" />
-                            <span className="truncate">{alert.category}</span>
-                          </span>
-                          <span className="font-mono-num font-bold text-[#C83E2B] dark:text-[#F9735B] shrink-0">
-                            + R$ {formatBRL(excess)} ({pct}%)
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-center justify-between text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
-                          <span>Teto: R$ {formatBRL(alert.limitAmount)}</span>
-                          <span>Atual: R$ {formatBRL(alert.currentSpent)}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <form
-                onSubmit={handleCreateCustomAlert}
-                className="mt-5 pt-4 border-t border-[#E2E2DC] dark:border-[#242429] space-y-3"
-              >
-                <div className="text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF]" />
-                  <span>Criar novo gatilho de alerta</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[11px] text-[#5A5A54] dark:text-[#8E8E96] mb-1">
-                      Categoria monitorada
-                    </label>
-                    <input
-                      type="text"
-                      value={customAlertCategory}
-                      onChange={(e) => setCustomAlertCategory(e.target.value)}
-                      placeholder="Ex: Lazer & Bares"
-                      className="w-full min-h-[38px] px-3 py-1.5 text-xs rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-[#5A5A54] dark:text-[#8E8E96] mb-1">
-                      Teto mensal (R$)
-                    </label>
-                    <input
-                      type="number"
-                      value={customAlertLimit}
-                      onChange={(e) => setCustomAlertLimit(e.target.value)}
-                      placeholder="600"
-                      className="w-full min-h-[38px] px-3 py-1.5 text-xs rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2] font-mono-num"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  className="min-h-[42px] w-full py-2 text-xs font-semibold text-white dark:text-[#09090B] bg-[#1D4ED8] dark:bg-[#6088FF] hover:bg-[#1E40AF] dark:hover:bg-[#4F78F5] rounded-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Ativar Alerta nesta Categoria
-                </button>
-              </form>
-            </SpotlightBento>
-          </div>
-        </>
-      ) : (
-        /* TAB 2: EXCEL-GRADE MATRIX + COMPOUND CDI WHAT-IF SIMULATOR */
+      {studioTab === 'spreadsheet' && (
         <div className="space-y-6">
           {/* LIVE EDITABLE SPREADSHEET MATRIX */}
-          <SpotlightBento className="p-5 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E2DC] dark:border-[#242429]">
+          <SpotlightBento className="p-4 sm:p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#E2D8C2] dark:border-[#1B2820]">
               <div>
-                <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Planilha Orçamentária Editável — Nov/2026
                 </h2>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96]">
-                  Edite o valor previsto em qualquer linha para simular desvios em tempo real ou exporte em Excel
+                <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
+                  Ajuste o valor previsto de qualquer conta ou exporte para Excel
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                 {Object.keys(budgetOverrides).length > 0 && (
                   <button
                     type="button"
                     onClick={() => setBudgetOverrides({})}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] text-[#111110] dark:text-[#F5F5F2] text-xs font-semibold cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] text-[#0B130F] dark:text-[#F2F6F0] text-xs font-semibold cursor-pointer"
                   >
                     Resetar desvios
                   </button>
                 )}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-[#5A5A54] dark:text-[#8E8E96] absolute left-3 top-1/2 -translate-y-1/2" />
+                <div className="relative flex-1 sm:flex-initial min-w-[160px]">
+                  <Search className="w-3.5 h-3.5 text-[#5F5D4D] dark:text-[#8B9B8E] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={sheetSearch}
                     onChange={(e) => setSheetSearch(e.target.value)}
-                    placeholder="Filtrar linha..."
-                    className="min-h-[38px] pl-8 pr-3 py-1.5 text-xs rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2]"
+                    placeholder="Filtrar conta..."
+                    className="w-full sm:w-44 min-h-[38px] pl-8 pr-3 py-1.5 text-xs rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0]"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleDownloadMatrixCsv}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF] hover:bg-[#1E40AF] dark:hover:bg-[#4F78F5] text-white dark:text-[#09090B] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#0B130F] dark:bg-[#8CE02C] hover:bg-[#192820] dark:hover:bg-[#9AE83E] text-white dark:text-[#0B130F] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Baixar Planilha (.csv)</span>
+                  <span>Baixar CSV</span>
                 </button>
               </div>
             </div>
 
-            <div className="mt-4 overflow-x-auto">
+            {/* MOBILE CARD MATRIX (< md) */}
+            <div className="mt-4 md:hidden space-y-2.5">
+              {sheetRows.map((row) => {
+                const isWithin = row.variance >= 0;
+                return (
+                  <div
+                    key={row.id}
+                    className="p-3.5 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/55 dark:bg-[#111A14] space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#0B130F] dark:text-[#F2F6F0] truncate">
+                          {row.title}
+                        </div>
+                        <div className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
+                          {row.isShared ? '50/50 Casal' : 'Individual'} ·{' '}
+                          {row.paidBy === 'user' ? 'Alan' : profile.partnerName.split(' ')[0]} ·{' '}
+                          <span className="font-display-num tabular-nums">
+                            {row.pctIncome.toFixed(1).replace('.', ',')}% renda
+                          </span>
+                        </div>
+                      </div>
+                      <span
+                        className={`font-display-num text-xs font-bold whitespace-nowrap tabular-nums ${
+                          isWithin
+                            ? 'text-[#0F766E] dark:text-[#2DD4BF]'
+                            : 'text-[#C83E2B] dark:text-[#F9735B]'
+                        }`}
+                      >
+                        {isWithin ? '+' : ''}R$ {formatBRL(row.variance)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#E2D8C2]/70 dark:border-[#1B2820] items-center">
+                      <div>
+                        <label
+                          htmlFor={`mob-plan-${row.id}`}
+                          className="block text-[10px] uppercase tracking-wider text-[#5F5D4D] dark:text-[#8B9B8E] mb-1"
+                        >
+                          Previsto (R$)
+                        </label>
+                        <input
+                          id={`mob-plan-${row.id}`}
+                          type="number"
+                          step="1"
+                          value={row.planned}
+                          onChange={(e) => {
+                            const nextVal = Math.max(0, Number(e.target.value) || 0);
+                            setBudgetOverrides((prev) => ({ ...prev, [row.id]: nextVal }));
+                          }}
+                          className="w-full min-h-[34px] text-right font-display-num text-xs px-2.5 py-1 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#FFFCF5] dark:bg-[#0B120E] text-[#0B130F] dark:text-[#F2F6F0] tabular-nums"
+                        />
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] uppercase tracking-wider text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">
+                          Realizado
+                        </div>
+                        <div className="font-display-num text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
+                          R$ {formatBRL(row.actual)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="p-3.5 rounded-xl bg-[#EDE5D3] dark:bg-[#111A14] border border-[#D8CEB6] dark:border-[#1F2E24] flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B130F] dark:text-[#F2F6F0]">
+                    Total ({sheetRows.length} contas)
+                  </div>
+                  <div className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums mt-0.5">
+                    Previsto R$ {formatBRL(sheetTotals.planned)} · Real R$ {formatBRL(sheetTotals.actual)}
+                  </div>
+                </div>
+                <div
+                  className={`font-display-num text-sm font-bold tabular-nums shrink-0 ${
+                    sheetTotals.variance >= 0
+                      ? 'text-[#0F766E] dark:text-[#2DD4BF]'
+                      : 'text-[#C83E2B] dark:text-[#F9735B]'
+                  }`}
+                >
+                  {sheetTotals.variance >= 0 ? '+' : ''}R$ {formatBRL(sheetTotals.variance)}
+                </div>
+              </div>
+            </div>
+
+            {/* DESKTOP TABLE MATRIX (md+) */}
+            <div className="hidden md:block mt-4 overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#111110]/20 dark:border-[#F5F5F2]/20 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+                  <tr className="border-b border-[#0B130F]/20 dark:border-[#F2F6F0]/20 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
                     <th className="py-2.5 pr-4">Linha / Lançamento</th>
                     <th className="py-2.5 px-3">Divisão</th>
                     <th className="py-2.5 px-3 text-right">Previsto / Meta (R$)</th>
@@ -756,18 +686,18 @@ export function CashFlowReportsView({
                     <th className="py-2.5 pl-3 text-right">% Renda</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#ECECE6] dark:divide-[#1D1D22]">
+                <tbody className="divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820]">
                   {sheetRows.map((row) => {
                     const isWithin = row.variance >= 0;
                     return (
                       <tr
                         key={row.id}
-                        className="hover:bg-[#FAFAF8] dark:hover:bg-[#161619] transition-colors"
+                        className="hover:bg-[#F5EFE3]/60 dark:hover:bg-[#111A14] transition-colors"
                       >
-                        <td className="py-2.5 pr-4 font-semibold text-[#111110] dark:text-[#F5F5F2] max-w-[260px] truncate">
+                        <td className="py-2.5 pr-4 font-semibold text-[#0B130F] dark:text-[#F2F6F0] max-w-[260px] truncate">
                           {row.title}
                         </td>
-                        <td className="py-2.5 px-3 text-[#5A5A54] dark:text-[#8E8E96] whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-[#5F5D4D] dark:text-[#8B9B8E] whitespace-nowrap">
                           {row.isShared ? '50/50 Casal' : 'Individual'} ·{' '}
                           {row.paidBy === 'user' ? 'Alan' : profile.partnerName.split(' ')[0]}
                         </td>
@@ -781,14 +711,14 @@ export function CashFlowReportsView({
                               setBudgetOverrides((prev) => ({ ...prev, [row.id]: nextVal }));
                             }}
                             aria-label={`Previsto para ${row.title}`}
-                            className="w-24 text-right font-mono-num px-2 py-1 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2]"
+                            className="w-24 text-right font-display-num text-sm px-2 py-1 rounded-md border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0] tabular-nums"
                           />
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono-num font-bold text-[#111110] dark:text-[#F5F5F2] whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right font-display-num text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap tabular-nums">
                           R$ {formatBRL(row.actual)}
                         </td>
                         <td
-                          className={`py-2.5 px-3 text-right font-mono-num font-bold whitespace-nowrap ${
+                          className={`py-2.5 px-3 text-right font-display-num text-sm font-bold whitespace-nowrap tabular-nums ${
                             isWithin
                               ? 'text-[#0F766E] dark:text-[#2DD4BF]'
                               : 'text-[#C83E2B] dark:text-[#F9735B]'
@@ -796,7 +726,7 @@ export function CashFlowReportsView({
                         >
                           {isWithin ? '+' : ''}R$ {formatBRL(row.variance)}
                         </td>
-                        <td className="py-2.5 pl-3 text-right font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+                        <td className="py-2.5 pl-3 text-right font-display-num text-sm text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                           {row.pctIncome.toFixed(1).replace('.', ',')}%
                         </td>
                       </tr>
@@ -804,18 +734,18 @@ export function CashFlowReportsView({
                   })}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t-2 border-[#111110]/25 dark:border-[#F5F5F2]/25 bg-[#F3F3EF] dark:bg-[#161619] font-bold">
-                    <td colSpan={2} className="py-3 pr-4 pl-2 text-[#111110] dark:text-[#F5F5F2]">
+                  <tr className="border-t-2 border-[#0B130F]/25 dark:border-[#F2F6F0]/25 bg-[#EDE5D3] dark:bg-[#111A14] font-bold">
+                    <td colSpan={2} className="py-3 pr-4 pl-2 text-[#0B130F] dark:text-[#F2F6F0]">
                       TOTAL CONSOLIDADO ({sheetRows.length} linhas)
                     </td>
-                    <td className="py-3 px-3 text-right font-mono-num text-[#111110] dark:text-[#F5F5F2]">
+                    <td className="py-3 px-3 text-right font-display-num text-sm text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                       R$ {formatBRL(sheetTotals.planned)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono-num text-[#111110] dark:text-[#F5F5F2]">
+                    <td className="py-3 px-3 text-right font-display-num text-sm text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                       R$ {formatBRL(sheetTotals.actual)}
                     </td>
                     <td
-                      className={`py-3 px-3 text-right font-mono-num ${
+                      className={`py-3 px-3 text-right font-display-num text-sm tabular-nums ${
                         sheetTotals.variance >= 0
                           ? 'text-[#0F766E] dark:text-[#2DD4BF]'
                           : 'text-[#C83E2B] dark:text-[#F9735B]'
@@ -823,7 +753,7 @@ export function CashFlowReportsView({
                     >
                       {sheetTotals.variance >= 0 ? '+' : ''}R$ {formatBRL(sheetTotals.variance)}
                     </td>
-                    <td className="py-3 pl-3 pr-2 text-right font-mono-num text-[#1D4ED8] dark:text-[#6088FF]">
+                    <td className="py-3 pl-3 pr-2 text-right font-display-num text-sm text-[#3F8A0E] dark:text-[#8CE02C] tabular-nums">
                       {Math.round(
                         (sheetTotals.actual / Math.max(1, profile.userSalary + profile.partnerSalary)) * 100
                       )}
@@ -836,32 +766,32 @@ export function CashFlowReportsView({
           </SpotlightBento>
 
           {/* COMPOUND CDI WHAT-IF WEALTH SIMULATOR */}
-          <SpotlightBento className="p-5 sm:p-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#E2E2DC] dark:border-[#242429]">
+          <SpotlightBento className="p-4 sm:p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#E2D8C2] dark:border-[#1B2820]">
               <div className="flex items-center gap-3">
-                <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center text-[#1D4ED8] dark:text-[#6088FF] shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center text-[#3F8A0E] dark:text-[#8CE02C] shrink-0">
                   <Calculator className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                     Simulador Patrimonial &ldquo;E se?&rdquo; — 100% CDI
                   </h2>
-                  <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96]">
-                    Simule quanto vocês acumulam ajustando aportes extras e cortes inteligentes de gastos
+                  <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
+                    Simule quanto vocês acumulam ajustando aportes extras e cortes de gastos
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] p-1 rounded-sm text-xs font-semibold">
+              <div className="inline-flex items-center gap-1 bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] p-1 rounded-lg text-xs font-semibold self-start lg:self-auto">
                 {([12, 24, 36] as const).map((months) => (
                   <button
                     key={months}
                     type="button"
                     onClick={() => setSimHorizonMonths(months)}
-                    className={`px-3 py-1.5 rounded-xs transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-md font-display-num transition-colors cursor-pointer tabular-nums whitespace-nowrap ${
                       simHorizonMonths === months
-                        ? 'bg-white dark:bg-[#222228] text-[#1D4ED8] dark:text-[#6088FF] border border-[#E2E2DC] dark:border-[#32323A]'
-                        : 'text-[#5A5A54] dark:text-[#8E8E96]'
+                        ? 'bg-[#FFFCF5] dark:bg-[#1A291F] text-[#3F8A0E] dark:text-[#8CE02C] border border-[#E2D8C2] dark:border-[#2C4032]'
+                        : 'text-[#5F5D4D] dark:text-[#8B9B8E]'
                     }`}
                   >
                     {months} meses
@@ -875,8 +805,8 @@ export function CashFlowReportsView({
               <div className="lg:col-span-5 space-y-4 text-xs">
                 <div className="space-y-1.5">
                   <div className="flex justify-between font-semibold">
-                    <span className="text-[#111110] dark:text-[#D5D5D0]">Aporte extra mensal</span>
-                    <span className="font-mono-num text-[#1D4ED8] dark:text-[#6088FF]">
+                    <span className="text-[#0B130F] dark:text-[#D5DFD8]">Aporte extra mensal</span>
+                    <span className="font-display-num text-sm text-[#3F8A0E] dark:text-[#8CE02C] tabular-nums">
                       + R$ {formatBRL(simExtraMonthly)}/mês
                     </span>
                   </div>
@@ -887,16 +817,16 @@ export function CashFlowReportsView({
                     step={50}
                     value={simExtraMonthly}
                     onChange={(e) => setSimExtraMonthly(Number(e.target.value))}
-                    className="w-full accent-[#1D4ED8] dark:accent-[#6088FF]"
+                    className="w-full accent-[#56AD17] dark:accent-[#8CE02C]"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between font-semibold">
-                    <span className="text-[#111110] dark:text-[#D5D5D0]">
+                    <span className="text-[#0B130F] dark:text-[#D5DFD8]">
                       Otimização nas despesas atuais
                     </span>
-                    <span className="font-mono-num text-[#0F766E] dark:text-[#2DD4BF]">
+                    <span className="font-display-num text-sm text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                       {simExpenseCutPct}% de corte
                     </span>
                   </div>
@@ -913,8 +843,8 @@ export function CashFlowReportsView({
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between font-semibold">
-                    <span className="text-[#111110] dark:text-[#D5D5D0]">Taxa CDI Anual (%)</span>
-                    <span className="font-mono-num text-[#111110] dark:text-[#F5F5F2]">
+                    <span className="text-[#0B130F] dark:text-[#D5DFD8]">Taxa CDI Anual (%)</span>
+                    <span className="font-display-num text-sm text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                       {simCdiAnnualPct.toFixed(2).replace('.', ',')}% a.a.
                     </span>
                   </div>
@@ -925,36 +855,36 @@ export function CashFlowReportsView({
                     step={0.25}
                     value={simCdiAnnualPct}
                     onChange={(e) => setSimCdiAnnualPct(Number(e.target.value))}
-                    className="w-full accent-[#111110] dark:accent-[#F5F5F2]"
+                    className="w-full accent-[#0B130F] dark:accent-[#F2F6F0]"
                   />
                 </div>
 
-                <div className="p-3.5 rounded-sm bg-[#E6F4F1] dark:bg-[#0D2624] border border-[#0F766E]/25 dark:border-[#2DD4BF]/25 space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-[#0F766E] dark:text-[#2DD4BF]">
-                    <CheckCircle2 className="w-4 h-4" />
+                <div className="p-3.5 rounded-xl bg-[#E6F4F1] dark:bg-[#0D2624] border border-[#0F766E]/25 dark:border-[#2DD4BF]/25 space-y-1">
+                  <div className="flex items-center gap-1.5 font-display-num text-sm font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>Ganho extra em {simHorizonMonths} meses: +R$ {formatBRL(simProjection.extraGain)}</span>
                   </div>
-                  <p className="text-[11px] text-[#111110]/80 dark:text-[#D5D5D0]">
+                  <p className="text-xs text-[#0B130F]/80 dark:text-[#D5DFD8] tabular-nums">
                     Patrimônio otimizado chega a{' '}
-                    <strong className="font-mono-num">R$ {formatBRL(simProjection.finalOptimized)}</strong>{' '}
-                    contra R$ {formatBRL(simProjection.finalBaseline)} no ritmo atual.
+                    <strong className="font-display-num">R$ {formatBRL(simProjection.finalOptimized)}</strong>{' '}
+                    contra <span className="font-display-num">R$ {formatBRL(simProjection.finalBaseline)}</span> no ritmo atual.
                   </p>
                 </div>
               </div>
 
               {/* Comparison Curve Chart */}
-              <div className="lg:col-span-7 rounded-sm border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#0D0D10] p-4">
+              <div className="lg:col-span-7 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
-                  <span className="font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <span className="font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                     Curva de Acumulação em {simHorizonMonths} Meses
                   </span>
-                  <div className="flex items-center gap-4 text-[11px]">
-                    <span className="flex items-center gap-1.5 text-[#1D4ED8] dark:text-[#6088FF] font-semibold">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF]" />
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-display-num tabular-nums">
+                    <span className="flex items-center gap-1.5 text-[#3F8A0E] dark:text-[#8CE02C] font-semibold">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-[#56AD17] dark:bg-[#8CE02C]" />
                       Otimizado (R$ {formatBRL(simProjection.finalOptimized)})
                     </span>
-                    <span className="flex items-center gap-1.5 text-[#5A5A54] dark:text-[#8E8E96]">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-[#64748B]" />
+                    <span className="flex items-center gap-1.5 text-[#5F5D4D] dark:text-[#8B9B8E]">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-[#736E5B]" />
                       Atual (R$ {formatBRL(simProjection.finalBaseline)})
                     </span>
                   </div>
@@ -963,8 +893,8 @@ export function CashFlowReportsView({
                 <svg viewBox={`0 0 ${simW} ${simH}`} className="w-full h-44 overflow-visible">
                   <defs>
                     <linearGradient id="cdiCurveFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.24" />
-                      <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.01" />
+                      <stop offset="0%" stopColor="#8CE02C" stopOpacity="0.32" />
+                      <stop offset="100%" stopColor="#8CE02C" stopOpacity="0.02" />
                     </linearGradient>
                   </defs>
                   <line
@@ -973,7 +903,7 @@ export function CashFlowReportsView({
                     x2={simW - simPadX}
                     y2={simH - simPadY}
                     stroke="currentColor"
-                    className="text-[#E2E2DC] dark:text-[#242429]"
+                    className="text-[#E2D8C2] dark:text-[#1B2820]"
                   />
                   <line
                     x1={simPadX}
@@ -982,7 +912,7 @@ export function CashFlowReportsView({
                     y2={simH / 2}
                     stroke="currentColor"
                     strokeDasharray="3 3"
-                    className="text-[#E2E2DC] dark:text-[#242429]"
+                    className="text-[#E2D8C2] dark:text-[#1B2820]"
                   />
                   {simOptimizedPath && (
                     <path
@@ -993,26 +923,208 @@ export function CashFlowReportsView({
                   <path
                     d={simBaselinePath}
                     fill="none"
-                    stroke="#64748B"
+                    stroke="#736E5B"
                     strokeWidth="2"
                     strokeDasharray="5 4"
                   />
                   <path
                     d={simOptimizedPath}
                     fill="none"
-                    stroke="#1D4ED8"
+                    stroke="#56AD17"
                     strokeWidth="2.8"
                     strokeLinecap="round"
                   />
                 </svg>
 
-                <div className="mt-2 flex items-center justify-between text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+                <div className="mt-2 flex items-center justify-between gap-2 text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                   <span>Hoje (R$ 515,90)</span>
                   <span>Mês {Math.round(simHorizonMonths / 2)}</span>
-                  <span>Mês {simHorizonMonths} (R$ {formatBRL(simProjection.finalOptimized)})</span>
+                  <span className="text-right">Mês {simHorizonMonths} (R$ {formatBRL(simProjection.finalOptimized)})</span>
                 </div>
               </div>
             </div>
+          </SpotlightBento>
+        </div>
+      )}
+
+      {studioTab === 'alerts' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <SpotlightBento
+            as="section"
+            aria-label="Sugestões Automáticas de Redução de Custos"
+            className="lg:col-span-7 p-4 sm:p-6"
+          >
+            <div className="mb-4">
+              <div className="flex items-center gap-2">
+                <TrendingDown className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+                  Sugestões de Redução de Custos
+                </h2>
+              </div>
+              <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
+                Diagnóstico gerado a partir das movimentações sincronizadas via Pluggy Open Finance
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {costReductionSuggestions.map((s) => {
+                const isApplied = Boolean(appliedSuggestions[s.id]);
+                return (
+                  <div
+                    key={s.id}
+                    className="p-4 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
+                        <span className="font-semibold text-[#0B130F] dark:text-[#D5DFD8]">
+                          {s.category}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-display-num tabular-nums">
+                          Atual: R$ {formatBRL(s.currentMonthlySpend)}/mês
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0]">{s.title}</h3>
+                      <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
+                        {s.reason}
+                      </p>
+                    </div>
+
+                    <div className="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2">
+                      <div>
+                        <div className="font-display-num text-base font-bold text-[#0F766E] dark:text-[#2DD4BF] flex items-center sm:justify-end gap-0.5 tabular-nums">
+                          <ArrowDownRight className="w-4 h-4" />
+                          <span>– R$ {formatBRL(s.potentialMonthlySavings)}/mês</span>
+                        </div>
+                        <div className="font-display-num text-xs text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
+                          R$ {formatBRL(s.annualSavings)} / ano
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isApplied}
+                        onClick={() => {
+                          setAppliedSuggestions((prev) => ({ ...prev, [s.id]: true }));
+                          onApplySavingsSuggestion(s);
+                        }}
+                        className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          isApplied
+                            ? 'bg-[#E6F4F1] dark:bg-[#0D2624] text-[#0F766E] dark:text-[#2DD4BF] border border-[#0F766E]/25'
+                            : 'bg-[#0B130F] dark:bg-[#8CE02C] hover:bg-[#192820] dark:hover:bg-[#9AE83E] text-white dark:text-[#0B130F]'
+                        }`}
+                      >
+                        {isApplied ? 'Meta Aplicada ✓' : s.actionLabel}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </SpotlightBento>
+
+          <SpotlightBento
+            as="section"
+            aria-label="Alertas Push de Despesas Excedentes"
+            className="lg:col-span-5 p-4 sm:p-6 flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <BellRing className="w-4 h-4 text-[#C83E2B] dark:text-[#F9735B]" />
+                  <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+                    Alertas de Teto
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onTriggerPushNotification(
+                      'Alerta Open Finance — Tapioca Pay',
+                      'Gastos com Uber & 99 atingiram R$ 71,94 (acima do teto mensal de R$ 60,00).'
+                    )
+                  }
+                  className="min-h-[34px] px-2.5 py-1 text-[11px] font-semibold bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] text-[#0B130F] dark:text-[#F2F6F0] rounded-lg transition-colors flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Send className="w-3 h-3 text-[#3F8A0E] dark:text-[#8CE02C]" /> Testar Push
+                </button>
+              </div>
+
+              <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mb-4">
+                Notificações automáticas quando uma categoria ultrapassar o limite mensal do casal.
+              </p>
+
+              <div className="space-y-2.5">
+                {localAlerts.map((alert) => {
+                  const excess = Math.max(0, alert.currentSpent - alert.limitAmount);
+                  const pct = Math.round(
+                    (alert.currentSpent / Math.max(1, alert.limitAmount)) * 100
+                  );
+                  return (
+                    <div
+                      key={alert.id}
+                      className="p-3 rounded-xl border border-[#C83E2B]/30 dark:border-[#F9735B]/30 bg-[#FDF2F0] dark:bg-[#231210]"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-[#0B130F] dark:text-[#F2F6F0] flex items-center gap-1.5 min-w-0 truncate">
+                          <AlertTriangle className="w-3.5 h-3.5 text-[#C83E2B] dark:text-[#F9735B] shrink-0" />
+                          <span className="truncate">{alert.category}</span>
+                        </span>
+                        <span className="font-display-num text-sm font-bold text-[#C83E2B] dark:text-[#F9735B] shrink-0 tabular-nums">
+                          + R$ {formatBRL(excess)} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
+                        <span>Teto: R$ {formatBRL(alert.limitAmount)}</span>
+                        <span>Atual: R$ {formatBRL(alert.currentSpent)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleCreateCustomAlert}
+              className="mt-5 pt-4 border-t border-[#E2D8C2] dark:border-[#1B2820] space-y-3"
+            >
+              <div className="text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
+                <span>Criar novo gatilho de alerta</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">
+                    Categoria monitorada
+                  </label>
+                  <input
+                    type="text"
+                    value={customAlertCategory}
+                    onChange={(e) => setCustomAlertCategory(e.target.value)}
+                    placeholder="Ex: Lazer & Bares"
+                    className="w-full min-h-[38px] px-3 py-1.5 text-xs rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">
+                    Teto mensal (R$)
+                  </label>
+                  <input
+                    type="number"
+                    value={customAlertLimit}
+                    onChange={(e) => setCustomAlertLimit(e.target.value)}
+                    placeholder="600"
+                    className="w-full min-h-[38px] px-3 py-1.5 text-xs rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0] font-display-num tabular-nums"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="min-h-[42px] w-full py-2 text-xs font-semibold text-white dark:text-[#0B130F] bg-[#0B130F] dark:bg-[#8CE02C] hover:bg-[#192820] dark:hover:bg-[#9AE83E] rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Ativar Alerta nesta Categoria
+              </button>
+            </form>
           </SpotlightBento>
         </div>
       )}

@@ -156,42 +156,18 @@ export function CircularGaugeSvg({
 }
 
 /**
- * Bespoke Tapioca Pay architectural vault illustration for pending connections or empty lists.
+ * Official Tapioca Pay jumping mascot illustration for empty states or pending connections.
  */
-export function EmptyStateVaultIllustration({ className = 'w-16 h-16' }: { className?: string }) {
+export function EmptyStateVaultIllustration({ className = 'w-20 h-20' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
-      <rect
-        x="8"
-        y="16"
-        width="64"
-        height="48"
-        rx="3"
-        className="fill-[#F3F3EF] dark:fill-[#161619]"
+    <div
+      className={`inline-flex items-center justify-center rounded-2xl bg-[#EFE7D4]/70 dark:bg-[#13261A] border border-[#E4DAC2] dark:border-[#1C3323] p-1.5 shrink-0 ${className}`}
+    >
+      <img
+        src="/assets/aistudio/Mascote_Tapioca_Fofinho_Saltitante_0e9d3113.png"
+        alt="Mascote Tapioca Pay"
+        className="w-full h-full object-contain"
       />
-      <rect
-        x="16"
-        y="24"
-        width="48"
-        height="32"
-        rx="2"
-        className="fill-white dark:fill-[#111113] stroke-[#111110]/20 dark:stroke-[#8CE02C]/35"
-        strokeWidth="1.5"
-      />
-      <circle
-        cx="40"
-        cy="40"
-        r="10"
-        className="fill-[#65C91D]/15 dark:fill-[#8CE02C]/15 stroke-[#56AD17] dark:stroke-[#8CE02C]"
-        strokeWidth="1.8"
-      />
-      <path
-        d="M36.5 40L39 42.5L44 37.5"
-        className="stroke-[#56AD17] dark:stroke-[#8CE02C]"
-        strokeWidth="2"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-    </svg>
+    </div>
   );
 }

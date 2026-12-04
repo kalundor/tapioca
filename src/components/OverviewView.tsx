@@ -48,7 +48,6 @@ import {
   CardChipSvg,
   CircularGaugeSvg,
 } from './BrandAssets';
-import { CategorySpendingD3Map } from './CategorySpendingD3Map';
 
 export interface CreditCardRecord {
   id: number;
@@ -242,19 +241,19 @@ export function OverviewView({
   const renderHousingIcon = (iconType: string) => {
     switch (iconType) {
       case 'key':
-        return <KeyRound className="w-3.5 h-3.5 text-[#111110] dark:text-[#6088FF]" />;
+        return <KeyRound className="w-3.5 h-3.5 text-[#0B130F] dark:text-[#8CE02C]" />;
       case 'crane':
-        return <Triangle className="w-3.5 h-3.5 text-[#111110] dark:text-[#6088FF]" />;
+        return <Triangle className="w-3.5 h-3.5 text-[#0B130F] dark:text-[#8CE02C]" />;
       case 'card':
-        return <CardIcon className="w-3.5 h-3.5 text-[#111110] dark:text-[#6088FF]" />;
+        return <CardIcon className="w-3.5 h-3.5 text-[#0B130F] dark:text-[#8CE02C]" />;
       case 'building':
-        return <Building2 className="w-3.5 h-3.5 text-[#111110] dark:text-[#6088FF]" />;
+        return <Building2 className="w-3.5 h-3.5 text-[#0B130F] dark:text-[#8CE02C]" />;
       case 'zap':
-        return <Zap className="w-3.5 h-3.5 text-[#111110] dark:text-[#6088FF]" />;
+        return <Zap className="w-3.5 h-3.5 text-[#0B130F] dark:text-[#8CE02C]" />;
       case 'wifi':
-        return <Wifi className="w-3.5 h-3.5 text-[#111110] dark:text-[#6088FF]" />;
+        return <Wifi className="w-3.5 h-3.5 text-[#0B130F] dark:text-[#8CE02C]" />;
       default:
-        return <Building2 className="w-3.5 h-3.5 text-[#111110] dark:text-[#6088FF]" />;
+        return <Building2 className="w-3.5 h-3.5 text-[#0B130F] dark:text-[#8CE02C]" />;
     }
   };
 
@@ -265,21 +264,21 @@ export function OverviewView({
     }
     if (desc.includes('carioca') || desc.includes('supermercado') || tx.category === 'Groceries') {
       return (
-        <span className="w-8 h-8 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] text-[#111110] dark:text-[#F5F5F2] flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] text-[#0B130F] dark:text-[#F2F6F0] flex items-center justify-center shrink-0">
           <ShoppingCart className="w-3.5 h-3.5" />
         </span>
       );
     }
     if (tx.category === 'Investments' || desc.includes('cdb')) {
       return (
-        <span className="w-8 h-8 rounded-xs bg-[#0F766E]/10 dark:bg-[#2DD4BF]/15 text-[#0F766E] dark:text-[#2DD4BF] flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-lg bg-[#0F766E]/10 dark:bg-[#2DD4BF]/15 text-[#0F766E] dark:text-[#2DD4BF] flex items-center justify-center shrink-0">
           <TrendingUp className="w-3.5 h-3.5" />
         </span>
       );
     }
     if (isIncomeTransaction(tx)) {
       return (
-        <span className="w-8 h-8 rounded-xs bg-[#1D4ED8]/10 dark:bg-[#6088FF]/15 text-[#1D4ED8] dark:text-[#6088FF] flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-lg bg-[#8CE02C]/20 dark:bg-[#8CE02C]/15 text-[#3F8A0E] dark:text-[#8CE02C] flex items-center justify-center shrink-0">
           <HeartHandshake className="w-3.5 h-3.5" />
         </span>
       );
@@ -303,23 +302,27 @@ export function OverviewView({
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      {/* BAND 1: OPEN SWISS BROADSHEET HERO (No Dark Box Cliché — Monumental Paper & Ink Architecture) */}
+      {/* BAND 1: MINIMALIST FINANCIAL HERO */}
       <motion.section
         aria-label="Resumo financeiro principal"
-        initial={{ opacity: 0, scale: 0.98, y: 6 }}
+        initial={{ opacity: 0, scale: 0.992, y: 4 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
-        className="border-t-2 border-[#111110] dark:border-[#F5F5F2] border-b border-b-[#E2E2DC] dark:border-b-[#242429] pt-5 pb-7"
+        transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
+        className="border-t-2 border-[#0B130F] dark:border-[#8CE02C] border-b border-b-[#E2D8C2] dark:border-b-[#1B2820] pt-5 pb-7"
       >
-        {/* Broadsheet Masthead Strip */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#E2E2DC] dark:border-[#242429]">
+        {/* Masthead Strip */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#E2D8C2] dark:border-[#1B2820]">
           <div className="min-w-0">
-            <div className="text-[11px] font-mono-num uppercase tracking-[0.12em] text-[#5A5A54] dark:text-[#8E8E96]">
-              Patrimônio &amp; Fluxo do Casal · {connectedCount}/2 Pluggy ativo
+            <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[#5F5D4D] dark:text-[#8B9B8E]">
+              Patrimônio &amp; Fluxo do Casal ·{' '}
+              <span className="font-display-num font-bold text-[#3F8A0E] dark:text-[#8CE02C]">
+                {connectedCount}/2
+              </span>{' '}
+              Pluggy ativo
             </div>
-            <h1 className="font-broadsheet text-3xl sm:text-4xl font-semibold text-[#111110] dark:text-[#F5F5F2] leading-[1.08] mt-1">
+            <h1 className="font-broadsheet text-3xl sm:text-4xl font-semibold text-[#0B130F] dark:text-[#F2F6F0] leading-[1.08] mt-1">
               {profile.displayName.split(' ')[0]}{' '}
-              <span className="font-accent-serif text-[#1D4ED8] dark:text-[#6088FF] font-normal">
+              <span className="text-[#3F8A0E] dark:text-[#8CE02C] font-semibold">
                 &amp;
               </span>{' '}
               {profile.partnerName.split(' ')[0]}
@@ -348,26 +351,26 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={onNavigateToCards}
-                className="min-h-[36px] px-3 py-1.5 rounded-sm bg-white dark:bg-[#111113] hover:border-[#111110] dark:hover:border-[#6088FF] border border-[#D8D8D0] dark:border-[#242429] text-xs font-medium text-[#111110] dark:text-[#F5F5F2] flex items-center justify-between sm:justify-start gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#FFFCF5] dark:bg-[#0B120E] hover:border-[#0B130F] dark:hover:border-[#8CE02C] border border-[#E2D8C2] dark:border-[#1B2820] text-xs font-medium text-[#0B130F] dark:text-[#F2F6F0] flex items-center justify-between sm:justify-start gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span className="text-[#5A5A54] dark:text-[#8E8E96]">
+                <span className="text-[#5F5D4D] dark:text-[#8B9B8E]">
                   Alan ({alanSlot?.status === 'pending' ? 'Pendente' : 'Ativo'})
                 </span>
-                <span className="text-[#D0D0C8] dark:text-[#2E2E36]">/</span>
-                <span className="font-semibold text-[#1D4ED8] dark:text-[#6088FF]">
+                <span className="text-[#D4C9B1] dark:text-[#233529]">/</span>
+                <span className="font-semibold text-[#3F8A0E] dark:text-[#8CE02C]">
                   Larissa ({larissaSlot?.status === 'connected' ? 'Ativo' : 'Conectar'})
                 </span>
-                <Link2 className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF] shrink-0" />
+                <Link2 className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C] shrink-0" />
               </button>
             )}
           </div>
         </div>
 
         {/* Monumental Asymmetric Ledger Split: 7 Cols Giant Figure | 5 Cols Projection & Actions */}
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-7 flex items-center justify-between sm:justify-start gap-8 min-w-0">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#5A5A54] dark:text-[#8E8E96]">
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
+          <div className="lg:col-span-7 flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-4 sm:gap-8 min-w-0">
+            <div className="min-w-0 flex-1 sm:flex-initial">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#5F5D4D] dark:text-[#8B9B8E]">
                 <span className="uppercase tracking-[0.08em] font-mono-num text-[11px]">
                   {balanceLabel}
                 </span>
@@ -375,65 +378,72 @@ export function OverviewView({
                   type="button"
                   onClick={onEditSalaryClick}
                   aria-label="Editar renda e orçamento"
-                  className="p-1 rounded-xs hover:bg-[#EAEAE4] dark:hover:bg-[#1B1B20] text-[#1D4ED8] dark:text-[#6088FF] transition-colors cursor-pointer"
+                  className="p-1 rounded-md hover:bg-[#EDE5D3] dark:hover:bg-[#16221A] text-[#3F8A0E] dark:text-[#8CE02C] transition-colors cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="mt-2 font-display-num text-[44px] sm:text-[62px] font-extrabold tracking-tight text-[#111110] dark:text-[#F5F5F2] leading-[0.98] tabular-nums">
+              <div className="mt-2 font-display-num text-[38px] sm:text-[58px] font-extrabold tracking-tight text-[#0B130F] dark:text-[#F2F6F0] leading-[0.98] tabular-nums">
                 <NumberTicker
                   value={consolidatedBalance}
                   prefix="R$ "
-                  centsClassName="text-[0.44em] font-semibold text-[#5A5A54] dark:text-[#8E8E96]"
+                  centsClassName="text-[0.44em] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E]"
                 />
               </div>
 
-              <p className="text-xs font-mono-num text-[#5A5A54] dark:text-[#8E8E96] mt-3.5">
-                Livre <strong className="text-[#111110] dark:text-[#F5F5F2]">R$ {formatBRL(predicted.predictedLeftover)}</strong> · Reservas CDB{' '}
-                <strong className="text-[#0F766E] dark:text-[#2DD4BF]">R$ {formatBRL(totalLiquidity)}</strong> (100% CDI)
+              <p className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] mt-3 tabular-nums">
+                Livre{' '}
+                <strong className="font-display-num text-sm text-[#0B130F] dark:text-[#F2F6F0]">
+                  R$ {formatBRL(predicted.predictedLeftover)}
+                </strong>{' '}
+                · Reservas CDB{' '}
+                <strong className="font-display-num text-sm text-[#0F766E] dark:text-[#2DD4BF]">
+                  R$ {formatBRL(totalLiquidity)}
+                </strong>{' '}
+                (100% CDI)
               </p>
             </div>
 
-            <div className="shrink-0 pl-4 sm:pl-8 border-l border-[#E2E2DC] dark:border-[#242429]">
+            <div className="shrink-0 pl-4 sm:pl-8 border-l border-[#E2D8C2] dark:border-[#1B2820]">
               <CircularGaugeSvg
                 valuePct={predicted.predictedLeftoverPct}
                 size={74}
                 strokeWidth={4.5}
                 trackColor="rgba(128,128,128,0.16)"
-                fillColor="#1D4ED8"
+                fillColor="#56AD17"
                 label={`${predicted.predictedLeftoverPct}%`}
                 sublabel="livre"
               />
             </div>
           </div>
 
-          {/* Right 5 Cols: Engraved Invoice Projection Ledger + Razor-Edged Primary Actions */}
-          <div className="lg:col-span-5 lg:border-l lg:border-[#E2E2DC] lg:dark:border-[#242429] lg:pl-8 flex flex-col gap-4">
-            <div className="grid grid-cols-3 divide-x divide-[#E2E2DC] dark:divide-[#242429] border-y border-[#E2E2DC] dark:border-[#242429] py-3">
-              <div className="pr-3 min-w-0">
-                <div className="text-[10px] font-mono-num uppercase tracking-wider text-[#5A5A54] dark:text-[#8E8E96]">
+          {/* Right 5 Cols: Engraved Invoice Projection Ledger + Primary Actions */}
+          <div className="lg:col-span-5 lg:border-l lg:border-[#E2D8C2] lg:dark:border-[#1B2820] lg:pl-8 flex flex-col gap-4">
+            <div className="grid grid-cols-3 divide-x divide-[#E2D8C2] dark:divide-[#1B2820] border-y border-[#E2D8C2] dark:border-[#1B2820] py-3">
+              <div className="pr-2 sm:pr-3 min-w-0">
+                <div className="text-[10px] font-mono-num uppercase tracking-wider text-[#5F5D4D] dark:text-[#8B9B8E]">
                   Fatura Nov
                 </div>
-                <div className="font-mono-num text-sm sm:text-base font-bold text-[#111110] dark:text-[#F5F5F2] truncate mt-1">
+                <div className="font-display-num text-sm sm:text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] truncate mt-1 tabular-nums">
                   R$ {formatBRL(invoiceNov)}
                 </div>
               </div>
 
-              <div className="px-3 min-w-0">
-                <div className="text-[10px] font-mono-num uppercase tracking-wider text-[#5A5A54] dark:text-[#8E8E96]">
+              <div className="px-2 sm:px-3 min-w-0">
+                <div className="text-[10px] font-mono-num uppercase tracking-wider text-[#5F5D4D] dark:text-[#8B9B8E]">
                   Projeção Dez
                 </div>
-                <div className="font-mono-num text-sm sm:text-base font-bold text-[#5A5A54] dark:text-[#B4B4BC] truncate mt-1">
+                <div className="font-display-num text-sm sm:text-lg font-bold text-[#5F5D4D] dark:text-[#C5D1C8] truncate mt-1 tabular-nums">
                   R$ {formatBRL(invoiceDez)}
                 </div>
               </div>
 
-              <div className="pl-3 min-w-0">
+              <div className="pl-2 sm:pl-3 min-w-0">
                 <div className="text-[10px] font-mono-num uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]">
                   Alívio Jan
                 </div>
-                <div className="font-mono-num text-sm sm:text-base font-bold text-[#0F766E] dark:text-[#2DD4BF] truncate mt-1">
+                <div className="font-display-num text-sm sm:text-lg font-bold text-[#0F766E] dark:text-[#2DD4BF] truncate mt-1 tabular-nums">
                   R$ {formatBRL(invoiceJan)}
                 </div>
               </div>
@@ -444,7 +454,7 @@ export function OverviewView({
                 type="button"
                 variant="cobalt"
                 onClick={() => onOpenAddBillModal('house')}
-                className="min-h-[42px] w-full px-4 py-2 rounded-sm text-xs sm:text-[13px] font-semibold whitespace-nowrap"
+                className="min-h-[42px] w-full px-4 py-2 rounded-lg text-xs sm:text-[13px] font-semibold whitespace-nowrap"
               >
                 <Plus className="w-4 h-4 stroke-[2.2]" />
                 <span>Nova Despesa</span>
@@ -454,10 +464,10 @@ export function OverviewView({
                 type="button"
                 disabled={isQuickSyncing}
                 onClick={handleQuickSyncClick}
-                className="min-h-[42px] w-full px-4 py-2 rounded-sm bg-white dark:bg-[#111113] hover:border-[#111110] dark:hover:border-[#6088FF] disabled:opacity-60 border border-[#D4D4CC] dark:border-[#2C2C34] text-[#111110] dark:text-[#F5F5F2] text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[42px] w-full px-4 py-2 rounded-lg bg-[#FFFCF5] dark:bg-[#0B120E] hover:border-[#0B130F] dark:hover:border-[#8CE02C] disabled:opacity-60 border border-[#E2D8C2] dark:border-[#1B2820] text-[#0B130F] dark:text-[#F2F6F0] text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF] ${isQuickSyncing ? 'animate-spin' : ''}`}
+                  className={`w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C] ${isQuickSyncing ? 'animate-spin' : ''}`}
                 />
                 <span>{isQuickSyncing ? 'Sincronizando...' : 'Sync Pluggy'}</span>
               </button>
@@ -466,25 +476,25 @@ export function OverviewView({
         </div>
       </motion.section>
 
-      {/* BAND 2: ARCHITECTURAL 3-COLUMN BROADSHEET KPI LEDGER */}
+      {/* BAND 2: ARCHITECTURAL 3-COLUMN KPI LEDGER */}
       <motion.section
         aria-label="Indicadores de saldo e equilíbrio"
-        initial={{ opacity: 0, scale: 0.98, y: 6 }}
+        initial={{ opacity: 0, scale: 0.992, y: 4 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.34, delay: 0.04, ease: EDITORIAL_EASE }}
-        className="bento-card rounded-sm bg-white dark:bg-[#111113] border border-[#E2E2DC] dark:border-[#242429] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E2DC] dark:divide-[#242429] overflow-hidden"
+        transition={{ duration: 0.24, delay: 0.03, ease: EDITORIAL_EASE }}
+        className="bento-card rounded-2xl bg-[#FFFCF5] dark:bg-[#0B120E] border border-[#E2D8C2] dark:border-[#1B2820] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2D8C2] dark:divide-[#1B2820] overflow-hidden"
       >
         <button
           type="button"
           onClick={onEditSalaryClick}
-          className="w-full p-5 sm:p-6 text-left flex flex-col justify-between gap-4 hover:bg-[#FAFAF8] dark:hover:bg-[#161619] transition-colors cursor-pointer group"
+          className="w-full p-5 sm:p-6 text-left flex flex-col justify-between gap-4 hover:bg-[#F5EFE3]/70 dark:hover:bg-[#111A14] transition-colors cursor-pointer group"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#5A5A54] dark:text-[#8E8E96]">
+              <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Saldo livre previsto
               </div>
-              <div className="mt-2 font-display-num text-[30px] font-bold text-[#111110] dark:text-white leading-none tabular-nums">
+              <div className="mt-2 font-display-num text-[32px] font-bold text-[#0B130F] dark:text-white leading-none tabular-nums">
                 <NumberTicker
                   value={predicted.predictedLeftover}
                   prefix="R$ "
@@ -492,11 +502,11 @@ export function OverviewView({
                 />
               </div>
             </div>
-            <ArrowUpRight className="w-4 h-4 text-[#5A5A54] group-hover:text-[#1D4ED8] dark:group-hover:text-[#6088FF] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+            <ArrowUpRight className="w-4 h-4 text-[#5F5D4D] group-hover:text-[#3F8A0E] dark:group-hover:text-[#8CE02C] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+          <div className="flex items-center justify-between text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
             <span>Entradas R$ {formatBRL(predicted.salary)}</span>
-            <span className="font-sans font-semibold text-[#1D4ED8] dark:text-[#6088FF]">
+            <span className="font-sans font-semibold text-[#3F8A0E] dark:text-[#8CE02C]">
               Ajustar renda
             </span>
           </div>
@@ -505,10 +515,10 @@ export function OverviewView({
         <div className="w-full p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#5A5A54] dark:text-[#8E8E96]">
+              <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Acerto 50/50 · Casa
               </div>
-              <div className="mt-2 font-display-num text-[30px] font-bold text-[#C83E2B] dark:text-[#F9735B] leading-none tabular-nums">
+              <div className="mt-2 font-display-num text-[32px] font-bold text-[#C83E2B] dark:text-[#F9735B] leading-none tabular-nums">
                 <NumberTicker
                   value={houseSplit.pixSettlementAmount}
                   prefix="R$ "
@@ -521,7 +531,7 @@ export function OverviewView({
                 type="button"
                 onClick={handleCopyPixSummary}
                 aria-label="Copiar resumo do acerto Pix 50/50"
-                className="min-h-[32px] px-2.5 py-1 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] hover:border-[#111110] text-[11px] font-semibold text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1 cursor-pointer transition-colors"
+                className="min-h-[32px] px-2.5 py-1 rounded-md bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#0B130F] text-[11px] font-semibold text-[#0B130F] dark:text-[#F2F6F0] flex items-center gap-1 cursor-pointer transition-colors"
               >
                 {pixCopied ? (
                   <Check className="w-3 h-3 text-[#0F766E] dark:text-[#2DD4BF]" />
@@ -533,10 +543,10 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onSettlePix(!profile.pixSettled)}
-                className={`min-h-[32px] px-3 py-1 rounded-xs text-[11px] font-bold cursor-pointer transition-colors ${
+                className={`min-h-[32px] px-3 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
                   profile.pixSettled
                     ? 'bg-[#0F766E]/12 dark:bg-[#2DD4BF]/15 text-[#0F766E] dark:text-[#2DD4BF]'
-                    : 'bg-[#111110] dark:bg-[#F5F5F2] text-white dark:text-[#09090B]'
+                    : 'bg-[#0B130F] dark:bg-[#8CE02C] text-white dark:text-[#0B130F]'
                 }`}
               >
                 {profile.pixSettled ? 'Quitado ✓' : 'Quitar'}
@@ -544,9 +554,9 @@ export function OverviewView({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-[#5A5A54] dark:text-[#8E8E96]">
+          <div className="flex items-center justify-between text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">
             <span>Direção do Pix</span>
-            <span className="font-semibold text-[#111110] dark:text-[#F5F5F2]">
+            <span className="font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
               {profile.pixSettled
                 ? 'Equilíbrio quitado'
                 : houseSplit.whoOwesWhom === 'partner_owes_user'
@@ -559,14 +569,14 @@ export function OverviewView({
         <button
           type="button"
           onClick={() => onNavigateSection?.('savings')}
-          className="w-full p-5 sm:p-6 text-left flex flex-col justify-between gap-4 hover:bg-[#FAFAF8] dark:hover:bg-[#161619] transition-colors cursor-pointer group"
+          className="w-full p-5 sm:p-6 text-left flex flex-col justify-between gap-4 hover:bg-[#F5EFE3]/70 dark:hover:bg-[#111A14] transition-colors cursor-pointer group"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#5A5A54] dark:text-[#8E8E96]">
+              <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Liquidez CDB (100% CDI)
               </div>
-              <div className="mt-2 font-display-num text-[30px] font-bold text-[#0F766E] dark:text-[#2DD4BF] leading-none tabular-nums">
+              <div className="mt-2 font-display-num text-[32px] font-bold text-[#0F766E] dark:text-[#2DD4BF] leading-none tabular-nums">
                 <NumberTicker
                   value={totalLiquidity}
                   prefix="R$ "
@@ -574,9 +584,9 @@ export function OverviewView({
                 />
               </div>
             </div>
-            <ArrowUpRight className="w-4 h-4 text-[#5A5A54] group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+            <ArrowUpRight className="w-4 h-4 text-[#5F5D4D] group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+          <div className="flex items-center justify-between text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
             <span>
               Contas {paidBillsCount}/{payableBills.length} (R$ {formatBRL(totalPayableAmount)})
             </span>
@@ -589,12 +599,15 @@ export function OverviewView({
 
       {/* BAND 3: TACTILE BRUSHED-PLATE BANK CARDS (RESPONSIVE 1 -> 2 -> 4 COLS, 24PX EDITORIAL GAP) */}
       <section aria-label="Cartões e contas Pluggy" className="grid grid-cols-1 gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-2 pb-2 border-b border-[#E2E2DC] dark:border-[#242429]">
+        <div className="flex flex-wrap items-end justify-between gap-2 pb-2 border-b border-[#E2D8C2] dark:border-[#1B2820]">
           <div>
-            <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
-              Cartões &amp; Contas <span className="font-accent-serif text-[#1D4ED8] dark:text-[#6088FF] font-normal">Pluggy</span>
+            <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+              Cartões &amp; Contas{' '}
+              <span className="font-accent-serif text-[#3F8A0E] dark:text-[#8CE02C] font-normal">
+                Pluggy
+              </span>
             </h2>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
               Entradas e faturas sincronizadas via Open Finance
             </p>
           </div>
@@ -602,31 +615,36 @@ export function OverviewView({
             <button
               type="button"
               onClick={onNavigateToCards}
-              className="min-h-[34px] px-3 py-1 rounded-xs bg-white dark:bg-[#111113] border border-[#D4D4CC] dark:border-[#242429] hover:border-[#111110] dark:hover:border-[#6088FF] text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-[#FFFCF5] dark:bg-[#0B120E] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#0B130F] dark:hover:border-[#8CE02C] text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Plus className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF]" />
+              <Plus className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
               <span>Gerenciar 2 Contas</span>
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-          {/* Klein Cobalt Signature Income Plate */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+          {/* Botanical Forest & Luminous Lime Signature Income Plate */}
           <motion.button
             type="button"
             onClick={onEditSalaryClick}
-            initial={{ opacity: 0, scale: 0.98, y: 8 }}
+            initial={{ opacity: 0, scale: 0.992, y: 4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            whileHover={{ y: -2, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
-            whileTap={{ scale: 0.985, transition: { duration: 0.1 } }}
-            transition={{ duration: 0.34, delay: 0.06, ease: EDITORIAL_EASE }}
-            className="w-full min-h-[146px] rounded-md p-5 text-left relative overflow-hidden bg-[#1D4ED8] dark:bg-[#1E3A8A] border border-[#1E40AF] dark:border-[#3B5FD9] text-white flex flex-col justify-between cursor-pointer"
+            whileHover={{ y: -2, transition: { duration: 0.16, ease: EDITORIAL_EASE } }}
+            whileTap={{ scale: 0.985, transition: { duration: 0.08 } }}
+            transition={{ duration: 0.24, delay: 0.04, ease: EDITORIAL_EASE }}
+            className="w-full min-h-[150px] rounded-2xl p-5 text-left relative overflow-hidden bg-[#0B130F] dark:bg-[#0D1A12] border border-[#1E3325] dark:border-[#8CE02C]/40 text-white flex flex-col justify-between cursor-pointer shadow-sm"
           >
+            <span
+              aria-hidden="true"
+              className="absolute top-0 left-0 right-0 h-[3px] bg-[#8CE02C]"
+            />
+
             <div className="relative z-10 flex items-center justify-between w-full">
-              <span className="text-[10px] font-mono-num uppercase tracking-[0.12em] text-white/80">
+              <span className="text-[10px] font-mono-num uppercase tracking-[0.12em] text-[#8CE02C]">
                 Entradas · PIX 50/50
               </span>
-              <Wifi className="w-4 h-4 rotate-90 text-white/75" />
+              <Wifi className="w-4 h-4 rotate-90 text-[#8CE02C]/80" />
             </div>
 
             <div className="relative z-10 my-2">
@@ -637,7 +655,7 @@ export function OverviewView({
                     ? 'Renda Larissa'
                     : 'Renda Alan'}
               </div>
-              <div className="font-display-num text-2xl font-bold text-white tabular-nums mt-1 leading-none">
+              <div className="font-display-num text-[26px] font-bold text-white tabular-nums mt-1 leading-none">
                 <NumberTicker
                   value={cardDisplaySalary}
                   prefix="R$ "
@@ -648,7 +666,7 @@ export function OverviewView({
 
             <div className="relative z-10 flex items-center justify-between text-[11px] font-code text-white/80 w-full">
               <span>•• 6917</span>
-              <span className="font-sans font-semibold text-white">Editar renda →</span>
+              <span className="font-sans font-semibold text-[#8CE02C]">Editar renda →</span>
             </div>
           </motion.button>
 
@@ -666,18 +684,21 @@ export function OverviewView({
                 key={card.id}
                 type="button"
                 onClick={() => onOpenInvoiceModal(card)}
-                initial={{ opacity: 0, scale: 0.98, y: 8 }}
+                initial={{ opacity: 0, scale: 0.992, y: 4 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                whileHover={{ y: -2, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
-                whileTap={{ scale: 0.985, transition: { duration: 0.1 } }}
+                whileHover={{ y: -2, transition: { duration: 0.16, ease: EDITORIAL_EASE } }}
+                whileTap={{ scale: 0.985, transition: { duration: 0.08 } }}
                 transition={{
-                  duration: 0.34,
-                  delay: Math.min(0.09 + cardIdx * 0.03, 0.2),
+                  duration: 0.24,
+                  delay: Math.min(0.05 + cardIdx * 0.02, 0.12),
                   ease: EDITORIAL_EASE,
                 }}
-                className="w-full min-h-[146px] rounded-md p-5 text-left relative overflow-hidden bg-[#141416] dark:bg-[#141418] border border-[#2A2A32] flex flex-col justify-between cursor-pointer"
+                className="w-full min-h-[150px] rounded-2xl p-5 text-left relative overflow-hidden bg-[#101813] dark:bg-[#0E1612] border border-[#233228] flex flex-col justify-between cursor-pointer shadow-sm"
               >
-                <span aria-hidden="true" className={`absolute top-0 left-0 right-0 h-[2px] ${topBarColor}`} />
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-0 left-0 right-0 h-[3px] ${topBarColor}`}
+                />
 
                 <div className="relative z-10 flex items-center justify-between gap-2 w-full">
                   <div className="flex items-center gap-2 min-w-0">
@@ -688,10 +709,10 @@ export function OverviewView({
                 </div>
 
                 <div className="relative z-10 my-2">
-                  <div className="text-xs text-[#9A9AA4] truncate">
+                  <div className="text-xs text-[#95A79A] truncate">
                     {card.owner === 'partner' ? 'Larissa' : 'Alan'} · {card.status}
                   </div>
-                  <div className="font-display-num text-2xl font-bold text-white tabular-nums mt-1 leading-none">
+                  <div className="font-display-num text-[26px] font-bold text-white tabular-nums mt-1 leading-none">
                     <NumberTicker
                       value={card.currentInvoice}
                       prefix="R$ "
@@ -700,7 +721,7 @@ export function OverviewView({
                   </div>
                 </div>
 
-                <div className="relative z-10 flex items-center justify-between text-[11px] font-mono-num text-[#9A9AA4] w-full">
+                <div className="relative z-10 flex items-center justify-between text-xs font-display-num text-[#95A79A] w-full tabular-nums">
                   <span>Venc. {card.dueDate}</span>
                   <span>Lim. R$ {formatBRL(card.availableLimit)}</span>
                 </div>
@@ -721,20 +742,23 @@ export function OverviewView({
             aria-label="Últimas movimentações Pluggy"
             className="p-5 sm:p-6"
           >
-            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#E2E2DC] dark:border-[#242429]">
+            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#E2D8C2] dark:border-[#1B2820]">
               <div>
-                <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Últimas Movimentações
                 </h2>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
-                  {scopedTransactions.length} lançamentos reais sincronizados via Pluggy
+                <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
+                  <span className="font-display-num font-bold text-[#0B130F] dark:text-[#F2F6F0]">
+                    {scopedTransactions.length}
+                  </span>{' '}
+                  lançamentos reais sincronizados via Pluggy
                 </p>
               </div>
               {onNavigateToCards && (
                 <button
                   type="button"
                   onClick={onNavigateToCards}
-                  className="min-h-[34px] px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-[#6088FF] hover:bg-[#F3F3EF] dark:hover:bg-[#161619] rounded-xs transition-colors flex items-center gap-1 cursor-pointer shrink-0"
+                  className="min-h-[34px] px-3 py-1 text-xs font-semibold text-[#3F8A0E] dark:text-[#8CE02C] hover:bg-[#EDE5D3] dark:hover:bg-[#111A14] rounded-lg transition-colors flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <span>Extrato completo</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -744,7 +768,7 @@ export function OverviewView({
 
             {scopedTransactions.length === 0 ? (
               <div className="py-8 text-center space-y-2.5">
-                <p className="text-xs font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <p className="text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   {casalScope === 'partner'
                     ? `Conta Pluggy de ${profile.partnerName} ainda não conectada`
                     : 'Nenhuma movimentação neste filtro'}
@@ -753,14 +777,14 @@ export function OverviewView({
                   <button
                     type="button"
                     onClick={onNavigateToCards}
-                    className="min-h-[38px] px-4 py-2 rounded-xs bg-[#111110] dark:bg-[#F5F5F2] text-white dark:text-[#09090B] text-xs font-semibold cursor-pointer"
+                    className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0B130F] dark:bg-[#8CE02C] text-white dark:text-[#0B130F] text-xs font-semibold cursor-pointer"
                   >
                     Conectar Conta da Larissa
                   </button>
                 )}
               </div>
             ) : (
-              <div className="divide-y divide-[#ECECE6] dark:divide-[#1D1D22] text-xs mt-1">
+              <div className="divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820] text-xs mt-1">
                 {scopedTransactions.slice(0, 7).map((tx) => {
                   const isPartnerTx = tx.owner === 'partner';
                   const positive = isIncomeTransaction(tx);
@@ -769,10 +793,10 @@ export function OverviewView({
                       <div className="flex items-center gap-3 min-w-0">
                         {renderTxIcon(tx)}
                         <div className="min-w-0">
-                          <div className="font-semibold text-[#111110] dark:text-[#F5F5F2] truncate">
+                          <div className="font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate">
                             {cleanTxDescription(tx.description)}
                           </div>
-                          <div className="text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96] truncate mt-0.5">
+                          <div className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] truncate mt-0.5 tabular-nums">
                             {tx.date} · {isPartnerTx ? profile.partnerName.split(' ')[0] : 'Alan'} ·{' '}
                             {tx.accountName}
                           </div>
@@ -780,10 +804,10 @@ export function OverviewView({
                       </div>
                       <div className="text-right shrink-0">
                         <div
-                          className={`font-mono-num text-sm font-bold whitespace-nowrap tabular-nums ${
+                          className={`font-display-num text-base font-bold whitespace-nowrap tabular-nums ${
                             positive
                               ? 'text-[#0F766E] dark:text-[#2DD4BF]'
-                              : 'text-[#111110] dark:text-[#F5F5F2]'
+                              : 'text-[#0B130F] dark:text-[#F2F6F0]'
                           }`}
                         >
                           <NumberTicker
@@ -792,7 +816,7 @@ export function OverviewView({
                             centsClassName="text-[0.72em] font-medium opacity-60"
                           />
                         </div>
-                        <div className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">
+                        <div className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">
                           {tx.category === 'Investments'
                             ? 'investimento'
                             : positive
@@ -814,16 +838,16 @@ export function OverviewView({
             aria-label="Visão Semanal de Gastos"
             className="p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E2DC] dark:border-[#242429]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2D8C2] dark:border-[#1B2820]">
               <div>
-                <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Ritmo Semanal de Gastos
                 </h2>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+                <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
                   Últimos 7 dias ativos nas contas Pluggy · Toque para detalhar
                 </p>
               </div>
-              <span className="text-xs font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+              <span className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                 {weeklySummary.rangeLabel}
               </span>
             </div>
@@ -831,17 +855,17 @@ export function OverviewView({
             {activeWeekPoint && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="inline-flex items-center gap-2 text-xs">
-                  <span className="font-mono-num font-bold text-[#1D4ED8] dark:text-[#6088FF]">
+                  <span className="font-display-num text-base font-bold text-[#3F8A0E] dark:text-[#8CE02C] tabular-nums">
                     R$ {formatBRL(activeWeekPoint.spent)}
                   </span>
-                  <span className="text-[#5A5A54] dark:text-[#8E8E96]">
+                  <span className="text-[#5F5D4D] dark:text-[#8B9B8E]">
                     em {activeWeekPoint.dateLabel} ({activeWeekPoint.day})
                   </span>
                 </div>
 
-                <div className="text-xs font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+                <div className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                   Total 7d:{' '}
-                  <strong className="text-[#111110] dark:text-white">
+                  <strong className="font-display-num text-sm text-[#0B130F] dark:text-white">
                     R$ {formatBRL(weeklySummary.weeklyTotal)}
                   </strong>
                 </div>
@@ -857,12 +881,12 @@ export function OverviewView({
               >
                 <defs>
                   <linearGradient id="archBarActive" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.03" />
+                    <stop offset="0%" stopColor="#8CE02C" stopOpacity="0.34" />
+                    <stop offset="100%" stopColor="#8CE02C" stopOpacity="0.04" />
                   </linearGradient>
                   <linearGradient id="archLineGlow" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#111110" />
-                    <stop offset="100%" stopColor="#1D4ED8" />
+                    <stop offset="0%" stopColor="#0B130F" />
+                    <stop offset="100%" stopColor="#3F8A0E" />
                   </linearGradient>
                 </defs>
 
@@ -879,8 +903,8 @@ export function OverviewView({
                         y={8}
                         width={28}
                         height={chartH - 12}
-                        rx={2}
-                        fill={isActive ? 'url(#archBarActive)' : 'rgba(17, 17, 16, 0.03)'}
+                        rx={4}
+                        fill={isActive ? 'url(#archBarActive)' : 'rgba(11, 19, 15, 0.04)'}
                       />
                       <text
                         x={pt.x}
@@ -888,8 +912,8 @@ export function OverviewView({
                         textAnchor="middle"
                         fontSize="10"
                         fontWeight={isActive ? '700' : '500'}
-                        fill={isActive ? '#1D4ED8' : '#74746C'}
-                        className="font-mono-num"
+                        fill={isActive ? '#3F8A0E' : '#5F5D4D'}
+                        className="font-display-num"
                       >
                         {pt.day}
                       </text>
@@ -902,7 +926,7 @@ export function OverviewView({
                     d={smoothLinePath}
                     fill="none"
                     stroke="url(#archLineGlow)"
-                    strokeWidth="2.2"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                   />
                 )}
@@ -920,16 +944,16 @@ export function OverviewView({
                           cx={pt.x}
                           cy={pt.y}
                           r="8"
-                          fill="#1D4ED8"
-                          fillOpacity="0.18"
+                          fill="#8CE02C"
+                          fillOpacity="0.35"
                         />
                       )}
                       <circle
                         cx={pt.x}
                         cy={pt.y}
                         r={isActive ? 4.5 : 3}
-                        fill={isActive ? '#1D4ED8' : '#FFFFFF'}
-                        stroke="#111110"
+                        fill={isActive ? '#3F8A0E' : '#FFFCF5'}
+                        stroke="#0B130F"
                         strokeWidth="1.8"
                       />
                     </g>
@@ -938,9 +962,9 @@ export function OverviewView({
               </svg>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-[#E2E2DC] dark:border-[#242429] flex items-center justify-between gap-4">
+            <div className="mt-3 pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-between gap-4">
               <div
-                className={`font-mono-num text-2xl font-bold shrink-0 ${
+                className={`font-display-num text-2xl font-bold shrink-0 tabular-nums ${
                   weeklySummary.deltaPct <= 0
                     ? 'text-[#0F766E] dark:text-[#2DD4BF]'
                     : 'text-[#C83E2B] dark:text-[#F9735B]'
@@ -949,7 +973,7 @@ export function OverviewView({
                 {weeklySummary.deltaPct > 0 ? '+' : ''}
                 {weeklySummary.deltaPct}%
               </div>
-              <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
+              <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
                 {weeklySummary.deltaPct <= 0
                   ? `Ritmo de gastos ${Math.abs(weeklySummary.deltaPct)}% menor que a janela anterior.`
                   : `Ritmo de gastos ${weeklySummary.deltaPct}% acima da janela anterior (inclui aportes/compras).`}
@@ -966,30 +990,30 @@ export function OverviewView({
           >
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Distribuição das Entradas
                 </h2>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+                <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
                   Alocação mensal entre casa, cartões, reservas e dia a dia
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onEditSalaryClick}
-                className="min-h-[34px] px-3 py-1 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] hover:border-[#111110] flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[34px] px-3 py-1 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] hover:border-[#0B130F] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Pencil className="w-3 h-3 text-[#1D4ED8] dark:text-[#6088FF]" />
+                <Pencil className="w-3 h-3 text-[#3F8A0E] dark:text-[#8CE02C]" />
                 <span>Ajustar Renda</span>
               </button>
             </div>
 
             <div className="flex items-center gap-1">
-              <div className="flex-1 h-2.5 bg-[#F3F3EF] dark:bg-[#161619] rounded-xs overflow-hidden flex">
+              <div className="flex-1 h-2.5 bg-[#EDE5D3] dark:bg-[#111A14] rounded-sm overflow-hidden flex">
                 <div
                   style={{
                     width: `${Math.min(100, Math.round((predicted.userHouseSharePct / Math.max(1, 100 - predicted.predictedLeftoverPct)) * 100))}%`,
                   }}
-                  className="bg-[#111110] dark:bg-[#4B4B57] h-full transition-all duration-300"
+                  className="bg-[#0B130F] dark:bg-[#4E6956] h-full transition-all duration-300"
                   title={`Sua metade da casa: R$ ${formatBRL(predicted.userHouseShare)}`}
                 />
                 <div
@@ -1003,59 +1027,59 @@ export function OverviewView({
                   style={{
                     width: `${Math.max(5, Math.round((predicted.dayToDayPct / Math.max(1, 100 - predicted.predictedLeftoverPct)) * 100))}%`,
                   }}
-                  className="bg-[#9A9A92] h-full transition-all duration-300"
+                  className="bg-[#8C8875] h-full transition-all duration-300"
                   title={`Dia a dia: R$ ${formatBRL(predicted.dayToDayBudget)}`}
                 />
               </div>
               <div
                 style={{ width: `${Math.max(14, predicted.predictedLeftoverPct)}%` }}
-                className="h-2.5 bg-[#1D4ED8] dark:bg-[#6088FF] rounded-xs transition-all duration-300"
+                className="h-2.5 bg-[#56AD17] dark:bg-[#8CE02C] rounded-sm transition-all duration-300"
                 title={`Sobra prevista: R$ ${formatBRL(predicted.predictedLeftover)}`}
               />
             </div>
 
-            <div className="mt-5 grid grid-cols-2 sm:grid-cols-5 gap-3 pt-4 border-t border-[#E2E2DC] dark:border-[#242429] text-xs">
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-5 gap-3 pt-4 border-t border-[#E2D8C2] dark:border-[#1B2820] text-xs">
               <div>
-                <div className="text-[#5A5A54] dark:text-[#8E8E96] text-[11px]">
+                <div className="text-[#5F5D4D] dark:text-[#8B9B8E] text-[11px]">
                   Entradas líquidas
                 </div>
-                <div className="font-mono-num font-bold text-[#111110] dark:text-[#F5F5F2] mt-0.5">
+                <div className="font-display-num text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-0.5 tabular-nums">
                   R$ {formatBRL(predicted.salary)}
                 </div>
               </div>
 
               <div>
-                <div className="text-[#5A5A54] dark:text-[#8E8E96] text-[11px]">
+                <div className="text-[#5F5D4D] dark:text-[#8B9B8E] text-[11px]">
                   Metade da casa
                 </div>
-                <div className="font-mono-num font-semibold text-[#111110] dark:text-[#D4D4DC] mt-0.5">
+                <div className="font-display-num text-sm font-semibold text-[#0B130F] dark:text-[#D5DFD8] mt-0.5 tabular-nums">
                   – R$ {formatBRL(predicted.userHouseShare)}
                 </div>
               </div>
 
               <div>
-                <div className="text-[#5A5A54] dark:text-[#8E8E96] text-[11px]">
+                <div className="text-[#5F5D4D] dark:text-[#8B9B8E] text-[11px]">
                   Cartões &amp; CDB
                 </div>
-                <div className="font-mono-num font-semibold text-[#C83E2B] dark:text-[#F9735B] mt-0.5">
+                <div className="font-display-num text-sm font-semibold text-[#C83E2B] dark:text-[#F9735B] mt-0.5 tabular-nums">
                   – R$ {formatBRL(predicted.personalBillsTotal)}
                 </div>
               </div>
 
               <div>
-                <div className="text-[#5A5A54] dark:text-[#8E8E96] text-[11px]">
+                <div className="text-[#5F5D4D] dark:text-[#8B9B8E] text-[11px]">
                   Dia a dia
                 </div>
-                <div className="font-mono-num font-semibold text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+                <div className="font-display-num text-sm font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5 tabular-nums">
                   – R$ {formatBRL(predicted.dayToDayBudget)}
                 </div>
               </div>
 
-              <div className="col-span-2 sm:col-span-1 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E2E2DC] dark:border-[#242429] flex sm:block items-center justify-between">
-                <div className="text-[#111110] dark:text-[#F5F5F2] font-semibold text-[11px]">
+              <div className="col-span-2 sm:col-span-1 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E2D8C2] dark:border-[#1B2820] flex sm:block items-center justify-between">
+                <div className="text-[#0B130F] dark:text-[#F2F6F0] font-semibold text-[11px]">
                   Sobra livre
                 </div>
-                <div className="font-mono-num font-bold text-[#1D4ED8] dark:text-[#6088FF] sm:mt-0.5">
+                <div className="font-display-num text-sm font-bold text-[#3F8A0E] dark:text-[#8CE02C] sm:mt-0.5 tabular-nums">
                   R$ {formatBRL(predicted.predictedLeftover)}
                 </div>
               </div>
@@ -1074,16 +1098,16 @@ export function OverviewView({
             className="p-5 sm:p-6 flex flex-col justify-between"
           >
             <div>
-              <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-[#E2E2DC] dark:border-[#242429]">
+              <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-[#E2D8C2] dark:border-[#1B2820]">
                 <div>
-                  <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                     Divisão da Casa (50/50)
                   </h2>
-                  <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+                  <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
                     Total compartilhado no mês
                   </p>
                 </div>
-                <div className="font-mono-num text-lg font-bold text-[#111110] dark:text-[#F5F5F2]">
+                <div className="font-display-num text-xl font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                   <NumberTicker
                     value={houseSplit.totalHouseBills}
                     prefix="R$ "
@@ -1095,36 +1119,36 @@ export function OverviewView({
               <div className="mt-4">
                 <div className="flex items-center justify-between text-xs mb-2">
                   <div>
-                    <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96]">Alan paga</div>
-                    <div className="font-mono-num font-bold text-[#111110] dark:text-[#F5F5F2]">
+                    <div className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">Alan paga</div>
+                    <div className="font-display-num text-base font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                       R$ {formatBRL(houseSplit.userPaidTotal)}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96]">
+                    <div className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">
                       {profile.partnerName.split(' ')[0]} (Namorada)
                     </div>
-                    <div className="font-mono-num font-bold text-[#C83E2B] dark:text-[#F9735B]">
+                    <div className="font-display-num text-base font-bold text-[#C83E2B] dark:text-[#F9735B] tabular-nums">
                       R$ {formatBRL(houseSplit.partnerPaidTotal)}
                     </div>
                   </div>
                 </div>
 
-                <div className="relative h-5 rounded-xs overflow-hidden flex text-[10px] font-mono-num font-bold text-white select-none">
+                <div className="relative h-5 rounded-md overflow-hidden flex text-[11px] font-display-num font-bold text-white select-none tabular-nums">
                   <div
                     style={{ width: `${userSplitDisplayPct}%` }}
-                    className="bg-[#111110] dark:bg-[#1D4ED8] flex items-center pl-2.5 transition-all duration-300"
+                    className="bg-[#0B130F] dark:bg-[#3F8A0E] flex items-center pl-2.5 transition-all duration-300"
                   >
                     {userSplitDisplayPct.toFixed(1).replace('.', ',')}%
                   </div>
                   <div
                     style={{ width: `${partnerSplitDisplayPct}%` }}
-                    className="bg-[#C83E2B] dark:bg-[#F9735B] text-white dark:text-[#09090B] flex items-center justify-end pr-2.5 transition-all duration-300"
+                    className="bg-[#C83E2B] dark:bg-[#F9735B] text-white dark:text-[#0B130F] flex items-center justify-end pr-2.5 transition-all duration-300"
                   >
                     {partnerSplitDisplayPct.toFixed(1).replace('.', ',')}%
                   </div>
                   <div
-                    className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-white dark:bg-[#111113] z-10"
+                    className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-[#FFFCF5] dark:bg-[#0B120E] z-10"
                     title="Equilíbrio 50% / 50%"
                   />
                 </div>
@@ -1132,19 +1156,19 @@ export function OverviewView({
 
               <div className="mt-5">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xs font-semibold text-[#5A5A54] dark:text-[#8E8E96]">
+                  <h3 className="text-xs font-semibold text-[#5F5D4D] dark:text-[#8B9B8E]">
                     Contas compartilhadas ({sharedHouseBills.length})
                   </h3>
                   <button
                     type="button"
                     onClick={() => onOpenAddBillModal('house')}
-                    className="min-h-[32px] px-2 -mr-2 text-xs font-semibold text-[#1D4ED8] dark:text-[#6088FF] hover:underline flex items-center gap-0.5 cursor-pointer"
+                    className="min-h-[32px] px-2 -mr-2 text-xs font-semibold text-[#3F8A0E] dark:text-[#8CE02C] hover:underline flex items-center gap-0.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Nova despesa
                   </button>
                 </div>
 
-                <ul className="divide-y divide-[#ECECE6] dark:divide-[#1D1D22] text-xs">
+                <ul className="divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820] text-xs">
                   {visibleSharedBills.map((item) => (
                     <li
                       key={item.id}
@@ -1154,17 +1178,17 @@ export function OverviewView({
                         <span
                           className={`text-[10px] font-mono-num font-bold shrink-0 ${
                             item.paidBy === 'user'
-                              ? 'text-[#1D4ED8] dark:text-[#6088FF]'
+                              ? 'text-[#3F8A0E] dark:text-[#8CE02C]'
                               : 'text-[#C83E2B] dark:text-[#F9735B]'
                           }`}
                         >
                           {item.paidBy === 'user' ? 'AL' : 'LF'}
                         </span>
-                        <span className="text-[#111110] dark:text-[#E4E4EA] truncate">
+                        <span className="text-[#0B130F] dark:text-[#E2ECE5] truncate">
                           {item.title}
                         </span>
                       </div>
-                      <span className="font-mono-num font-semibold text-[#111110] dark:text-[#F5F5F2] whitespace-nowrap">
+                      <span className="font-display-num text-sm font-semibold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap tabular-nums">
                         R$ {formatBRL(item.amount)}
                       </span>
                     </li>
@@ -1175,7 +1199,7 @@ export function OverviewView({
                   <button
                     type="button"
                     onClick={() => setShowAllSharedBills((prev) => !prev)}
-                    className="mt-1.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#6088FF] hover:underline cursor-pointer"
+                    className="mt-1.5 text-[11px] font-semibold text-[#3F8A0E] dark:text-[#8CE02C] hover:underline cursor-pointer"
                   >
                     {showAllSharedBills
                       ? 'Mostrar resumo'
@@ -1185,8 +1209,8 @@ export function OverviewView({
               </div>
             </div>
 
-            <div className="mt-4 pt-3.5 border-t border-[#E2E2DC] dark:border-[#242429] flex items-center justify-between gap-2">
-              <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] truncate">
+            <div className="mt-4 pt-3.5 border-t border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-between gap-2">
+              <p className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] truncate tabular-nums">
                 {profile.pixSettled
                   ? `Pix de R$ ${formatBRL(houseSplit.pixSettlementAmount)} acertado`
                   : houseSplit.whoOwesWhom === 'partner_owes_user'
@@ -1198,10 +1222,10 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onSettlePix(!profile.pixSettled)}
-                className={`min-h-[34px] px-3.5 py-1 text-xs font-semibold rounded-xs border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[34px] px-3.5 py-1 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   profile.pixSettled
                     ? 'bg-[#0F766E]/10 dark:bg-[#2DD4BF]/15 border-[#0F766E]/35 text-[#0F766E] dark:text-[#2DD4BF]'
-                    : 'bg-[#F3F3EF] dark:bg-[#161619] border-[#D8D8D0] dark:border-[#28282E] text-[#111110] dark:text-[#F5F5F2]'
+                    : 'bg-[#EDE5D3] dark:bg-[#111A14] border-[#E2D8C2] dark:border-[#1B2820] text-[#0B130F] dark:text-[#F2F6F0]'
                 }`}
               >
                 {profile.pixSettled ? 'Feito ✓' : 'Marcar feito'}
@@ -1217,22 +1241,22 @@ export function OverviewView({
             aria-label="Contas e compromissos"
             className="p-5 sm:p-6"
           >
-            <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-[#E2E2DC] dark:border-[#242429]">
+            <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-[#E2D8C2] dark:border-[#1B2820]">
               <div>
-                <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Contas &amp; Agenda
                 </h2>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+                <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
                   {selectedDayTab === 'all'
                     ? 'Todos os vencimentos do mês'
                     : `Vencimento dia ${selectedDayTab < 10 ? `0${selectedDayTab}` : selectedDayTab}`}
                 </p>
               </div>
               <div className="text-right">
-                <div className="font-mono-num text-base font-bold text-[#111110] dark:text-[#F5F5F2]">
+                <div className="font-display-num text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                   R$ {formatBRL(totalPayableAmount)}
                 </div>
-                <div className="text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
+                <div className="text-[11px] font-display-num font-semibold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                   {paidBillsCount}/{payableBills.length} quitadas
                 </div>
               </div>
@@ -1242,14 +1266,14 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => setSelectedDayTab('all')}
-                className={`min-w-[60px] min-h-[42px] px-2.5 py-1.5 rounded-xs flex flex-col items-center justify-center transition-all text-[11px] font-bold cursor-pointer shrink-0 border ${
+                className={`min-w-[60px] min-h-[42px] px-2.5 py-1.5 rounded-lg flex flex-col items-center justify-center transition-all text-[11px] font-bold cursor-pointer shrink-0 border ${
                   selectedDayTab === 'all'
-                    ? 'bg-[#111110] dark:bg-[#F5F5F2] text-white dark:text-[#09090B] border-[#111110] dark:border-[#F5F5F2]'
-                    : 'bg-[#F3F3EF] dark:bg-[#161619] text-[#5A5A54] dark:text-[#8E8E96] border-[#E2E2DC] dark:border-[#242429]'
+                    ? 'bg-[#0B130F] dark:bg-[#8CE02C] text-white dark:text-[#0B130F] border-[#0B130F] dark:border-[#8CE02C]'
+                    : 'bg-[#EDE5D3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820]'
                 }`}
               >
                 <span>Todas</span>
-                <span className="text-[10px] font-mono-num font-normal opacity-80">
+                <span className="text-[10px] font-display-num font-normal opacity-80 tabular-nums">
                   {payableBills.length}
                 </span>
               </button>
@@ -1261,22 +1285,24 @@ export function OverviewView({
                     type="button"
                     onClick={() => setSelectedDayTab(isSelected ? 'all' : day)}
                     aria-label={`Filtrar contas do dia ${day}`}
-                    className={`min-w-[50px] min-h-[42px] px-2.5 py-1.5 rounded-xs flex flex-col items-center justify-center transition-all cursor-pointer shrink-0 border ${
+                    className={`min-w-[50px] min-h-[42px] px-2.5 py-1.5 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer shrink-0 border ${
                       isSelected
-                        ? 'bg-[#111110] dark:bg-[#F5F5F2] text-white dark:text-[#09090B] border-[#111110] dark:border-[#F5F5F2]'
-                        : 'bg-[#F3F3EF] dark:bg-[#161619] text-[#5A5A54] dark:text-[#8E8E96] border-[#E2E2DC] dark:border-[#242429]'
+                        ? 'bg-[#0B130F] dark:bg-[#8CE02C] text-white dark:text-[#0B130F] border-[#0B130F] dark:border-[#8CE02C]'
+                        : 'bg-[#EDE5D3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820]'
                     }`}
                   >
-                    <span className="font-mono-num text-xs font-bold">
+                    <span className="font-display-num text-xs font-bold tabular-nums">
                       {day < 10 ? `0${day}` : day}
                     </span>
-                    <span className="text-[9px] font-mono-num opacity-75">{count}x</span>
+                    <span className="text-[9px] font-display-num opacity-75 tabular-nums">
+                      {count}x
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            <ul className="mt-3 divide-y divide-[#ECECE6] dark:divide-[#1D1D22] text-xs">
+            <ul className="mt-3 divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820] text-xs">
               {displayedPayableBills.map((bill) => (
                 <li key={bill.id} className="group">
                   <button
@@ -1286,10 +1312,10 @@ export function OverviewView({
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <span
-                        className={`w-4 h-4 rounded-xs border flex items-center justify-center transition-colors shrink-0 ${
+                        className={`w-4 h-4 rounded-sm border flex items-center justify-center transition-colors shrink-0 ${
                           bill.isPaid
-                            ? 'bg-[#0F766E] dark:bg-[#2DD4BF] border-[#0F766E] dark:border-[#2DD4BF] text-white dark:text-[#09090B]'
-                            : 'border-[#C4C4BC] dark:border-[#34343E] group-hover:border-[#111110] dark:group-hover:border-[#6088FF]'
+                            ? 'bg-[#0F766E] dark:bg-[#2DD4BF] border-[#0F766E] dark:border-[#2DD4BF] text-white dark:text-[#0B130F]'
+                            : 'border-[#C4B9A2] dark:border-[#2B3D30] group-hover:border-[#0B130F] dark:group-hover:border-[#8CE02C]'
                         }`}
                       >
                         {bill.isPaid && <Check className="w-3 h-3 stroke-[3]" />}
@@ -1298,13 +1324,13 @@ export function OverviewView({
                         <span
                           className={`block truncate transition-colors ${
                             bill.isPaid
-                              ? 'text-[#5A5A54] dark:text-[#8E8E96] font-normal'
-                              : 'text-[#111110] dark:text-[#F5F5F2] font-semibold'
+                              ? 'text-[#5F5D4D] dark:text-[#8B9B8E] font-normal'
+                              : 'text-[#0B130F] dark:text-[#F2F6F0] font-semibold'
                           }`}
                         >
                           {bill.title}
                         </span>
-                        <span className="text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+                        <span className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                           Dia {bill.dueDay < 10 ? `0${bill.dueDay}` : bill.dueDay} ·{' '}
                           {bill.isPaid ? 'Quitada' : 'Em aberto'}
                         </span>
@@ -1312,10 +1338,10 @@ export function OverviewView({
                     </div>
 
                     <span
-                      className={`font-mono-num font-semibold whitespace-nowrap shrink-0 ${
+                      className={`font-display-num text-sm font-semibold whitespace-nowrap shrink-0 tabular-nums ${
                         bill.isPaid
                           ? 'text-[#0F766E] dark:text-[#2DD4BF]'
-                          : 'text-[#111110] dark:text-[#F5F5F2]'
+                          : 'text-[#0B130F] dark:text-[#F2F6F0]'
                       }`}
                     >
                       R$ {formatBRL(bill.amount)}
@@ -1328,7 +1354,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => setShowAllPayableBills((prev) => !prev)}
-                className="mt-2 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#6088FF] hover:underline cursor-pointer"
+                className="mt-2 text-[11px] font-semibold text-[#3F8A0E] dark:text-[#8CE02C] hover:underline cursor-pointer"
               >
                 {showAllPayableBills
                   ? 'Mostrar resumo'
@@ -1346,10 +1372,10 @@ export function OverviewView({
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Comprometimento Fixo
                 </h2>
-                <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+                <p className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5 tabular-nums">
                   R$ {formatBRL(housingBenchmark.activeHousingCost)} · Meta saudável até 30%
                 </p>
               </div>
@@ -1360,7 +1386,7 @@ export function OverviewView({
                 trackColor="rgba(128,128,128,0.16)"
                 fillColor={housingBenchmark.isWithinRecommended30Pct ? '#0F766E' : '#C83E2B'}
                 label={`${housingBenchmark.housingPctOfSalary}%`}
-                labelClassName="text-[#111110] dark:text-[#F5F5F2]"
+                labelClassName="text-[#0B130F] dark:text-[#F2F6F0]"
               />
             </div>
 
@@ -1379,7 +1405,7 @@ export function OverviewView({
             </div>
 
             <div className="mt-4">
-              <div className="relative h-2 bg-[#F3F3EF] dark:bg-[#161619] rounded-xs overflow-visible flex items-center">
+              <div className="relative h-2 bg-[#EDE5D3] dark:bg-[#111A14] rounded-sm overflow-visible flex items-center">
                 <div
                   style={{
                     width: `${Math.min(100, Math.round((housingBenchmark.housingPctOfSalary / 60) * 100))}%`,
@@ -1390,27 +1416,27 @@ export function OverviewView({
                       : 'bg-[#C83E2B] dark:bg-[#F9735B]'
                   }`}
                 />
-                <div className="absolute left-1/2 -top-1 -bottom-1 w-0.5 bg-[#111110] dark:bg-white" />
+                <div className="absolute left-1/2 -top-1 -bottom-1 w-0.5 bg-[#0B130F] dark:bg-white" />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
+              <div className="flex items-center justify-between text-[10px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] mt-1.5 tabular-nums">
                 <span>0%</span>
                 <span>30% ideal</span>
                 <span>60%</span>
               </div>
             </div>
 
-            <ul className="mt-4 pt-2 border-t border-[#E2E2DC] dark:border-[#242429] divide-y divide-[#ECECE6] dark:divide-[#1D1D22]">
+            <ul className="mt-4 pt-2 border-t border-[#E2D8C2] dark:border-[#1B2820] divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820]">
               {housingBenchmark.items.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-7 h-7 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-md bg-[#EDE5D3] dark:bg-[#111A14] flex items-center justify-center shrink-0">
                       {renderHousingIcon(item.iconType)}
                     </span>
-                    <span className="text-xs font-medium text-[#111110] dark:text-[#E4E4EA] truncate">
+                    <span className="text-xs font-medium text-[#0B130F] dark:text-[#E2ECE5] truncate">
                       {item.title}
                     </span>
                   </div>
-                  <span className="font-mono-num text-xs font-bold text-[#111110] dark:text-[#F5F5F2] whitespace-nowrap shrink-0">
+                  <span className="font-display-num text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap shrink-0 tabular-nums">
                     R$ {formatBRL(item.displayAmount)}
                   </span>
                 </li>
@@ -1420,33 +1446,29 @@ export function OverviewView({
         </div>
       </div>
 
-      {/* BAND 5: D3.JS CATEGORY SPENDING TREEMAP & CIRCLE PACKING DASHBOARD */}
-      <CategorySpendingD3Map
-        transactions={scopedTransactions}
-        bills={scopedBills}
-        partnerName={profile.partnerName}
-        instanceId="overview"
-      />
-
-      {/* BAND 6: ARCHITECTURAL BRIDGE TO FLUXO & PLANILHA VIVA / COPILOTO AI */}
+      {/* BAND 5: CLEAN BRIDGE TO FLUXO, MAPA D3 & PLANILHA / COPILOTO AI */}
       <SpotlightBento
         as="section"
-        delay={0.14}
+        delay={0.08}
         aria-label="Estúdio Analítico e Copiloto AI"
         className="p-5 sm:p-6"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <span className="w-10 h-10 rounded-xs bg-[#1D4ED8]/10 dark:bg-[#6088FF]/15 text-[#1D4ED8] dark:text-[#6088FF] flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-xl bg-[#8CE02C]/20 dark:bg-[#8CE02C]/15 text-[#3F8A0E] dark:text-[#8CE02C] flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="font-broadsheet text-lg sm:text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+              <h2 className="font-broadsheet text-lg sm:text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                 Estúdio de Gráficos, Planilha Viva &amp; Simulador CDI
               </h2>
-              <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-0.5">
+              <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5">
                 Explore os 5 motores de gráficos anuais, edite a matriz orçamentária para Excel e
-                simule projeções em 100% CDI com seus {scopedTransactions.length} lançamentos reais.
+                simule projeções em 100% CDI com seus{' '}
+                <span className="font-display-num font-bold text-[#0B130F] dark:text-[#F2F6F0]">
+                  {scopedTransactions.length}
+                </span>{' '}
+                lançamentos reais.
               </p>
             </div>
           </div>
@@ -1456,9 +1478,9 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={onOpenCopilot}
-                className="min-h-[38px] px-4 py-2 rounded-sm bg-white dark:bg-[#161619] border border-[#D4D4CC] dark:border-[#2C2C34] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[38px] px-4 py-2 rounded-lg bg-[#FFFCF5] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                <Bot className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF]" />
+                <Bot className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
                 <span>Resumir com Copiloto AI</span>
               </button>
             )}
@@ -1467,7 +1489,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onNavigateSection('cashflow')}
-                className="min-h-[38px] px-4 py-2 rounded-sm bg-[#111110] dark:bg-[#F5F5F2] hover:opacity-90 text-white dark:text-[#09090B] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-opacity"
+                className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0B130F] dark:bg-[#8CE02C] hover:opacity-90 text-white dark:text-[#0B130F] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-opacity"
               >
                 <Table2 className="w-3.5 h-3.5" />
                 <span>Abrir Fluxo &amp; Planilha</span>

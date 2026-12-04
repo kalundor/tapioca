@@ -3,26 +3,36 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
+import { PluggyConnect } from 'react-pluggy-connect';
 import {
+  RefreshCw,
+  Sun,
+  Moon,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Link2,
+  Unlink,
+  Search,
+  ChevronDown,
+  ChevronUp,
+  LogOut,
+  X,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Info,
   LayoutGrid,
-  ArrowLeftRight,
+  BarChart3,
   CreditCard,
   Building2,
   PiggyBank,
   Wallet,
-  Sun,
-  Moon,
-  ChevronLeft,
-  ChevronRight,
-  Bell,
-  Plus,
   Share2,
-  X,
-  SlidersHorizontal,
   Bot,
-  Search,
+  Plus,
+  Bell,
 } from 'lucide-react';
 import {
   initAuth,
@@ -31,12 +41,20 @@ import {
   logout,
 } from './lib/firebase';
 import {
+  loadCachedWorkspace,
+  saveCachedWorkspace,
+  loadCachedDarkMode,
+  saveCachedDarkMode,
+} from './lib/localStorageCache';
+import {
   formatBRL,
+  cleanTxDescription,
+  isIncomeTransaction,
   type BillItem,
   type CoupleProfile,
   type CostReductionSuggestion,
 } from './utils/financeMath';
-import { OverviewView, type CreditCardRecord } from './components/OverviewView';
+import type { CreditCardRecord } from './components/OverviewView';
 import {
   CashFlowReportsView,
   type TransactionRecord,
@@ -46,25 +64,30 @@ import {
   CardsPluggyView,
   type PluggyConnectionSlot,
 } from './components/CardsPluggyView';
-import { SavingsGoalsView, type SavingsGoalRecord } from './components/SavingsGoalsView';
+import {
+  SavingsGoalsView,
+  type SavingsGoalRecord,
+} from './components/SavingsGoalsView';
 import { WorkspaceHubView } from './components/WorkspaceHubView';
 import {
   AddBillModal,
-  IncomeAndHouseSettingsView,
   InvoiceModal,
+  IncomeAndHouseSettingsView,
 } from './components/ModalsAndDrawers';
 import { VoiceAssistantWidget } from './components/VoiceAssistantWidget';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import {
+  NumberTicker,
   SlideViewTransition,
-  ShimmerActionButton,
-  EditorialModalShell,
   EDITORIAL_EASE,
-  EDITORIAL_EXIT_EASE,
   EDITORIAL_SPRING,
 } from './components/MotionPrimitives';
+import {
+  BankEmblem,
+  EmptyStateVaultIllustration,
+} from './components/BrandAssets';
 
-type ActiveSection =
+type AppSection =
   | 'overview'
   | 'cashflow'
   | 'cards'
@@ -73,386 +96,131 @@ type ActiveSection =
   | 'income'
   | 'workspace';
 
-const SECTION_TITLES: Record<ActiveSection, string> = {
-  overview: 'Visão geral',
-  cards: 'Pluggy (2 Contas)',
-  cashflow: 'Fluxo & Insights',
-  savings: 'Nossa reserva',
-  house: 'Casa & Contas',
-  income: 'Renda & Divisão',
-  workspace: 'Google Workspace',
-};
-
-const INITIAL_FALLBACK_BILLS: BillItem[] = [
-  {
-    id: 101,
-    title: 'Supermercado & Padaria (H B Carioca 1/2 e 2/2)',
-    amount: 250.0,
-    dueDay: 7,
-    category: 'house',
-    isHousingCost: true,
-    paidBy: 'user',
-    isShared: true,
-    isPaid: true,
-    monthKey: '2026-11',
-    iconType: 'card',
-  },
-  {
-    id: 102,
-    title: 'Casa & Construção (Obramax Atacado)',
-    amount: 134.63,
-    dueDay: 16,
-    category: 'house',
-    isHousingCost: true,
-    paidBy: 'user',
-    isShared: true,
-    isPaid: true,
-    monthKey: '2026-11',
-    iconType: 'crane',
-  },
-  {
-    id: 103,
-    title: 'Restaurantes & Café (Estrela Café / Monique)',
-    amount: 183.05,
-    dueDay: 8,
-    category: 'house',
-    isHousingCost: false,
-    paidBy: 'partner',
-    isShared: true,
-    isPaid: true,
-    monthKey: '2026-11',
-    iconType: 'heart',
-  },
-  {
-    id: 104,
-    title: 'Telecom & Internet (Claro S.A. + Net Serviço)',
-    amount: 54.78,
-    dueDay: 10,
-    category: 'house',
-    isHousingCost: true,
-    paidBy: 'user',
-    isShared: true,
-    isPaid: false,
-    monthKey: '2026-11',
-    iconType: 'wifi',
-  },
-  {
-    id: 105,
-    title: 'Saúde & Farmácia (RD Saúde — Raia Drogasil)',
-    amount: 54.13,
-    dueDay: 13,
-    category: 'house',
-    isHousingCost: true,
-    paidBy: 'user',
-    isShared: true,
-    isPaid: true,
-    monthKey: '2026-11',
-    iconType: 'shield',
-  },
-  {
-    id: 106,
-    title: 'Aplicação CDB Porquinho — Banco Inter S.A.',
-    amount: 333.33,
-    dueDay: 14,
-    category: 'personal',
-    isHousingCost: false,
-    paidBy: 'user',
-    isShared: false,
-    isPaid: true,
-    monthKey: '2026-11',
-    iconType: 'piggy',
-  },
-  {
-    id: 107,
-    title: 'Fatura Nubank (GOLD) — Mastercard',
-    amount: 125.0,
-    dueDay: 16,
-    category: 'personal',
-    isHousingCost: false,
-    paidBy: 'user',
-    isShared: false,
-    isPaid: false,
-    monthKey: '2026-11',
-    iconType: 'card',
-  },
-  {
-    id: 108,
-    title: 'Mobilidade Urbana (Uber & 99 — 12 corridas)',
-    amount: 62.21,
-    dueDay: 15,
-    category: 'personal',
-    isHousingCost: false,
-    paidBy: 'user',
-    isShared: false,
-    isPaid: true,
-    monthKey: '2026-11',
-    iconType: 'zap',
-  },
-  {
-    id: 109,
-    title: 'Compras & Serviços Digitais (Americanas / GGMax)',
-    amount: 48.8,
-    dueDay: 12,
-    category: 'personal',
-    isHousingCost: false,
-    paidBy: 'user',
-    isShared: false,
-    isPaid: true,
-    monthKey: '2026-11',
-    iconType: 'card',
-  },
-  {
-    id: 110,
-    title: 'Fatura Banco Inter (GOLD) — Mastercard',
-    amount: 9.99,
-    dueDay: 15,
-    category: 'personal',
-    isHousingCost: false,
-    paidBy: 'user',
-    isShared: false,
-    isPaid: false,
-    monthKey: '2026-11',
-    iconType: 'card',
-  },
+const NAV_ITEMS: ReadonlyArray<{
+  id: AppSection;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'overview', label: 'Início · Visão Geral', shortLabel: 'Início', icon: LayoutGrid },
+  { id: 'cashflow', label: 'Fluxo, Relatórios & CDI', shortLabel: 'Fluxo', icon: BarChart3 },
+  { id: 'cards', label: 'Pluggy Open Finance & Cartões', shortLabel: 'Cartões', icon: CreditCard },
+  { id: 'house', label: 'Casa & Rateio 50/50', shortLabel: 'Casa', icon: Building2 },
+  { id: 'savings', label: 'Metas & Reservas CDB', shortLabel: 'Metas', icon: PiggyBank },
+  { id: 'income', label: 'Renda & Regras do Casal', shortLabel: 'Renda', icon: Wallet },
+  { id: 'workspace', label: 'Google Workspace Hub', shortLabel: 'Hub', icon: Share2 },
 ];
 
-const INITIAL_PLUGGY_SLOTS: PluggyConnectionSlot[] = [
-  {
-    slot: 'user',
-    ownerName: 'Alan Pires',
-    roleLabel: 'Titular',
-    itemId: '7982b3e3-d73a-49f1-bc68-dbf48c8e55a6',
-    institutionName: 'Nubank & Open Finance · Alan',
-    status: 'connected',
-    lastSyncAt: null,
-    accountsCount: 3,
-    transactionsCount: 5,
-    totalBalance: 515.9,
-  },
-  {
-    slot: 'partner',
-    ownerName: 'Larissa Ferraz',
-    roleLabel: 'Namorada',
-    itemId: null,
-    institutionName: 'Aguardando conexão Pluggy',
-    status: 'pending',
-    lastSyncAt: null,
-    accountsCount: 0,
-    transactionsCount: 0,
-    totalBalance: 0,
-  },
-];
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const MONTHS = ['Outubro 2026', 'Novembro 2026', 'Dezembro 2026', 'Janeiro 2027'];
+type SyncFeedbackState = {
+  tone: 'info' | 'success' | 'warning' | 'error';
+  title: string;
+  detail?: string;
+  reconnectSlot?: 'user' | 'partner';
+  reconnectItemId?: string;
+} | null;
+
+function formatPtBrTimestamp(iso: string | null | undefined): string {
+  if (!iso) return 'Ainda não sincronizado';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Ainda não sincronizado';
+  return date.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatShortDate(dateStr: string): string {
+  if (!dateStr) return '—';
+  const parts = dateStr.slice(0, 10).split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}`;
+}
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState<ActiveSection>('overview');
-  const [monthIdx, setMonthIdx] = useState(1);
-  const [darkMode, setDarkMode] = useState(false);
+  const initialCache = useMemo(() => loadCachedWorkspace(), []);
+
+  const [darkMode, setDarkMode] = useState<boolean>(() => loadCachedDarkMode());
+  const [activeSection, setActiveSection] = useState<AppSection>('overview');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(!initialCache);
 
-  const [profile, setProfile] = useState<CoupleProfile>({
-    displayName: 'Alan Pires',
-    partnerName: 'Larissa Ferraz',
-    userSalary: 1588.58,
-    partnerSalary: 1251.69,
-    dayToDayBudget: 140.0,
-    pixSettled: false,
-  });
-  const [pluggyConnections, setPluggyConnections] =
-    useState<PluggyConnectionSlot[]>(INITIAL_PLUGGY_SLOTS);
-  const [bills, setBills] = useState<BillItem[]>(INITIAL_FALLBACK_BILLS);
-  const [creditCards, setCreditCards] = useState<CreditCardRecord[]>([
-    {
-      id: 201,
-      name: 'Nubank (GOLD)',
-      brand: 'mastercard',
-      tier: 'MASTERCARD GOLD',
-      status: 'Aberta',
-      dueDate: '16/11',
-      currentInvoice: 125.0,
-      availableLimit: 1175.0,
-      nextJanInvoice: 112.5,
-      nextFebInvoice: 98.0,
-      colorTheme: 'purple',
-      pluggyItemId: '7982b3e3-d73a-49f1-bc68-dbf48c8e55a6',
-      owner: 'user',
-    },
-    {
-      id: 202,
-      name: 'Banco Inter (GOLD)',
-      brand: 'mastercard',
-      tier: 'MASTERCARD GOLD',
-      status: 'Aberta',
-      dueDate: '15/11',
-      currentInvoice: 9.99,
-      availableLimit: 514.89,
-      nextJanInvoice: 9.99,
-      nextFebInvoice: 9.99,
-      colorTheme: 'orange',
-      pluggyItemId: '3c8b3fca-d92e-47cb-bcb0-04a301b29920',
-      owner: 'user',
-    },
-    {
-      id: 203,
-      name: 'Banco Santander Pessoa Física',
-      brand: 'santander',
-      tier: 'CONTA CORRENTE & PIX',
-      status: 'Ativa',
-      dueDate: '10/11',
-      currentInvoice: 241.05,
-      availableLimit: 621.45,
-      nextJanInvoice: 210.0,
-      nextFebInvoice: 195.0,
-      colorTheme: 'dark',
-      pluggyItemId: '33115539-9017-4732-b3d2-4d23c9caa164',
-      owner: 'user',
-    },
-  ]);
-  const [savingsGoals, setSavingsGoals] = useState<SavingsGoalRecord[]>([
-    {
-      id: 301,
-      title: 'CDB Porquinho — Banco Inter S.A. (100% CDI)',
-      category: 'Open Finance Pluggy · Renda Fixa CDB',
-      currentAmount: 333.75,
-      targetAmount: 1000.0,
-      monthlyContribution: 333.33,
-      deadline: 'Outubro 2028',
-    },
-    {
-      id: 302,
-      title: 'Saldo em Conta Corrente — Banco Inter S.A.',
-      category: 'Open Finance Pluggy · Liquidez Imediata',
-      currentAmount: 181.14,
-      targetAmount: 1000.0,
-      monthlyContribution: 181.14,
-      deadline: 'Disponível Hoje',
-    },
-    {
-      id: 303,
-      title: 'CDB Nu Financeira S.A. — Nubank (100% CDI)',
-      category: 'Open Finance Pluggy · Renda Fixa RDB',
-      currentAmount: 1.01,
-      targetAmount: 500.0,
-      monthlyContribution: 100.0,
-      deadline: 'Outubro 2028',
-    },
-  ]);
-  const [transactions, setTransactions] = useState<TransactionRecord[]>([
-    {
-      id: 1,
-      description: 'Aplicação - Cdb Porq Obj Banco Inter S A',
-      merchant: 'Banco Inter',
-      amount: 333.33,
-      category: 'Investments',
-      date: '2026-11-14',
-      accountName: 'Banco Inter',
-      source: 'pluggy_live',
-      isRecurring: true,
-      owner: 'user',
-    },
-    {
-      id: 2,
-      description: 'Pix enviado - Rd Saude',
-      merchant: 'Banco Inter',
-      amount: 54.13,
-      category: 'Healthcare',
-      date: '2026-11-13',
-      accountName: 'Banco Inter',
-      source: 'pluggy_live',
-      isRecurring: false,
-      owner: 'user',
-    },
-    {
-      id: 3,
-      description: 'LIQUIDO DE VENCIMENTO SPDM - ASS 61699567013170',
-      merchant: 'Banco Santander PF',
-      amount: 621.45,
-      category: 'Salary',
-      date: '2026-11-10',
-      accountName: 'Banco Santander PF',
-      source: 'pluggy_live',
-      isRecurring: true,
-      owner: 'user',
-    },
-    {
-      id: 4,
-      description: 'H B Carioca 2/2',
-      merchant: 'Nubank',
-      amount: 125.0,
-      category: 'Groceries',
-      date: '2026-11-07',
-      accountName: 'Nubank (GOLD)',
-      source: 'pluggy_live',
-      isRecurring: false,
-      owner: 'user',
-    },
-    {
-      id: 5,
-      description: 'Pix recebido - Adsumus Engenharia E Seguranca Contra Incendio',
-      merchant: 'Banco Inter',
-      amount: 330.0,
-      category: 'Transfer - PIX',
-      date: '2026-11-04',
-      accountName: 'Banco Inter',
-      source: 'pluggy_live',
-      isRecurring: true,
-      owner: 'user',
-    },
-  ]);
-  const [budgetAlerts, setBudgetAlerts] = useState<BudgetAlertRecord[]>([
-    {
-      id: 1,
-      category: 'Mobilidade Urbana (Uber & 99)',
-      limitAmount: 50.0,
-      currentSpent: 62.21,
-      isRead: false,
-      pushEnabled: true,
-    },
-    {
-      id: 2,
-      category: 'Fatura Nubank Mastercard Gold',
-      limitAmount: 100.0,
-      currentSpent: 125.0,
-      isRead: false,
-      pushEnabled: true,
-    },
-    {
-      id: 3,
-      category: 'Alimentação & Café (H B Carioca / Estrela)',
-      limitAmount: 200.0,
-      currentSpent: 241.05,
-      isRead: false,
-      pushEnabled: true,
-    },
-  ]);
-
-  const [isAddBillOpen, setIsAddBillOpen] = useState(false);
-  const [addBillDefaultCat, setAddBillDefaultCat] = useState<'house' | 'personal'>('house');
-  const [selectedCardForInvoice, setSelectedCardForInvoice] = useState<CreditCardRecord | null>(
-    null
-  );
-  const [showNotificationsPopover, setShowNotificationsPopover] = useState(false);
-  const [pushBanner, setPushBanner] = useState<{ title: string; body: string } | null>(null);
-  const [isVoiceStudioOpen, setIsVoiceStudioOpen] = useState(false);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-
-  useEffect(() => {
-    const onGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsCommandPaletteOpen((prev) => !prev);
-      } else if (e.key === 'Escape') {
-        setIsCommandPaletteOpen(false);
+  const [profile, setProfile] = useState<CoupleProfile>(
+    () =>
+      initialCache?.profile || {
+        displayName: 'Alan Pires',
+        partnerName: 'Larissa Ferraz',
+        userSalary: 0,
+        partnerSalary: 0,
+        dayToDayBudget: 0,
+        pixSettled: false,
       }
-    };
-    window.addEventListener('keydown', onGlobalKeyDown);
-    return () => window.removeEventListener('keydown', onGlobalKeyDown);
-  }, []);
+  );
+  const [pluggyConnections, setPluggyConnections] = useState<PluggyConnectionSlot[]>(
+    () => initialCache?.pluggyConnections || []
+  );
+  const [bills, setBills] = useState<BillItem[]>(() => initialCache?.bills || []);
+  const [creditCards, setCreditCards] = useState<CreditCardRecord[]>(
+    () => initialCache?.creditCards || []
+  );
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoalRecord[]>(
+    () => initialCache?.savingsGoals || []
+  );
+  const [transactions, setTransactions] = useState<TransactionRecord[]>(
+    () => initialCache?.transactions || []
+  );
+  const [budgetAlerts, setBudgetAlerts] = useState<BudgetAlertRecord[]>(
+    () => initialCache?.budgetAlerts || []
+  );
 
+  // Sync & Pluggy Connect state
+  const [syncingTarget, setSyncingTarget] = useState<'all' | 'user' | 'partner' | null>(null);
+  const [syncFeedback, setSyncFeedback] = useState<SyncFeedbackState>(null);
+
+  const [connectToken, setConnectToken] = useState<string | null>(null);
+  const [connectSlot, setConnectSlot] = useState<'user' | 'partner'>('user');
+  const [connectUpdateItemId, setConnectUpdateItemId] = useState<string | null>(null);
+  const [openingConnectSlot, setOpeningConnectSlot] = useState<'user' | 'partner' | null>(null);
+
+  // Secondary account options (manual UUID link / disconnect)
+  const [expandedManageSlot, setExpandedManageSlot] = useState<'user' | 'partner' | null>(null);
+  const [uuidInput, setUuidInput] = useState('');
+  const [disconnectingSlot, setDisconnectingSlot] = useState<'user' | 'partner' | null>(null);
+
+  // Ledger filters on main dashboard
+  const [ownerFilter, setOwnerFilter] = useState<'all' | 'user' | 'partner'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(15);
+
+  // Overlays & modals for subviews
+  const [isAddBillOpen, setIsAddBillOpen] = useState(false);
+  const [addBillCategory, setAddBillCategory] = useState<'house' | 'personal'>('house');
+  const [selectedInvoiceCard, setSelectedInvoiceCard] = useState<CreditCardRecord | null>(null);
+  const [isVoiceOpen, setIsVoiceOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [toastNotice, setToastNotice] = useState<{ title: string; body: string } | null>(null);
+
+  // Persist workspace cache
   useEffect(() => {
+    saveCachedWorkspace({
+      profile,
+      pluggyConnections,
+      bills,
+      creditCards,
+      savingsGoals,
+      transactions,
+      budgetAlerts,
+    });
+  }, [profile, pluggyConnections, bills, creditCards, savingsGoals, transactions, budgetAlerts]);
+
+  // Persist theme preference
+  useEffect(() => {
+    saveCachedDarkMode(darkMode);
     const root = document.documentElement;
     if (darkMode) {
       root.classList.add('dark');
@@ -460,6 +228,25 @@ export default function App() {
       root.classList.remove('dark');
     }
   }, [darkMode]);
+
+  // Keyboard shortcut Cmd/Ctrl + K for Command Palette
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const triggerPushNotification = useCallback((title: string, body: string) => {
+    setToastNotice({ title, body });
+    setTimeout(() => {
+      setToastNotice((prev) => (prev?.title === title ? null : prev));
+    }, 4500);
+  }, []);
 
   const buildAuthHeaders = async (): Promise<Record<string, string>> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -477,16 +264,16 @@ export default function App() {
       if (!res.ok) return;
       const data = await res.json();
       if (data.profile) setProfile(data.profile);
-      if (Array.isArray(data.pluggyConnections) && data.pluggyConnections.length === 2) {
-        setPluggyConnections(data.pluggyConnections);
-      }
+      if (Array.isArray(data.pluggyConnections)) setPluggyConnections(data.pluggyConnections);
       if (Array.isArray(data.bills)) setBills(data.bills);
       if (Array.isArray(data.creditCards)) setCreditCards(data.creditCards);
       if (Array.isArray(data.savingsGoals)) setSavingsGoals(data.savingsGoals);
       if (Array.isArray(data.transactions)) setTransactions(data.transactions);
       if (Array.isArray(data.budgetAlerts)) setBudgetAlerts(data.budgetAlerts);
-    } catch (err) {
-      console.error('Error loading workspace:', err);
+    } catch {
+      // Keep cached workspace if offline
+    } finally {
+      setIsInitialLoading(false);
     }
   }, []);
 
@@ -506,56 +293,343 @@ export default function App() {
     return () => unsub();
   }, [fetchWorkspace]);
 
-  const triggerPushNotification = (title: string, body: string) => {
-    setPushBanner({ title, body });
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      if (Notification.permission === 'granted') {
-        new Notification(title, { body });
-      } else if (Notification.permission !== 'denied') {
-        Notification.requestPermission().then((perm) => {
-          if (perm === 'granted') new Notification(title, { body });
-        });
-      }
-    }
-  };
+  // Normalize strictly to the 2 couple accounts (Alan & Larissa)
+  const accountSlots: PluggyConnectionSlot[] = useMemo(() => {
+    const userExisting = pluggyConnections.find((c) => c.slot === 'user');
+    const partnerExisting = pluggyConnections.find((c) => c.slot === 'partner');
 
-  const handleGoogleLogin = async () => {
-    try {
-      const res = await googleSignIn();
-      if (res) {
-        setIsAuthenticated(true);
-        setUserEmail(res.user.email);
-        await fetchWorkspace();
-        triggerPushNotification(
-          'Conta Google Conectada — Tapioca Pay',
-          `Bem-vindo(a), ${res.user.displayName || res.user.email}!`
-        );
-      }
-    } catch (err: any) {
-      if (
-        err?.code !== 'auth/popup-closed-by-user' &&
-        err?.code !== 'auth/cancelled-popup-request'
-      ) {
-        triggerPushNotification(
-          'Autenticação Google',
-          err.message || 'Não foi possível concluir o login com Google.'
-        );
-      }
-    }
-  };
+    return [
+      userExisting || {
+        slot: 'user',
+        ownerName: profile.displayName || 'Alan Pires',
+        roleLabel: 'Titular',
+        itemId: null,
+        institutionName: 'Nenhuma instituição conectada',
+        status: 'pending',
+        lastSyncAt: null,
+        accountsCount: 0,
+        transactionsCount: 0,
+        totalBalance: 0,
+      },
+      partnerExisting || {
+        slot: 'partner',
+        ownerName: profile.partnerName || 'Larissa Ferraz',
+        roleLabel: 'Parceira',
+        itemId: null,
+        institutionName: 'Nenhuma instituição conectada',
+        status: 'pending',
+        lastSyncAt: null,
+        accountsCount: 0,
+        transactionsCount: 0,
+        totalBalance: 0,
+      },
+    ];
+  }, [pluggyConnections, profile.displayName, profile.partnerName]);
 
-  const handleToggleBillPaid = async (billId: number, nextPaid: boolean) => {
-    setBills((prev) => prev.map((b) => (b.id === billId ? { ...b, isPaid: nextPaid } : b)));
+  const connectedSlots = useMemo(
+    () => accountSlots.filter((s) => s.status === 'connected' && s.itemId),
+    [accountSlots]
+  );
+
+  const totalConsolidatedBalance = useMemo(
+    () => connectedSlots.reduce((sum, s) => sum + Number(s.totalBalance || 0), 0),
+    [connectedSlots]
+  );
+
+  const latestSyncIso = useMemo(() => {
+    const timestamps = connectedSlots
+      .map((s) => s.lastUpdatedAt || s.lastSyncAt)
+      .filter((t): t is string => Boolean(t))
+      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+    return timestamps[0] || null;
+  }, [connectedSlots]);
+
+  const openPluggyConnect = async (slot: 'user' | 'partner', updateItemId?: string | null) => {
+    setOpeningConnectSlot(slot);
+    setConnectSlot(slot);
+    setConnectUpdateItemId(updateItemId || null);
+
+    const scopedClientUserId =
+      slot === 'user'
+        ? userEmail || 'alanpires.contato@gmail.com'
+        : 'larissa-parceira@tapiocapay.app';
+
     try {
       const headers = await buildAuthHeaders();
-      await fetch(`/api/bills/${billId}`, {
-        method: 'PATCH',
+      const response = await fetch('/api/connect-token', {
+        method: 'POST',
         headers,
-        body: JSON.stringify({ isPaid: nextPaid }),
+        body: JSON.stringify({
+          clientUserId: scopedClientUserId,
+          ...(updateItemId ? { itemId: updateItemId } : {}),
+        }),
       });
-    } catch (err) {
-      console.error('Failed to update bill paid state:', err);
+      const data = await response.json();
+
+      if (!response.ok || !data.accessToken) {
+        setSyncFeedback({
+          tone: 'error',
+          title: 'Não foi possível abrir o Pluggy Connect',
+          detail:
+            data.error ||
+            'Verifique se CLIENT_ID e CLIENT_SECRET da Pluggy estão configurados no servidor.',
+        });
+        return;
+      }
+
+      setConnectToken(data.accessToken);
+    } catch (err: any) {
+      setSyncFeedback({
+        tone: 'error',
+        title: 'Erro ao iniciar conexão',
+        detail: err?.message || 'Falha ao solicitar Connect Token ao servidor.',
+      });
+    } finally {
+      setOpeningConnectSlot(null);
     }
+  };
+
+  const handlePluggyConnectSuccess = async (itemData: any) => {
+    const resolvedItemId = itemData?.item?.id || connectUpdateItemId;
+    const targetOwner = connectSlot;
+    setConnectToken(null);
+    setConnectUpdateItemId(null);
+
+    if (!resolvedItemId) {
+      await fetchWorkspace();
+      return;
+    }
+
+    setSyncingTarget(targetOwner);
+    setSyncFeedback({
+      tone: 'info',
+      title: 'Sincronizando...',
+      detail: 'Importando saldo e movimentações reais da instituição.',
+    });
+
+    try {
+      const headers = await buildAuthHeaders();
+      const res = await fetch('/api/pluggy/sync-item', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          itemId: resolvedItemId,
+          owner: targetOwner,
+          forceRefresh: false,
+        }),
+      });
+      const summary = await res.json();
+      await fetchWorkspace();
+
+      if (!res.ok) {
+        setSyncFeedback({
+          tone: 'error',
+          title: 'Falha ao importar dados',
+          detail: summary.error || 'Erro ao salvar os dados retornados pela Pluggy.',
+        });
+        return;
+      }
+
+      setSyncFeedback({
+        tone: 'success',
+        title: 'Conta conectada e atualizada',
+        detail: `${summary.institutionName || 'Instituição'} · Última atualização: ${formatPtBrTimestamp(
+          summary.lastUpdatedAt
+        )}`,
+      });
+    } catch (err: any) {
+      setSyncFeedback({
+        tone: 'error',
+        title: 'Erro ao sincronizar após conexão',
+        detail: err?.message || 'Não foi possível carregar os dados da conta.',
+      });
+    } finally {
+      setSyncingTarget(null);
+    }
+  };
+
+  const handleManualSync = async (target: 'all' | 'user' | 'partner') => {
+    const slotsToSync =
+      target === 'all'
+        ? connectedSlots
+        : accountSlots.filter((s) => s.slot === target && s.itemId);
+
+    if (slotsToSync.length === 0) {
+      await openPluggyConnect(target === 'partner' ? 'partner' : 'user');
+      return;
+    }
+
+    setSyncingTarget(target);
+    setSyncFeedback({
+      tone: 'info',
+      title: 'Sincronizando...',
+      detail: 'Consultando a instituição via Open Finance (Pluggy).',
+    });
+
+    try {
+      const headers = await buildAuthHeaders();
+      const res = await fetch('/api/pluggy/sync-item', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          itemIds: slotsToSync.map((s) => ({ itemId: s.itemId, owner: s.slot })),
+          forceRefresh: true,
+        }),
+      });
+      const data = await res.json();
+      await fetchWorkspace();
+
+      if (!res.ok) {
+        setSyncFeedback({
+          tone: 'error',
+          title: 'Não foi possível atualizar',
+          detail: data.error || 'Erro inesperado ao comunicar com a Pluggy.',
+        });
+        return;
+      }
+
+      if (data.needsReconnect && data.reconnectItem) {
+        const rec = data.reconnectItem;
+        const recSlot: 'user' | 'partner' = rec.owner === 'partner' ? 'partner' : 'user';
+        setSyncFeedback({
+          tone: 'warning',
+          title:
+            rec.actionType === 'mfa'
+              ? 'Verificação adicional (MFA) necessária'
+              : 'Credenciais expiradas na instituição',
+          detail: `${rec.institutionName || 'Conta'} precisa ser atualizada pelo Pluggy Connect.`,
+          reconnectSlot: recSlot,
+          reconnectItemId: rec.itemId,
+        });
+        await openPluggyConnect(recSlot, rec.itemId);
+        return;
+      }
+
+      if (data.rateLimited409) {
+        setSyncFeedback({
+          tone: 'info',
+          title: 'Já atualizado recentemente',
+          detail: `Último sync em ${formatPtBrTimestamp(
+            data.lastUpdatedAt
+          )}. Aguarde antes de solicitar nova atualização manual.`,
+        });
+        return;
+      }
+
+      setSyncFeedback({
+        tone: 'success',
+        title: 'Dados atualizados',
+        detail: `Última atualização: ${formatPtBrTimestamp(data.lastUpdatedAt)}`,
+      });
+    } catch (err: any) {
+      setSyncFeedback({
+        tone: 'error',
+        title: 'Falha na sincronização',
+        detail: err?.message || 'Erro de rede ao atualizar dados da Pluggy.',
+      });
+    } finally {
+      setSyncingTarget(null);
+    }
+  };
+
+  const handleLinkUuid = async (e: React.FormEvent, slot: 'user' | 'partner') => {
+    e.preventDefault();
+    const cleaned = uuidInput.trim();
+    if (!UUID_REGEX.test(cleaned)) {
+      setSyncFeedback({
+        tone: 'error',
+        title: 'Item ID inválido',
+        detail: 'Informe um UUID válido da Pluggy (ex: 7982b3e3-d73a-49f1-bc68-dbf48c8e55a6).',
+      });
+      return;
+    }
+
+    setSyncingTarget(slot);
+    setSyncFeedback({
+      tone: 'info',
+      title: 'Sincronizando...',
+      detail: 'Buscando contas e movimentações do Item ID informado.',
+    });
+
+    try {
+      const headers = await buildAuthHeaders();
+      const res = await fetch('/api/pluggy/sync-item', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ itemId: cleaned, owner: slot, forceRefresh: true }),
+      });
+      const data = await res.json();
+      await fetchWorkspace();
+
+      if (!res.ok) {
+        setSyncFeedback({
+          tone: 'error',
+          title: 'Não foi possível vincular este item',
+          detail: data.error || 'Verifique se o Item ID pertence à sua conta Pluggy.',
+        });
+        return;
+      }
+
+      setUuidInput('');
+      setExpandedManageSlot(null);
+
+      if (data.needsReconnect && data.reconnectItem) {
+        await openPluggyConnect(slot, data.reconnectItem.itemId);
+        return;
+      }
+
+      setSyncFeedback({
+        tone: data.rateLimited409 ? 'info' : 'success',
+        title: data.rateLimited409 ? 'Já atualizado recentemente' : 'Conta vinculada',
+        detail: `Última atualização: ${formatPtBrTimestamp(data.lastUpdatedAt)}`,
+      });
+    } catch (err: any) {
+      setSyncFeedback({
+        tone: 'error',
+        title: 'Erro ao vincular Item ID',
+        detail: err?.message || 'Falha de comunicação com o servidor.',
+      });
+    } finally {
+      setSyncingTarget(null);
+    }
+  };
+
+  const handleDisconnectSlot = async (slot: 'user' | 'partner') => {
+    setDisconnectingSlot(slot);
+    try {
+      const headers = await buildAuthHeaders();
+      const res = await fetch('/api/pluggy/disconnect', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ slot }),
+      });
+      if (!res.ok) throw new Error('Falha ao desconectar conta.');
+      await fetchWorkspace();
+      setExpandedManageSlot(null);
+      setSyncFeedback({
+        tone: 'info',
+        title: 'Conta desconectada',
+        detail: 'Você pode conectar novamente quando desejar.',
+      });
+    } catch (err: any) {
+      setSyncFeedback({
+        tone: 'error',
+        title: 'Erro ao desconectar',
+        detail: err?.message || 'Tente novamente em instantes.',
+      });
+    } finally {
+      setDisconnectingSlot(null);
+    }
+  };
+
+  // Subview mutation handlers (preserved for all legacy screens)
+  const handleSyncPluggyInstitutionFromCards = async (_institutionName: string, itemId?: string) => {
+    if (itemId) {
+      const matched = accountSlots.find((s) => s.itemId === itemId);
+      await handleManualSync(matched?.slot || 'all');
+      return;
+    }
+    await handleManualSync('all');
   };
 
   const handleCreateBill = async (payload: {
@@ -568,70 +642,56 @@ export default function App() {
     isShared: boolean;
     iconType: string;
   }) => {
-    const optimisticBill: BillItem = {
-      id: Date.now(),
-      ...payload,
-      isPaid: false,
-      monthKey: '2026-11',
-    };
-    setBills((prev) => [...prev, optimisticBill]);
-
-    if (payload.amount >= 200) {
-      triggerPushNotification(
-        `Alerta de Despesa: ${payload.title}`,
-        `Novo lançamento de R$ ${formatBRL(payload.amount)} registrado no Tapioca Pay.`
-      );
+    const headers = await buildAuthHeaders();
+    const res = await fetch('/api/bills', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      await fetchWorkspace();
+      triggerPushNotification('Conta adicionada', `${payload.title} · R$ ${formatBRL(payload.amount)}`);
     }
+  };
 
+  const handleToggleBillPaid = async (billId: number, nextPaid: boolean) => {
+    setBills((prev) => prev.map((b) => (b.id === billId ? { ...b, isPaid: nextPaid } : b)));
     try {
       const headers = await buildAuthHeaders();
-      await fetch('/api/bills', {
-        method: 'POST',
+      await fetch(`/api/bills/${billId}`, {
+        method: 'PATCH',
         headers,
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ isPaid: nextPaid }),
       });
       await fetchWorkspace();
-    } catch (err) {
-      console.error('Error creating bill:', err);
+    } catch {
+      await fetchWorkspace();
     }
   };
 
   const handleDeleteBill = async (billId: number) => {
-    setBills((prev) => prev.filter((b) => b.id !== billId));
-    try {
-      const headers = await buildAuthHeaders();
-      await fetch(`/api/bills/${billId}`, { method: 'DELETE', headers });
-    } catch (err) {
-      console.error('Error deleting bill:', err);
+    const headers = await buildAuthHeaders();
+    const res = await fetch(`/api/bills/${billId}`, { method: 'DELETE', headers });
+    if (res.ok) {
+      await fetchWorkspace();
+    }
+  };
+
+  const handleUpdateProfile = async (payload: Partial<CoupleProfile>) => {
+    const headers = await buildAuthHeaders();
+    const res = await fetch('/api/profile', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      await fetchWorkspace();
+      triggerPushNotification('Configurações salvas', 'Renda e regras do casal atualizadas.');
     }
   };
 
   const handleSettlePix = async (settled: boolean) => {
-    setProfile((prev) => ({ ...prev, pixSettled: settled }));
-    try {
-      const headers = await buildAuthHeaders();
-      await fetch('/api/profile', {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({ pixSettled: settled }),
-      });
-    } catch (err) {
-      console.error('Error updating pix settled:', err);
-    }
-  };
-
-  const handleUpdateProfile = async (updates: Partial<CoupleProfile>) => {
-    setProfile((prev) => ({ ...prev, ...updates }));
-    try {
-      const headers = await buildAuthHeaders();
-      await fetch('/api/profile', {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify(updates),
-      });
-    } catch (err) {
-      console.error('Error updating profile:', err);
-    }
+    await handleUpdateProfile({ pixSettled: settled });
   };
 
   const handleCreateGoal = async (payload: {
@@ -641,808 +701,328 @@ export default function App() {
     monthlyContribution: number;
     deadline: string;
   }) => {
-    const newGoal: SavingsGoalRecord = {
-      id: Date.now(),
-      currentAmount: 0,
-      ...payload,
-    };
-    setSavingsGoals((prev) => [...prev, newGoal]);
-    try {
-      const headers = await buildAuthHeaders();
-      await fetch('/api/goals', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-      });
+    const headers = await buildAuthHeaders();
+    const res = await fetch('/api/goals', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
       await fetchWorkspace();
-    } catch (err) {
-      console.error('Error creating goal:', err);
+      triggerPushNotification('Meta criada', payload.title);
     }
   };
 
   const handleContributeGoal = async (goalId: number, amount: number) => {
-    setSavingsGoals((prev) =>
-      prev.map((g) => (g.id === goalId ? { ...g, currentAmount: g.currentAmount + amount } : g))
-    );
-    try {
-      const headers = await buildAuthHeaders();
-      await fetch('/api/goals', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ goalId, contributionAmount: amount }),
-      });
-    } catch (err) {
-      console.error('Error contributing to goal:', err);
-    }
-  };
-
-  const handleApplySavingsSuggestion = async (suggestion: CostReductionSuggestion) => {
-    if (savingsGoals[0]) {
-      await handleContributeGoal(savingsGoals[0].id, suggestion.potentialMonthlySavings);
-    }
-    triggerPushNotification(
-      'Meta de Redução de Custos Aplicada!',
-      `Economia mensal de R$ ${formatBRL(suggestion.potentialMonthlySavings)} direcionada para "${
-        savingsGoals[0]?.title || 'CDB Porquinho Banco Inter'
-      }".`
-    );
-  };
-
-  const handleSyncPluggyInstitution = async (institutionName: string, itemId?: string) => {
-    try {
-      const headers = await buildAuthHeaders();
-      await fetch('/api/pluggy/sync', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ institutionName, itemId }),
-      });
-      await fetchWorkspace();
-      triggerPushNotification(
-        `Sincronização Open Finance Concluída`,
-        `${institutionName} atualizado via Pluggy no Tapioca Pay.`
-      );
-    } catch (err) {
-      console.error('Error syncing Pluggy:', err);
-    }
-  };
-
-  const handleQuickSyncAllPluggy = async () => {
-    const activeSlots = pluggyConnections.filter((s) => s.status === 'connected' && s.itemId);
-    if (activeSlots.length === 0) {
-      navigateTo('cards');
-      return;
-    }
-    try {
-      const headers = await buildAuthHeaders();
-      for (const s of activeSlots) {
-        await fetch('/api/pluggy/sync', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            institutionName: s.institutionName,
-            itemId: s.itemId,
-            slot: s.slot,
-          }),
-        });
-      }
-      await fetchWorkspace();
-      triggerPushNotification(
-        'Sincronização Pluggy Concluída',
-        `${activeSlots.length} conexão(ões) Open Finance atualizada(s) no Tapioca Pay.`
-      );
-    } catch (err) {
-      console.error('Error quick syncing Pluggy:', err);
-    }
-  };
-
-  const handleDisconnectPluggySlot = async (slot: 'user' | 'partner') => {
     const headers = await buildAuthHeaders();
-    const res = await fetch('/api/pluggy/disconnect', {
+    const res = await fetch('/api/goals', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ slot }),
+      body: JSON.stringify({ goalId, addAmount: amount }),
     });
-    if (!res.ok) {
-      throw new Error('Falha ao desconectar conta Pluggy.');
+    if (res.ok) {
+      await fetchWorkspace();
+      triggerPushNotification('Aporte registrado', `+ R$ ${formatBRL(amount)} na reserva`);
     }
-    await fetchWorkspace();
   };
 
-  const connectedPluggyCount = pluggyConnections.filter((c) => c.status === 'connected').length;
-
-  // Strictly 5 top-level desktop navigation destinations (Zero Left Sidebar!)
-  const primaryTopNav: Array<{
-    id: ActiveSection;
-    label: string;
-    matchSections: ActiveSection[];
-    meta?: string;
-  }> = [
-    { id: 'overview', label: 'Resumo', matchSections: ['overview'] },
-    {
-      id: 'cards',
-      label: 'Pluggy',
-      matchSections: ['cards'],
-      meta: `${connectedPluggyCount}/2`,
-    },
-    { id: 'cashflow', label: 'Fluxo & Gráficos', matchSections: ['cashflow'] },
-    { id: 'savings', label: 'Reservas', matchSections: ['savings'] },
-    {
-      id: 'house',
-      label: 'Casa & Casal',
-      matchSections: ['house', 'income', 'workspace'],
-    },
-  ];
-
-  const coupleSubNav: Array<{
-    id: ActiveSection;
-    label: string;
-    icon: React.ReactNode;
-  }> = [
-    { id: 'house', label: 'Casa & Contas', icon: <Building2 className="w-3.5 h-3.5" /> },
-    { id: 'income', label: 'Renda & Divisão', icon: <Wallet className="w-3.5 h-3.5" /> },
-    { id: 'workspace', label: 'Google Workspace', icon: <Share2 className="w-3.5 h-3.5" /> },
-  ];
-
-  const isInCoupleGroup = ['house', 'income', 'workspace'].includes(activeSection);
-
-  const navigateTo = (sec: ActiveSection) => {
-    setActiveSection(sec);
-    setMobileMenuOpen(false);
-    setShowNotificationsPopover(false);
+  const handleApplySavingsSuggestion = (suggestion: CostReductionSuggestion) => {
+    triggerPushNotification(
+      'Plano de economia aplicado',
+      `${suggestion.title}: potencial de +R$ ${formatBRL(suggestion.potentialMonthlySavings)}/mês`
+    );
   };
+
+  const handleGoogleLogin = async () => {
+    try {
+      const res = await googleSignIn();
+      if (res) {
+        setIsAuthenticated(true);
+        setUserEmail(res.user.email);
+        await fetchWorkspace();
+      }
+    } catch {
+      // Ignore popup cancellation
+    }
+  };
+
+  // Real Pluggy transactions sorted newest first
+  const realTransactions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return transactions
+      .filter((tx) => tx.source === 'pluggy_live')
+      .filter((tx) => {
+        if (ownerFilter !== 'all' && (tx.owner || 'user') !== ownerFilter) return false;
+        if (!query) return true;
+        return (
+          tx.description.toLowerCase().includes(query) ||
+          tx.merchant.toLowerCase().includes(query) ||
+          tx.accountName.toLowerCase().includes(query) ||
+          tx.category.toLowerCase().includes(query)
+        );
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [transactions, ownerFilter, searchQuery]);
+
+  const visibleTransactions = realTransactions.slice(0, visibleLimit);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#09090B] text-[#111110] dark:text-[#F5F5F2] flex flex-col tp-grain relative">
-        <div aria-hidden="true" className="tp-aurora" />
-        {/* DESKTOP ARCHITECTURAL TOP SHELL (lg+) — Strict 3-Zone Contract, Zero Generic Sidebar */}
-        <header className="hidden lg:block sticky top-0 z-30 bg-[#FAFAF8]/94 dark:bg-[#09090B]/94 backdrop-blur-md border-b border-[#111110]/12 dark:border-[#242429]">
-          <div className="max-w-[1440px] mx-auto px-8 xl:px-10 h-16 flex items-center justify-between gap-8">
-            {/* Zone 1: Crisp Broadsheet Brand Wordmark */}
+      <div className="min-h-screen bg-[#F7F2E6] dark:bg-[#07110B] text-[#0F3D22] dark:text-[#FBF6EA] pb-20 md:pb-12">
+        {/* Pluggy Connect Widget (new connection or updateItem for credentials/MFA) */}
+        {connectToken && (
+          <PluggyConnect
+            connectToken={connectToken}
+            updateItem={connectUpdateItemId || undefined}
+            language="pt"
+            theme={darkMode ? 'dark' : 'light'}
+            onSuccess={handlePluggyConnectSuccess}
+            onError={(err) => {
+              setConnectToken(null);
+              setConnectUpdateItemId(null);
+              setSyncFeedback({
+                tone: 'error',
+                title: 'Erro no Pluggy Connect',
+                detail: err?.message || 'Não foi possível concluir a autenticação bancária.',
+              });
+            }}
+            onClose={() => {
+              setConnectToken(null);
+              setConnectUpdateItemId(null);
+            }}
+          />
+        )}
+
+        {/* Sticky Minimalist Header with Tapioca Pay Identity + Icon Navigation */}
+        <header className="sticky top-0 z-30 bg-[#F7F2E6]/92 dark:bg-[#07110B]/92 backdrop-blur-md border-b border-[#E4DAC2] dark:border-[#1C3323]">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            {/* Zone 1: Brand Lockup (3D Tapioca Pay Logo) */}
             <button
               type="button"
-              onClick={() => navigateTo('overview')}
-              className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group cursor-pointer"
+              onClick={() => setActiveSection('overview')}
+              className="flex items-center gap-2.5 min-w-0 shrink-0 cursor-pointer group text-left"
+              aria-label="Tapioca Pay — Ir para Início"
             >
-              <div className="w-8 h-8 rounded-xs overflow-hidden bg-[#111110] border border-[#111110]/20 dark:border-white/15 shrink-0">
-                <img
-                  src="/assets/aistudio/2_326139fa.png"
-                  alt="Emblema Tapioca Pay"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                />
-              </div>
-              <span className="font-editorial text-[19px] font-extrabold tracking-tight text-[#111110] dark:text-[#F5F5F2] leading-none flex items-baseline gap-1">
-                <span>Tapioca</span>
-                <span className="font-accent-serif text-[#1D4ED8] dark:text-[#6088FF] font-semibold text-[21px]">
-                  pay
+              <img
+                src="/assets/aistudio/Logo_3D_Tapioca_Pay_com_Mascote_8e2240d8.png"
+                alt="Tapioca Pay"
+                className="h-9 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-[1.03]"
+              />
+              <div className="hidden sm:flex flex-col leading-none">
+                <span className="text-sm font-extrabold tracking-tight text-[#0F3D22] dark:text-[#FBF6EA] whitespace-nowrap">
+                  Tapioca Pay
                 </span>
-              </span>
+                <span className="text-[10px] font-medium text-[#5D7060] dark:text-[#96AD9B] mt-0.5 whitespace-nowrap">
+                  {connectedSlots.length}/2 conectadas
+                </span>
+              </div>
             </button>
 
-            {/* Zone 2: 5 Single-Line Typographic Nav Links with Flush Ink Underline */}
+            {/* Zone 2: Icon-Only Navigation (Desktop) — All views 1 click away */}
             <nav
               aria-label="Navegação principal"
-              className="flex items-center gap-7 h-full whitespace-nowrap shrink-0"
+              className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[#EFE7D4]/85 dark:bg-[#0D1B12] border border-[#E4DAC2] dark:border-[#1C3323]"
             >
-              {primaryTopNav.map((item) => {
-                const isActive = item.matchSections.includes(activeSection);
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = activeSection === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => navigateTo(item.id)}
-                    className={`relative h-full inline-flex items-center gap-1.5 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                      isActive
-                        ? 'text-[#111110] dark:text-white font-bold'
-                        : 'text-[#5A5A54] dark:text-[#8E8E96] hover:text-[#111110] dark:hover:text-[#F5F5F2] font-medium'
+                    onClick={() => setActiveSection(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                      active
+                        ? 'text-[#0F3D22] dark:text-[#07110B]'
+                        : 'text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA]'
                     }`}
                   >
-                    <span>{item.label}</span>
-                    {item.meta && (
-                      <span
-                        className={`font-mono-num text-[10px] font-semibold ${
-                          isActive
-                            ? 'text-[#1D4ED8] dark:text-[#6088FF]'
-                            : 'text-[#8A8A82] dark:text-[#6E6E77]'
-                        }`}
-                      >
-                        {item.meta}
-                      </span>
-                    )}
-                    {isActive && (
+                    {active && (
                       <motion.span
-                        layoutId="desktop-top-nav-rule"
+                        layoutId="tapioca-nav-pill"
                         transition={EDITORIAL_SPRING}
-                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#1D4ED8] dark:bg-[#6088FF]"
+                        className="absolute inset-0 rounded-lg bg-[#8CE02C] shadow-xs"
                       />
                     )}
+                    <Icon className="w-4 h-4 relative z-10" />
                   </button>
                 );
               })}
             </nav>
 
-            {/* Zone 3: Single Primary Action CTA */}
-            <div className="shrink-0">
-              <ShimmerActionButton
-                type="button"
-                variant="forest"
-                onClick={() => {
-                  setAddBillDefaultCat('house');
-                  setIsAddBillOpen(true);
-                }}
-                className="h-9 px-4 rounded-sm text-xs font-semibold tracking-tight whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Novo lançamento</span>
-              </ShimmerActionButton>
-            </div>
-          </div>
-        </header>
-
-        {/* DESKTOP ARCHITECTURAL UTILITY RIBBON (Non-sticky Ledger Strip below Header) */}
-        <div className="hidden lg:block border-b border-[#E2E2DC] dark:border-[#1E1E24] bg-[#F3F3EF]/70 dark:bg-[#0D0D10]">
-          <div className="max-w-[1440px] mx-auto px-8 xl:px-10 h-11 flex items-center justify-between gap-4 text-xs">
-            {/* Left: Month Stepper + Unboxed Metadata + Optional Couple Sub-Nav */}
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  aria-label="Mês anterior"
-                  onClick={() => setMonthIdx((prev) => Math.max(0, prev - 1))}
-                  className="w-6 h-6 flex items-center justify-center text-[#5A5A54] hover:text-[#111110] dark:text-[#8E8E96] dark:hover:text-white transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMonthIdx(1)}
-                  className="flex items-baseline gap-1.5 px-1 cursor-pointer whitespace-nowrap"
-                >
-                  <span className="font-editorial text-[13px] font-bold text-[#111110] dark:text-[#F5F5F2]">
-                    {MONTHS[monthIdx].split(' ')[0]}
-                  </span>
-                  <span className="font-accent-serif text-[13px] text-[#1D4ED8] dark:text-[#6088FF]">
-                    {MONTHS[monthIdx].split(' ')[1]}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Próximo mês"
-                  onClick={() => setMonthIdx((prev) => Math.min(MONTHS.length - 1, prev + 1))}
-                  className="w-6 h-6 flex items-center justify-center text-[#5A5A54] hover:text-[#111110] dark:text-[#8E8E96] dark:hover:text-white transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <span className="text-[#D0D0C8] dark:text-[#2A2A32]" aria-hidden="true">
-                |
-              </span>
-
-              <span className="text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96] truncate">
-                {profile.displayName.split(' ')[0]} &amp; {profile.partnerName.split(' ')[0]} ·{' '}
-                {connectedPluggyCount}/2 Pluggy · {transactions.length} lançamentos
-              </span>
-
-              {isInCoupleGroup && (
-                <>
-                  <span className="text-[#D0D0C8] dark:text-[#2A2A32]" aria-hidden="true">
-                    /
-                  </span>
-                  <div className="flex items-center gap-3">
-                    {coupleSubNav.map((sub) => {
-                      const active = activeSection === sub.id;
-                      return (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          onClick={() => navigateTo(sub.id)}
-                          className={`inline-flex items-center gap-1.5 text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
-                            active
-                              ? 'text-[#1D4ED8] dark:text-[#6088FF] font-bold underline underline-offset-4 decoration-2'
-                              : 'text-[#5A5A54] dark:text-[#8E8E96] hover:text-[#111110] dark:hover:text-white font-medium'
-                          }`}
-                        >
-                          {sub.icon}
-                          <span>{sub.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Right: Search ⌘K, Copilot AI, Workspace/Google, Alerts, Theme */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Zone 3: Compact Utility Icons + Primary "Atualizar agora" CTA */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsCommandPaletteOpen(true)}
-                aria-label="Abrir busca rápida e atalhos"
-                className="h-7 px-2.5 rounded-xs border border-[#D8D8D0] dark:border-[#242429] bg-white dark:bg-[#111113] hover:border-[#111110] dark:hover:border-[#6088FF] text-[11px] text-[#5A5A54] dark:text-[#8E8E96] flex items-center gap-2 transition-colors cursor-pointer"
+                title="Busca rápida (⌘K)"
+                aria-label="Busca rápida"
+                className="w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] flex items-center justify-center cursor-pointer"
               >
-                <Search className="w-3 h-3" />
-                <span>Buscar</span>
-                <kbd className="font-code text-[10px] text-[#111110] dark:text-[#D4D4DC]">⌘K</kbd>
+                <Search className="w-4 h-4" />
               </button>
 
               <button
                 type="button"
-                onClick={() => setIsVoiceStudioOpen(true)}
-                aria-label="Abrir Copiloto Tapioca AI"
-                className="h-7 px-2.5 rounded-xs border border-[#1D4ED8]/30 dark:border-[#6088FF]/35 bg-[#1D4ED8]/[0.06] dark:bg-[#6088FF]/10 hover:bg-[#1D4ED8]/[0.12] dark:hover:bg-[#6088FF]/20 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#6088FF] flex items-center gap-1.5 transition-colors cursor-pointer"
+                onClick={() => setIsVoiceOpen(true)}
+                title="Copiloto Tapioca AI & Voz"
+                aria-label="Abrir Copiloto AI"
+                className="w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] flex items-center justify-center cursor-pointer"
               >
-                <Bot className="w-3.5 h-3.5" />
-                <span>Copiloto AI</span>
+                <Bot className="w-4 h-4" />
               </button>
 
-              {!isInCoupleGroup && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo('workspace')}
-                  className="h-7 px-2 rounded-xs text-[11px] font-medium text-[#5A5A54] dark:text-[#8E8E96] hover:text-[#111110] dark:hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <Share2 className="w-3 h-3" />
-                  <span>Workspace</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setAddBillCategory('house');
+                  setIsAddBillOpen(true);
+                }}
+                title="Nova conta ou despesa"
+                aria-label="Adicionar nova conta"
+                className="hidden sm:flex w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] items-center justify-center cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
 
-              {!isAuthenticated ? (
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  className="h-7 px-2.5 rounded-xs border border-[#D8D8D0] dark:border-[#242429] bg-white dark:bg-[#111113] hover:border-[#111110] text-[11px] font-medium text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <svg className="w-3 h-3 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
-                    <path
-                      fill="#EA4335"
-                      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-                    />
-                    <path
-                      fill="#4285F4"
-                      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-                    />
-                  </svg>
-                  <span>Google</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="h-7 px-2.5 rounded-xs border border-[#0F766E]/35 bg-[#0F766E]/10 text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF] cursor-pointer"
-                >
-                  {userEmail?.split('@')[0]} · Sair
-                </button>
-              )}
-
-              {/* Alerts Popover */}
-              <div className="relative">
-                <button
-                  type="button"
-                  aria-label="Abrir alertas de despesas"
-                  onClick={() => setShowNotificationsPopover((prev) => !prev)}
-                  className="w-7 h-7 rounded-xs border border-[#D8D8D0] dark:border-[#242429] bg-white dark:bg-[#111113] hover:border-[#111110] flex items-center justify-center text-[#111110] dark:text-[#F5F5F2] relative cursor-pointer transition-colors"
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  {budgetAlerts.length > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-[#C83E2B] text-white text-[9px] font-mono-num font-bold px-1 rounded-xs leading-tight">
-                      {budgetAlerts.length}
-                    </span>
-                  )}
-                </button>
-
-                <AnimatePresence>
-                  {showNotificationsPopover && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                      animate={{
-                        opacity: 1,
-                        y: 0,
-                        scale: 1,
-                        transition: { duration: 0.2, ease: EDITORIAL_EASE },
-                      }}
-                      exit={{
-                        opacity: 0,
-                        y: -4,
-                        scale: 0.98,
-                        transition: { duration: 0.14, ease: EDITORIAL_EXIT_EASE },
-                      }}
-                      className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#111113] rounded-sm border border-[#111110]/20 dark:border-[#2C2C34] shadow-xl p-4 z-40 space-y-3 text-xs whitespace-normal origin-top-right"
-                    >
-                      <div className="flex items-center justify-between pb-2 border-b border-[#E2E2DC] dark:border-[#242429]">
-                        <span className="font-editorial font-bold text-sm text-[#111110] dark:text-white">
-                          Alertas Open Finance
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowNotificationsPopover(false)}
-                          className="text-[#5A5A54] hover:text-[#111110] dark:hover:text-white cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <div className="space-y-2 max-h-60 overflow-y-auto">
-                        {budgetAlerts.map((al) => (
-                          <div
-                            key={al.id}
-                            className="p-2.5 rounded-xs bg-[#FDF3F1] dark:bg-[#221514] border border-[#F3CBC4] dark:border-[#4A2520]"
-                          >
-                            <div className="font-bold text-[#9F2B1C] dark:text-[#F9735B]">
-                              {al.category}
-                            </div>
-                            <div className="text-[11px] font-mono-num text-[#5A5A54] dark:text-[#A4A4AE] mt-0.5">
-                              Realizado R$ {formatBRL(al.currentSpent)} · Meta R${' '}
-                              {formatBRL(al.limitAmount)}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowNotificationsPopover(false);
-                          navigateTo('cashflow');
-                        }}
-                        className="w-full py-1.5 text-center font-semibold text-[#1D4ED8] dark:text-[#6088FF] hover:underline cursor-pointer"
-                      >
-                        Ver Relatório de Custos →
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* Theme Toggle */}
               <button
                 type="button"
                 onClick={() => setDarkMode((prev) => !prev)}
+                title={darkMode ? 'Tema Creme Claro' : 'Tema Verde Escuro'}
                 aria-label={darkMode ? 'Ativar tema claro' : 'Ativar tema escuro'}
-                title={darkMode ? 'Tema Claro (Porcelain)' : 'Tema Escuro (Obsidian)'}
-                className="h-7 px-2 rounded-xs border border-[#D8D8D0] dark:border-[#242429] bg-white dark:bg-[#111113] hover:border-[#111110] text-[11px] font-medium text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] flex items-center justify-center cursor-pointer"
               >
-                {darkMode ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5 text-[#F9735B]" />
-                    <span>Claro</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                    <span>Escuro</span>
-                  </>
-                )}
+                {darkMode ? <Sun className="w-4 h-4 text-[#FBBF24]" /> : <Moon className="w-4 h-4" />}
               </button>
-            </div>
-          </div>
-        </div>
 
-        {/* MOBILE / TABLET BOTTOM SHEET (< lg) */}
-        <EditorialModalShell
-          isOpen={mobileMenuOpen}
-          onClose={() => setMobileMenuOpen(false)}
-          ariaLabel="Menu Tapioca Pay"
-          variant="sheet"
-          containerClassName="lg:hidden flex items-end justify-center"
-        >
-          <div className="w-full bg-[#FAFAF8] dark:bg-[#0D0D10] rounded-t-xl border-t border-[#E2E2DC] dark:border-[#242429] px-5 pt-3 pb-7 pb-safe max-h-[85vh] overflow-y-auto shadow-2xl space-y-5">
-            <div className="w-10 h-1 rounded-full bg-[#D0D0C8] dark:bg-[#2C2C34] mx-auto" />
-
-            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#E2E2DC] dark:border-[#242429]">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex -space-x-2 shrink-0">
-                  <span className="w-9 h-9 rounded-xs bg-[#111110] text-white text-xs font-bold flex items-center justify-center ring-2 ring-[#FAFAF8] dark:ring-[#0D0D10] font-editorial">
-                    AL
-                  </span>
-                  <span className="w-9 h-9 rounded-xs bg-[#C83E2B] text-white text-xs font-bold flex items-center justify-center ring-2 ring-[#FAFAF8] dark:ring-[#0D0D10] font-editorial">
-                    LF
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#111110] dark:text-[#F5F5F2] truncate">
-                    {profile.displayName.split(' ')[0]} &amp; {profile.partnerName.split(' ')[0]}
-                  </div>
-                  <div className="text-xs text-[#5A5A54] dark:text-[#8E8E96] truncate">
-                    Namorada · {connectedPluggyCount}/2 Pluggy conectado
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Fechar menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-9 h-9 rounded-sm bg-[#F3F3EF] dark:bg-[#161619] text-[#5A5A54] dark:text-[#8E8E96] flex items-center justify-center shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Month Selector + Theme Toggle Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-white dark:bg-[#111113] border border-[#E2E2DC] dark:border-[#242429]">
+              {isAuthenticated ? (
                 <button
                   type="button"
-                  aria-label="Mês anterior"
-                  onClick={() => setMonthIdx((prev) => Math.max(0, prev - 1))}
-                  className="w-9 h-9 rounded-xs flex items-center justify-center text-[#111110] dark:text-[#F5F5F2]"
+                  onClick={logout}
+                  title={`Sair (${userEmail || 'Conta Google'})`}
+                  aria-label="Sair da conta Google"
+                  className="hidden sm:flex w-9 h-9 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#4B6350] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] items-center justify-center cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="font-editorial font-bold text-sm text-[#111110] dark:text-[#F5F5F2]">
-                  {MONTHS[monthIdx]}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Próximo mês"
-                  onClick={() => setMonthIdx((prev) => Math.min(MONTHS.length - 1, prev + 1))}
-                  className="w-9 h-9 rounded-xs flex items-center justify-center text-[#111110] dark:text-[#F5F5F2]"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-white dark:bg-[#111113] border border-[#E2E2DC] dark:border-[#242429]">
-                <span className="text-xs font-medium text-[#5A5A54] dark:text-[#8E8E96] flex items-center gap-1.5">
-                  {darkMode ? (
-                    <Moon className="w-3.5 h-3.5 text-[#6088FF]" />
-                  ) : (
-                    <Sun className="w-3.5 h-3.5 text-[#C83E2B]" />
-                  )}
-                  <span>Tema</span>
-                </span>
-                <div className="flex items-center bg-[#F3F3EF] dark:bg-[#161619] p-0.5 rounded-xs">
-                  <button
-                    type="button"
-                    onClick={() => setDarkMode(false)}
-                    className={`px-3 py-1.5 rounded-xs text-xs font-semibold transition-colors ${
-                      !darkMode ? 'bg-white text-[#111110]' : 'text-[#5A5A54]'
-                    }`}
-                  >
-                    Claro
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDarkMode(true)}
-                    className={`px-3 py-1.5 rounded-xs text-xs font-semibold transition-colors ${
-                      darkMode ? 'bg-[#222228] text-[#F5F5F2]' : 'text-[#5A5A54]'
-                    }`}
-                  >
-                    Escuro
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Casal & Ajustes Routes */}
-            <div>
-              <div className="px-1 text-xs font-semibold text-[#5A5A54] dark:text-[#8E8E96] mb-2">
-                Casa, Renda &amp; Integrações
-              </div>
-              <ul className="space-y-1.5">
-                {coupleSubNav.map((item) => {
-                  const isActive = activeSection === item.id;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => navigateTo(item.id)}
-                        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-sm text-sm flex items-center justify-between transition-colors ${
-                          isActive
-                            ? 'bg-[#111110] dark:bg-[#F5F5F2] text-white dark:text-[#09090B] font-semibold'
-                            : 'bg-white dark:bg-[#111113] border border-[#E2E2DC] dark:border-[#242429] text-[#111110] dark:text-[#F5F5F2]'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <span
-                            className={
-                              isActive
-                                ? 'text-[#6088FF] dark:text-[#1D4ED8]'
-                                : 'text-[#5A5A54] dark:text-[#8E8E96]'
-                            }
-                          >
-                            {item.icon}
-                          </span>
-                          <span>{item.label}</span>
-                        </span>
-                        <ChevronRight className="w-4 h-4 opacity-50" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {/* Actions: Busca + Copiloto AI + Google */}
-            <div className="space-y-2.5 pt-2 border-t border-[#E2E2DC] dark:border-[#242429]">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setIsCommandPaletteOpen(true);
-                }}
-                className="w-full min-h-[44px] px-4 rounded-sm bg-white dark:bg-[#111113] border border-[#E2E2DC] dark:border-[#242429] text-[#111110] dark:text-[#F5F5F2] text-sm font-semibold flex items-center justify-center gap-2"
-              >
-                <Search className="w-4 h-4 text-[#1D4ED8] dark:text-[#6088FF]" />
-                <span>Busca Rápida &amp; Atalhos</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setIsVoiceStudioOpen(true);
-                }}
-                className="w-full min-h-[46px] px-4 rounded-sm bg-[#1D4ED8] dark:bg-[#6088FF] text-white dark:text-[#09090B] text-sm font-semibold flex items-center justify-center gap-2"
-              >
-                <Bot className="w-4 h-4" />
-                <span>Copiloto Tapioca AI (Chat &amp; Voz)</span>
-              </button>
-
-              {!isAuthenticated ? (
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  className="w-full min-h-[44px] px-4 rounded-sm border border-[#E2E2DC] dark:border-[#242429] text-sm font-medium text-[#111110] dark:text-[#F5F5F2]"
-                >
-                  Conectar Google Workspace
+                  <LogOut className="w-4 h-4" />
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={logout}
-                  className="w-full min-h-[44px] px-4 rounded-sm border border-[#0F766E]/40 text-sm font-medium text-[#0F766E] dark:text-[#2DD4BF]"
+                  onClick={handleGoogleLogin}
+                  title="Entrar com Google"
+                  className="hidden lg:inline-flex h-9 px-2.5 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] text-xs font-semibold text-[#0F3D22] dark:text-[#FBF6EA] items-center cursor-pointer whitespace-nowrap"
                 >
-                  {userEmail?.split('@')[0]} · Sair
+                  Google
                 </button>
               )}
-            </div>
-          </div>
-        </EditorialModalShell>
 
-        {/* COMPACT MOBILE TOP HEADER (< lg, strictly 48px height, crisp hairline) */}
-        <header className="flex lg:hidden items-center justify-between gap-2 h-12 bg-[#FAFAF8]/95 dark:bg-[#09090B]/95 backdrop-blur-md border-b border-[#E2E2DC] dark:border-[#242429] px-4 relative">
-          <button
-            type="button"
-            onClick={() => navigateTo('overview')}
-            className="flex items-center gap-2 min-w-0 text-left"
-          >
-            <div className="w-7 h-7 rounded-xs overflow-hidden bg-[#111110] shrink-0">
-              <img
-                src="/assets/aistudio/2_326139fa.png"
-                alt="Tapioca Pay"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="font-editorial text-sm font-extrabold text-[#111110] dark:text-[#F5F5F2] leading-tight truncate">
-                Tapioca <span className="font-accent-serif text-[#1D4ED8] dark:text-[#6088FF]">pay</span>
-              </div>
-              <div className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96] truncate leading-tight">
-                {SECTION_TITLES[activeSection]} · {MONTHS[monthIdx].split(' ')[0]}
-              </div>
-            </div>
-          </button>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              aria-label="Abrir Copiloto Tapioca AI"
-              onClick={() => setIsVoiceStudioOpen(true)}
-              className="w-8 h-8 rounded-xs border border-[#1D4ED8]/30 dark:border-[#6088FF]/35 bg-[#1D4ED8]/[0.06] dark:bg-[#6088FF]/10 flex items-center justify-center text-[#1D4ED8] dark:text-[#6088FF]"
-            >
-              <Bot className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Abrir alertas"
-              onClick={() => setShowNotificationsPopover((prev) => !prev)}
-              className="w-8 h-8 rounded-xs border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center text-[#111110] dark:text-[#F5F5F2] relative"
-            >
-              <Bell className="w-4 h-4" />
-              {budgetAlerts.length > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#C83E2B] text-white text-[9px] font-mono-num font-bold px-1 rounded-xs leading-tight">
-                  {budgetAlerts.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAddBillDefaultCat('house');
-                setIsAddBillOpen(true);
-              }}
-              className="h-8 px-2.5 rounded-xs bg-[#111110] dark:bg-[#F5F5F2] text-[#FAFAF8] dark:text-[#09090B] text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Novo</span>
-            </button>
-          </div>
-
-          {showNotificationsPopover && (
-            <div className="absolute left-3 right-3 top-full mt-2 bg-white dark:bg-[#111113] rounded-sm border border-[#111110]/20 dark:border-[#2C2C34] shadow-xl p-4 z-40 space-y-3 text-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E2E2DC] dark:border-[#242429]">
-                <span className="font-editorial font-bold text-sm text-[#111110] dark:text-white">
-                  Alertas Open Finance
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowNotificationsPopover(false)}
-                  className="w-8 h-8 flex items-center justify-center text-[#5A5A54]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {budgetAlerts.map((al) => (
-                  <div
-                    key={al.id}
-                    className="p-2.5 rounded-xs bg-[#FDF3F1] dark:bg-[#221514] border border-[#F3CBC4] dark:border-[#4A2520]"
-                  >
-                    <div className="font-bold text-[#9F2B1C] dark:text-[#F9735B]">{al.category}</div>
-                    <div className="text-[11px] font-mono-num text-[#5A5A54] dark:text-[#A4A4AE] mt-0.5">
-                      Realizado R$ {formatBRL(al.currentSpent)} · Meta R$ {formatBRL(al.limitAmount)}
-                    </div>
-                  </div>
-                ))}
-              </div>
               <button
                 type="button"
-                onClick={() => {
-                  setShowNotificationsPopover(false);
-                  navigateTo('cashflow');
-                }}
-                className="w-full min-h-[38px] py-2 text-center font-semibold text-[#1D4ED8] dark:text-[#6088FF] bg-[#F3F3EF] dark:bg-[#161619] rounded-xs"
+                onClick={() => handleManualSync('all')}
+                disabled={syncingTarget !== null}
+                className="h-9 px-3.5 rounded-xl bg-[#0F3D22] hover:bg-[#175430] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] text-[#FFFCF5] dark:text-[#07110B] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-70 transition-colors"
               >
-                Ver Relatório de Custos →
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${
+                    syncingTarget !== null
+                      ? 'animate-spin'
+                      : 'text-[#8CE02C] dark:text-[#07110B]'
+                  }`}
+                />
+                <span>{syncingTarget !== null ? 'Sincronizando...' : 'Atualizar agora'}</span>
               </button>
             </div>
-          )}
+          </div>
         </header>
 
-        {/* FULL-WIDTH BROADSHEET MAIN VIEWPORT */}
-        <div className="flex-1 min-w-0 pb-24 lg:pb-12 px-4 sm:px-6 lg:px-8 xl:px-10 pt-5 lg:pt-7 space-y-6 max-w-[1440px] mx-auto w-full">
-          {/* PUSH NOTIFICATION BANNER */}
-          <AnimatePresence>
-            {pushBanner && (
+        {/* Main Viewport */}
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+          {/* Non-blocking Toast Notice for subview actions */}
+          <AnimatePresence initial={false}>
+            {toastNotice && (
               <motion.div
+                key="toast-notice"
                 role="status"
-                initial={{ opacity: 0, y: -8, scale: 0.99 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                  transition: { duration: 0.24, ease: EDITORIAL_EASE },
-                }}
-                exit={{
-                  opacity: 0,
-                  y: -6,
-                  scale: 0.99,
-                  transition: { duration: 0.16, ease: EDITORIAL_EXIT_EASE },
-                }}
-                className="bg-[#111110] dark:bg-[#161619] text-[#F5F5F2] rounded-sm p-4 flex items-center justify-between gap-4 border border-[#2C2C34]"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="rounded-xl border border-[#8CE02C]/50 bg-[#FFFCF5] dark:bg-[#0D1B12] px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
               >
-                <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF] flex items-center justify-center shrink-0">
-                    <Bell className="w-4 h-4 text-white dark:text-[#09090B]" />
+                <div className="flex items-center gap-2 min-w-0">
+                  <Bell className="w-3.5 h-3.5 text-[#1B6B38] dark:text-[#8CE02C] shrink-0" />
+                  <span className="font-semibold">{toastNotice.title}</span>
+                  <span className="text-[#5D7060] dark:text-[#96AD9B] truncate">
+                    {toastNotice.body}
                   </span>
-                  <div>
-                    <div className="text-xs font-bold">{pushBanner.title}</div>
-                    <div className="text-[11px] text-[#A4A4AE] mt-0.5">{pushBanner.body}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setToastNotice(null)}
+                  className="p-1 opacity-60 hover:opacity-100 cursor-pointer"
+                  aria-label="Fechar notificação"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Non-blocking Pluggy Sync Status Banner */}
+          <AnimatePresence initial={false}>
+            {syncFeedback && (
+              <motion.div
+                key="sync-feedback"
+                role="status"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
+                exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
+                className={`rounded-xl border px-4 py-3 flex items-start justify-between gap-3 text-sm ${
+                  syncFeedback.tone === 'error'
+                    ? 'bg-red-50/85 dark:bg-red-950/30 border-red-200 dark:border-red-900/50 text-red-900 dark:text-red-200'
+                    : syncFeedback.tone === 'warning'
+                      ? 'bg-[#FFF5DF] dark:bg-amber-950/30 border-[#F4A91E]/60 dark:border-amber-800/60 text-[#7A4B00] dark:text-amber-200'
+                      : syncFeedback.tone === 'success'
+                        ? 'bg-[#EEF7E4] dark:bg-[#13261A] border-[#8CE02C]/60 dark:border-[#8CE02C]/35 text-[#0F3D22] dark:text-[#FBF6EA]'
+                        : 'bg-[#FFFCF5] dark:bg-[#0D1B12] border-[#E4DAC2] dark:border-[#1C3323] text-[#0F3D22] dark:text-[#FBF6EA]'
+                }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  {syncFeedback.tone === 'error' || syncFeedback.tone === 'warning' ? (
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-[#B87308] dark:text-[#FBBF24]" />
+                  ) : syncFeedback.tone === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-[#1B6B38] dark:text-[#8CE02C]" />
+                  ) : (
+                    <Clock className="w-4 h-4 mt-0.5 shrink-0 text-[#4B6350] dark:text-[#96AD9B]" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-semibold text-xs sm:text-sm">{syncFeedback.title}</div>
+                    {syncFeedback.detail && (
+                      <div className="text-xs opacity-85 mt-0.5">{syncFeedback.detail}</div>
+                    )}
+                    {syncFeedback.reconnectItemId && syncFeedback.reconnectSlot && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openPluggyConnect(
+                            syncFeedback.reconnectSlot!,
+                            syncFeedback.reconnectItemId
+                          )
+                        }
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold underline underline-offset-2 cursor-pointer"
+                      >
+                        Abrir Pluggy Connect para corrigir →
+                      </button>
+                    )}
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setPushBanner(null)}
-                  aria-label="Dispensar notificação"
-                  className="text-[#8E8E96] hover:text-white p-1 cursor-pointer"
+                  onClick={() => setSyncFeedback(null)}
+                  aria-label="Fechar aviso"
+                  className="p-1 opacity-60 hover:opacity-100 cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1450,199 +1030,646 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          {/* MAIN VIEW SWITCHER */}
-          <main>
-            <SlideViewTransition viewKey={activeSection}>
-              {activeSection === 'overview' && (
-                <OverviewView
-                  profile={profile}
-                  pluggyConnections={pluggyConnections}
-                  bills={bills}
-                  creditCards={creditCards}
-                  transactions={transactions}
-                  savingsGoals={savingsGoals}
-                  onToggleBillPaid={handleToggleBillPaid}
-                  onSettlePix={handleSettlePix}
-                  onEditSalaryClick={() => navigateTo('income')}
-                  onOpenInvoiceModal={(card) => setSelectedCardForInvoice(card)}
-                  onOpenAddBillModal={(cat) => {
-                    setAddBillDefaultCat(cat || 'house');
-                    setIsAddBillOpen(true);
-                  }}
-                  onNavigateToCards={() => navigateTo('cards')}
-                  onNavigateSection={(sec) => navigateTo(sec)}
-                  onQuickSyncPluggy={handleQuickSyncAllPluggy}
-                  onOpenCopilot={() => setIsVoiceStudioOpen(true)}
-                />
-              )}
+          {/* Active View Router via Icon Navigation */}
+          <SlideViewTransition viewKey={activeSection}>
+            {activeSection === 'overview' && (
+              <div className="space-y-8">
+                {/* 1. SALDO TOTAL CONSOLIDADO + MASCOTE TAPIOCA PAY */}
+                <motion.section
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EDITORIAL_EASE } }}
+                  className="bento-card rounded-2xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] p-6 sm:p-8"
+                >
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="flex items-center gap-5 min-w-0">
+                      {/* Tapioca Folded Mascot — visible on dashboard, gentle bounce while syncing */}
+                      <motion.div
+                        animate={
+                          syncingTarget !== null
+                            ? { y: [0, -6, 0] }
+                            : { y: 0 }
+                        }
+                        transition={
+                          syncingTarget !== null
+                            ? { repeat: Infinity, duration: 1.1, ease: 'easeInOut' }
+                            : { duration: 0.2 }
+                        }
+                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#EFE7D4]/80 dark:bg-[#13261A] border border-[#E4DAC2] dark:border-[#1C3323] p-1.5 flex items-center justify-center shrink-0"
+                      >
+                        <img
+                          src={
+                            syncingTarget !== null
+                              ? '/assets/aistudio/Mascote_Tapioca_Fofinho_Saltitante_0e9d3113.png'
+                              : '/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png'
+                          }
+                          alt="Mascote Tapioca Pay"
+                          className="w-full h-full object-contain"
+                        />
+                      </motion.div>
 
-              {activeSection === 'cashflow' && (
-                <CashFlowReportsView
-                  profile={profile}
-                  bills={bills}
-                  transactions={transactions}
-                  budgetAlerts={budgetAlerts}
-                  onApplySavingsSuggestion={handleApplySavingsSuggestion}
-                  onTriggerPushNotification={triggerPushNotification}
-                />
-              )}
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#4B6350] dark:text-[#96AD9B]">
+                          <span>Saldo total consolidado</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                syncingTarget !== null
+                                  ? 'bg-[#F4A91E] animate-pulse'
+                                  : connectedSlots.length > 0
+                                    ? 'bg-[#1B6B38] dark:bg-[#8CE02C]'
+                                    : 'bg-[#8E9B8F]'
+                              }`}
+                            />
+                            <span>
+                              {syncingTarget !== null
+                                ? 'Sincronizando...'
+                                : `${connectedSlots.length} de 2 contas conectadas`}
+                            </span>
+                          </span>
+                        </div>
 
-              {activeSection === 'cards' && (
-                <CardsPluggyView
-                  profile={profile}
-                  pluggyConnections={pluggyConnections}
-                  creditCards={creditCards}
-                  transactions={transactions}
-                  onSyncPluggyInstitution={handleSyncPluggyInstitution}
-                  onDisconnectSlot={handleDisconnectPluggySlot}
-                  onOpenInvoiceModal={(card) => setSelectedCardForInvoice(card)}
-                  onRefreshWorkspace={fetchWorkspace}
-                  clientUserId={userEmail || 'alanpires.contato@gmail.com'}
-                />
-              )}
+                        {isInitialLoading ? (
+                          <div className="h-11 w-52 rounded-lg bg-[#EFE7D4] dark:bg-[#13261A] animate-pulse" />
+                        ) : (
+                          <div className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F3D22] dark:text-[#FBF6EA]">
+                            <NumberTicker
+                              value={totalConsolidatedBalance}
+                              prefix="R$ "
+                              centsClassName="text-[0.56em] font-semibold text-[#5D7060] dark:text-[#96AD9B]"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
 
-              {activeSection === 'house' && (
-                <IncomeAndHouseSettingsView
-                  profile={profile}
-                  bills={bills}
-                  mode="house_bills"
-                  onUpdateProfile={handleUpdateProfile}
-                  onToggleBillPaid={handleToggleBillPaid}
-                  onSettlePix={handleSettlePix}
-                  onDeleteBill={handleDeleteBill}
-                  onOpenAddBillModal={(cat) => {
-                    setAddBillDefaultCat(cat || 'house');
-                    setIsAddBillOpen(true);
-                  }}
-                />
-              )}
+                    <div className="text-left md:text-right space-y-1.5 shrink-0">
+                      <div className="text-xs font-medium text-[#4B6350] dark:text-[#96AD9B] flex md:justify-end items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#B87308] dark:text-[#FBBF24] shrink-0" />
+                        <span className="font-mono-num">
+                          Última atualização: {formatPtBrTimestamp(latestSyncIso)}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#5D7060] dark:text-[#96AD9B] flex md:justify-end items-center gap-1">
+                        <Info className="w-3 h-3 shrink-0" />
+                        <span>Em Open Finance, novas transações podem levar até 24h.</span>
+                      </p>
+                    </div>
+                  </div>
+                </motion.section>
 
-              {activeSection === 'savings' && (
-                <SavingsGoalsView
-                  goals={savingsGoals}
-                  onCreateGoal={handleCreateGoal}
-                  onContributeGoal={handleContributeGoal}
-                />
-              )}
-
-              {activeSection === 'income' && (
-                <IncomeAndHouseSettingsView
-                  profile={profile}
-                  bills={bills}
-                  mode="income"
-                  onUpdateProfile={handleUpdateProfile}
-                  onToggleBillPaid={handleToggleBillPaid}
-                  onSettlePix={handleSettlePix}
-                  onDeleteBill={handleDeleteBill}
-                  onOpenAddBillModal={(cat) => {
-                    setAddBillDefaultCat(cat || 'house');
-                    setIsAddBillOpen(true);
-                  }}
-                />
-              )}
-
-              {activeSection === 'workspace' && (
-                <WorkspaceHubView
-                  profile={profile}
-                  bills={bills}
-                  isAuthenticated={isAuthenticated}
-                  onRequestGoogleSignIn={handleGoogleLogin}
-                />
-              )}
-            </SlideViewTransition>
-          </main>
-        </div>
-
-        {/* MOBILE BOTTOM TAB BAR (< lg) — 5 destinations with Klein Cobalt indicator */}
-        <nav
-          aria-label="Navegação rápida mobile"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-[56px] pb-safe bg-[#FAFAF8]/95 dark:bg-[#09090B]/95 backdrop-blur-xl border-t border-[#E2E2DC] dark:border-[#242429] grid grid-cols-5 items-center px-1"
-        >
-          {(
-            [
-              { id: 'overview', label: 'Resumo', icon: <LayoutGrid className="w-4 h-4" /> },
-              { id: 'cards', label: 'Pluggy', icon: <CreditCard className="w-4 h-4" /> },
-              { id: 'cashflow', label: 'Fluxo', icon: <ArrowLeftRight className="w-4 h-4" /> },
-              { id: 'savings', label: 'Reserva', icon: <PiggyBank className="w-4 h-4" /> },
-            ] as const
-          ).map((tab) => {
-            const isActive = activeSection === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => navigateTo(tab.id)}
-                className={`relative h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
-                  isActive
-                    ? 'text-[#1D4ED8] dark:text-[#6088FF] font-bold'
-                    : 'text-[#5A5A54] dark:text-[#8E8E96]'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="mobile-tab-indicator"
-                    transition={EDITORIAL_SPRING}
-                    className="absolute top-0 left-3 right-3 h-[2px] bg-[#1D4ED8] dark:bg-[#6088FF]"
-                  />
-                )}
-                {tab.id === 'cards' ? (
-                  <div className="relative">
-                    {tab.icon}
-                    <span className="absolute -top-1 -right-2.5 text-[9px] font-mono-num font-bold text-[#1D4ED8] dark:text-[#6088FF]">
-                      {connectedPluggyCount}/2
+                {/* 2. AS 2 CONTAS DO CASAL (ALAN E LARISSA) */}
+                <section aria-labelledby="accounts-heading" className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2
+                      id="accounts-heading"
+                      className="text-sm font-bold text-[#0F3D22] dark:text-[#FBF6EA]"
+                    >
+                      Contas conectadas
+                    </h2>
+                    <span className="text-xs text-[#5D7060] dark:text-[#96AD9B]">
+                      Sincronização diária automática via Pluggy
                     </span>
                   </div>
-                ) : (
-                  tab.icon
-                )}
-                <span>{tab.label}</span>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {accountSlots.map((slot, idx) => {
+                      const isConnected = slot.status === 'connected' && Boolean(slot.itemId);
+                      const isThisSyncing =
+                        syncingTarget === slot.slot || (syncingTarget === 'all' && isConnected);
+                      const isOpeningThis = openingConnectSlot === slot.slot;
+                      const needsReconnect = Boolean(slot.needsReconnect);
+                      const isManageOpen = expandedManageSlot === slot.slot;
+
+                      const statusLabel = isThisSyncing
+                        ? 'Sincronizando...'
+                        : !isConnected
+                          ? 'Não conectada'
+                          : needsReconnect
+                            ? slot.needsActionType === 'mfa'
+                              ? 'Aguardando MFA'
+                              : 'Credenciais expiradas'
+                            : slot.itemStatus === 'UPDATING'
+                              ? 'Sincronizando...'
+                              : 'Conectada';
+
+                      const statusDotClass = isThisSyncing
+                        ? 'bg-[#F4A91E] animate-pulse'
+                        : !isConnected
+                          ? 'bg-[#8E9B8F]'
+                          : needsReconnect
+                            ? 'bg-red-500'
+                            : 'bg-[#1B6B38] dark:bg-[#8CE02C]';
+
+                      return (
+                        <motion.article
+                          key={slot.slot}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: 0.24, delay: idx * 0.05, ease: EDITORIAL_EASE },
+                          }}
+                          className="bento-card rounded-2xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] p-5 sm:p-6 flex flex-col justify-between gap-5"
+                        >
+                          {/* Card Header */}
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <BankEmblem institution={slot.institutionName || slot.ownerName} />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <h3 className="text-sm font-bold text-[#0F3D22] dark:text-[#FBF6EA] truncate">
+                                    {slot.ownerName.split(' ')[0]}
+                                  </h3>
+                                  <span className="text-[11px] text-[#5D7060] dark:text-[#96AD9B]">
+                                    {slot.slot === 'user' ? 'Titular' : 'Parceira'}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#4B6350] dark:text-[#96AD9B] truncate mt-0.5">
+                                  {isConnected
+                                    ? slot.institutionName
+                                    : 'Aguardando conexão Open Finance'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 text-xs font-medium text-[#0F3D22] dark:text-[#FBF6EA] shrink-0">
+                              <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+                              <span>{statusLabel}</span>
+                            </div>
+                          </div>
+
+                          {/* Real Balance & Accounts */}
+                          <div className="space-y-2">
+                            <div className="text-2xl font-extrabold tracking-tight text-[#0F3D22] dark:text-[#FBF6EA]">
+                              {isConnected ? (
+                                <NumberTicker
+                                  value={slot.totalBalance}
+                                  prefix="R$ "
+                                  centsClassName="text-[0.6em] font-semibold text-[#5D7060] dark:text-[#96AD9B]"
+                                />
+                              ) : (
+                                <span className="text-[#C7BCA3] dark:text-[#2D4535] font-display-num">
+                                  R$ —
+                                </span>
+                              )}
+                            </div>
+
+                            {isConnected && (
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5D7060] dark:text-[#96AD9B]">
+                                <span className="font-mono-num">
+                                  Sync: {formatPtBrTimestamp(slot.lastUpdatedAt || slot.lastSyncAt)}
+                                </span>
+                                {slot.creditInvoiceTotal && slot.creditInvoiceTotal > 0 ? (
+                                  <span className="font-mono-num text-[#B87308] dark:text-[#FBBF24] font-semibold">
+                                    Fatura: R$ {formatBRL(slot.creditInvoiceTotal)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            )}
+
+                            {isConnected && slot.accounts && slot.accounts.length > 0 && (
+                              <div className="pt-2 space-y-1 border-t border-[#EFE7D4] dark:border-[#1C3323]">
+                                {slot.accounts.slice(0, 3).map((acc) => (
+                                  <div
+                                    key={acc.id}
+                                    className="flex items-center justify-between text-xs text-[#4B6350] dark:text-[#96AD9B]"
+                                  >
+                                    <span className="truncate pr-2">{acc.name}</span>
+                                    <span className="font-mono-num text-[#0F3D22] dark:text-[#FBF6EA] font-medium shrink-0">
+                                      R$ {formatBRL(Math.abs(acc.balance))}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Contextual Actions */}
+                          <div className="space-y-3 pt-1">
+                            <div className="flex items-center justify-between gap-2">
+                              {!isConnected ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openPluggyConnect(slot.slot)}
+                                  disabled={isOpeningThis}
+                                  className="h-9 px-3.5 rounded-xl bg-[#0F3D22] hover:bg-[#175430] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] text-[#FFFCF5] dark:text-[#07110B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                >
+                                  <Link2 className="w-3.5 h-3.5 text-[#8CE02C] dark:text-[#07110B]" />
+                                  <span>{isOpeningThis ? 'Abrindo...' : 'Conectar conta'}</span>
+                                </button>
+                              ) : needsReconnect ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openPluggyConnect(slot.slot, slot.itemId)}
+                                  disabled={isOpeningThis}
+                                  className="h-9 px-3.5 rounded-xl bg-[#F4A91E] hover:bg-[#D9910F] text-[#0F3D22] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                >
+                                  <AlertCircle className="w-3.5 h-3.5" />
+                                  <span>{isOpeningThis ? 'Abrindo...' : 'Reconectar / MFA'}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleManualSync(slot.slot)}
+                                  disabled={syncingTarget !== null}
+                                  className="h-8 px-3 rounded-xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#F7F2E6] dark:bg-[#13261A] hover:border-[#8CE02C] text-xs font-semibold text-[#0F3D22] dark:text-[#FBF6EA] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                >
+                                  <RefreshCw
+                                    className={`w-3.5 h-3.5 text-[#1B6B38] dark:text-[#8CE02C] ${
+                                      isThisSyncing ? 'animate-spin' : ''
+                                    }`}
+                                  />
+                                  <span>{isThisSyncing ? 'Sincronizando...' : 'Atualizar'}</span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setExpandedManageSlot(isManageOpen ? null : slot.slot);
+                                  setUuidInput('');
+                                }}
+                                className="h-8 px-2.5 rounded-lg text-xs text-[#5D7060] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA] inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <span>Gerenciar</span>
+                                {isManageOpen ? (
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+
+                            <AnimatePresence initial={false}>
+                              {isManageOpen && (
+                                <motion.div
+                                  initial={{ opacity: 0, height: 0 }}
+                                  animate={{ opacity: 1, height: 'auto' }}
+                                  exit={{ opacity: 0, height: 0 }}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="pt-3 border-t border-[#EFE7D4] dark:border-[#1C3323] space-y-2.5">
+                                    <form
+                                      onSubmit={(e) => handleLinkUuid(e, slot.slot)}
+                                      className="flex items-center gap-2"
+                                    >
+                                      <input
+                                        type="text"
+                                        value={uuidInput}
+                                        onChange={(e) => setUuidInput(e.target.value)}
+                                        placeholder="Vincular Item ID (UUID Pluggy)"
+                                        className="flex-1 min-w-0 h-8 px-2.5 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#F7F2E6] dark:bg-[#07110B] text-xs font-mono-num text-[#0F3D22] dark:text-[#FBF6EA] placeholder:text-[#8E9B8F]"
+                                      />
+                                      <button
+                                        type="submit"
+                                        disabled={syncingTarget !== null}
+                                        className="h-8 px-3 rounded-lg bg-[#0F3D22] dark:bg-[#8CE02C] text-[#FFFCF5] dark:text-[#07110B] text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-60"
+                                      >
+                                        Salvar
+                                      </button>
+                                    </form>
+
+                                    {isConnected && (
+                                      <div className="flex items-center justify-between text-[11px] text-[#5D7060] dark:text-[#96AD9B]">
+                                        <span className="font-mono-num truncate pr-2">
+                                          ID: {slot.itemId}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDisconnectSlot(slot.slot)}
+                                          disabled={disconnectingSlot === slot.slot}
+                                          className="text-red-600 dark:text-red-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                                        >
+                                          <Unlink className="w-3 h-3" />
+                                          <span>
+                                            {disconnectingSlot === slot.slot
+                                              ? 'Removendo...'
+                                              : 'Desconectar'}
+                                          </span>
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        </motion.article>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* 3. ÚLTIMAS MOVIMENTAÇÕES REAIS */}
+                <section
+                  aria-labelledby="transactions-heading"
+                  className="bento-card rounded-2xl border border-[#E4DAC2] dark:border-[#1C3323] bg-[#FFFCF5] dark:bg-[#0D1B12] overflow-hidden"
+                >
+                  <div className="p-5 sm:p-6 border-b border-[#EFE7D4] dark:border-[#1C3323] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h2
+                        id="transactions-heading"
+                        className="text-sm font-bold text-[#0F3D22] dark:text-[#FBF6EA]"
+                      >
+                        Últimas movimentações
+                      </h2>
+                      <p className="text-xs text-[#5D7060] dark:text-[#96AD9B] mt-0.5">
+                        {realTransactions.length}{' '}
+                        {realTransactions.length === 1
+                          ? 'lançamento real'
+                          : 'lançamentos reais'}{' '}
+                        via Pluggy · atualização bancária em até 24h
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                      {/* Owner Filter */}
+                      <div
+                        role="group"
+                        aria-label="Filtrar movimentações por pessoa"
+                        className="inline-flex p-0.5 rounded-lg bg-[#EFE7D4] dark:bg-[#13261A] border border-[#E4DAC2] dark:border-[#1C3323]"
+                      >
+                        {(
+                          [
+                            { id: 'all', label: 'Casal' },
+                            { id: 'user', label: profile.displayName.split(' ')[0] || 'Alan' },
+                            { id: 'partner', label: profile.partnerName.split(' ')[0] || 'Larissa' },
+                          ] as const
+                        ).map((opt) => {
+                          const active = ownerFilter === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                setOwnerFilter(opt.id);
+                                setVisibleLimit(15);
+                              }}
+                              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                                active
+                                  ? 'bg-[#FFFCF5] dark:bg-[#0D1B12] text-[#0F3D22] dark:text-[#8CE02C] shadow-xs'
+                                  : 'text-[#5D7060] dark:text-[#96AD9B] hover:text-[#0F3D22] dark:hover:text-[#FBF6EA]'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Search Input */}
+                      <div className="relative flex-1 sm:w-52">
+                        <Search className="w-3.5 h-3.5 text-[#5D7060] dark:text-[#96AD9B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="search"
+                          value={searchQuery}
+                          onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setVisibleLimit(15);
+                          }}
+                          placeholder="Buscar..."
+                          aria-label="Buscar movimentações"
+                          className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#E4DAC2] dark:border-[#1C3323] bg-[#F7F2E6] dark:bg-[#07110B] text-xs text-[#0F3D22] dark:text-[#FBF6EA] placeholder:text-[#8E9B8F]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {isInitialLoading ? (
+                    <div className="p-6 space-y-3">
+                      {[0, 1, 2, 3].map((row) => (
+                        <div
+                          key={row}
+                          className="h-11 rounded-lg bg-[#EFE7D4]/70 dark:bg-[#13261A] animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  ) : visibleTransactions.length === 0 ? (
+                    <div className="px-6 py-12 text-center flex flex-col items-center gap-3">
+                      <EmptyStateVaultIllustration className="w-20 h-20" />
+                      <p className="text-sm font-semibold text-[#0F3D22] dark:text-[#FBF6EA]">
+                        {searchQuery || ownerFilter !== 'all'
+                          ? 'Nenhuma movimentação encontrada para este filtro.'
+                          : 'Nenhuma movimentação importada ainda.'}
+                      </p>
+                      <p className="text-xs text-[#5D7060] dark:text-[#96AD9B] max-w-md mx-auto">
+                        Conecte uma conta via Pluggy ou clique em &ldquo;Atualizar agora&rdquo;. Em
+                        Open Finance, transações recentes podem levar até 24h para aparecer.
+                      </p>
+                      {connectedSlots.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => openPluggyConnect('user')}
+                          className="mt-1 h-9 px-4 rounded-xl bg-[#0F3D22] hover:bg-[#175430] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] text-[#FFFCF5] dark:text-[#07110B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Link2 className="w-3.5 h-3.5 text-[#8CE02C] dark:text-[#07110B]" />
+                          <span>Conectar primeira conta</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="divide-y divide-[#EFE7D4] dark:divide-[#1C3323]">
+                        {visibleTransactions.map((tx) => {
+                          const isCredit = tx.type === 'CREDIT' || isIncomeTransaction(tx);
+                          const ownerShort =
+                            (tx.owner || 'user') === 'partner'
+                              ? profile.partnerName.split(' ')[0] || 'Larissa'
+                              : profile.displayName.split(' ')[0] || 'Alan';
+
+                          return (
+                            <div
+                              key={tx.id}
+                              className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-[#F7F2E6]/65 dark:hover:bg-[#13261A]/60 transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                    isCredit
+                                      ? 'bg-[#EEF7E4] dark:bg-[#13261A] text-[#1B6B38] dark:text-[#8CE02C]'
+                                      : 'bg-[#EFE7D4] dark:bg-[#13261A] text-[#5D7060] dark:text-[#96AD9B]'
+                                  }`}
+                                >
+                                  {isCredit ? (
+                                    <ArrowDownLeft className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <ArrowUpRight className="w-3.5 h-3.5" />
+                                  )}
+                                </span>
+
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-[#0F3D22] dark:text-[#FBF6EA] truncate">
+                                    {cleanTxDescription(tx.description)}
+                                  </div>
+                                  <div className="text-xs text-[#5D7060] dark:text-[#96AD9B] flex items-center gap-1.5 truncate">
+                                    <span className="font-mono-num">{formatShortDate(tx.date)}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="truncate">{tx.accountName}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{ownerShort}</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div
+                                className={`text-sm font-bold font-mono-num whitespace-nowrap shrink-0 ${
+                                  isCredit
+                                    ? 'text-[#1B6B38] dark:text-[#8CE02C]'
+                                    : 'text-[#0F3D22] dark:text-[#FBF6EA]'
+                                }`}
+                              >
+                                {isCredit ? '+' : '-'} R$ {formatBRL(Math.abs(tx.amount))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {realTransactions.length > visibleLimit && (
+                        <div className="px-6 py-3.5 border-t border-[#EFE7D4] dark:border-[#1C3323] text-center">
+                          <button
+                            type="button"
+                            onClick={() => setVisibleLimit((prev) => prev + 25)}
+                            className="text-xs font-semibold text-[#1B6B38] dark:text-[#8CE02C] hover:underline cursor-pointer"
+                          >
+                            Mostrar mais ({realTransactions.length - visibleLimit} restantes)
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {activeSection === 'cashflow' && (
+              <CashFlowReportsView
+                profile={profile}
+                bills={bills}
+                transactions={transactions}
+                budgetAlerts={budgetAlerts}
+                onApplySavingsSuggestion={handleApplySavingsSuggestion}
+                onTriggerPushNotification={triggerPushNotification}
+              />
+            )}
+
+            {activeSection === 'cards' && (
+              <CardsPluggyView
+                profile={profile}
+                pluggyConnections={accountSlots}
+                creditCards={creditCards}
+                transactions={transactions}
+                onSyncPluggyInstitution={handleSyncPluggyInstitutionFromCards}
+                onDisconnectSlot={handleDisconnectSlot}
+                onOpenInvoiceModal={(card) => setSelectedInvoiceCard(card)}
+                onRefreshWorkspace={fetchWorkspace}
+                clientUserId={userEmail || 'alanpires.contato@gmail.com'}
+              />
+            )}
+
+            {activeSection === 'house' && (
+              <IncomeAndHouseSettingsView
+                profile={profile}
+                bills={bills}
+                mode="house_bills"
+                onUpdateProfile={handleUpdateProfile}
+                onToggleBillPaid={handleToggleBillPaid}
+                onSettlePix={handleSettlePix}
+                onDeleteBill={handleDeleteBill}
+                onOpenAddBillModal={(cat) => {
+                  setAddBillCategory(cat || 'house');
+                  setIsAddBillOpen(true);
+                }}
+              />
+            )}
+
+            {activeSection === 'savings' && (
+              <SavingsGoalsView
+                goals={savingsGoals}
+                onCreateGoal={handleCreateGoal}
+                onContributeGoal={handleContributeGoal}
+              />
+            )}
+
+            {activeSection === 'income' && (
+              <IncomeAndHouseSettingsView
+                profile={profile}
+                bills={bills}
+                mode="income"
+                onUpdateProfile={handleUpdateProfile}
+                onToggleBillPaid={handleToggleBillPaid}
+                onSettlePix={handleSettlePix}
+                onDeleteBill={handleDeleteBill}
+                onOpenAddBillModal={(cat) => {
+                  setAddBillCategory(cat || 'house');
+                  setIsAddBillOpen(true);
+                }}
+              />
+            )}
+
+            {activeSection === 'workspace' && (
+              <WorkspaceHubView
+                profile={profile}
+                bills={bills}
+                isAuthenticated={isAuthenticated}
+                onRequestGoogleSignIn={handleGoogleLogin}
+              />
+            )}
+          </SlideViewTransition>
+        </main>
+
+        {/* Mobile Bottom Icon Bar (compact, thumb-friendly, all 7 sections accessible) */}
+        <nav
+          aria-label="Navegação móvel"
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#F7F2E6]/95 dark:bg-[#07110B]/95 backdrop-blur-md border-t border-[#E4DAC2] dark:border-[#1C3323] px-2 flex items-center justify-around"
+        >
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSection(item.id)}
+                aria-label={item.label}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center min-w-[44px] h-11 rounded-xl transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#8CE02C] text-[#07110B]'
+                    : 'text-[#4B6350] dark:text-[#96AD9B]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="text-[9px] font-bold leading-none mt-0.5">{item.shortLabel}</span>
               </button>
             );
           })}
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className={`relative h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
-              isInCoupleGroup
-                ? 'text-[#1D4ED8] dark:text-[#6088FF] font-bold'
-                : 'text-[#5A5A54] dark:text-[#8E8E96]'
-            }`}
-          >
-            {isInCoupleGroup && (
-              <motion.span
-                layoutId="mobile-tab-indicator"
-                transition={EDITORIAL_SPRING}
-                className="absolute top-0 left-3 right-3 h-[2px] bg-[#1D4ED8] dark:bg-[#6088FF]"
-              />
-            )}
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>Mais</span>
-          </button>
         </nav>
 
-        {/* MODALS */}
+        {/* Preserved Interactive Modals & AI Copilot */}
         <AddBillModal
           isOpen={isAddBillOpen}
-          defaultCategory={addBillDefaultCat}
-          partnerName={profile.partnerName}
+          defaultCategory={addBillCategory}
+          partnerName={profile.partnerName || 'Larissa Ferraz'}
           onClose={() => setIsAddBillOpen(false)}
           onCreateBill={handleCreateBill}
         />
 
         <InvoiceModal
-          card={selectedCardForInvoice}
+          card={selectedInvoiceCard}
           transactions={transactions}
-          onClose={() => setSelectedCardForInvoice(null)}
+          onClose={() => setSelectedInvoiceCard(null)}
         />
 
         <VoiceAssistantWidget
-          isOpen={isVoiceStudioOpen}
-          onClose={() => setIsVoiceStudioOpen(false)}
+          isOpen={isVoiceOpen}
+          onClose={() => setIsVoiceOpen(false)}
           profile={profile}
           bills={bills}
           onWorkspaceMutated={fetchWorkspace}
-          onNavigateSection={navigateTo}
+          onNavigateSection={(sec) => setActiveSection(sec)}
         />
 
         <CommandPaletteModal
@@ -1652,13 +1679,13 @@ export default function App() {
           transactions={transactions}
           darkMode={darkMode}
           onToggleTheme={() => setDarkMode((prev) => !prev)}
-          onNavigate={navigateTo}
+          onNavigate={(sec) => setActiveSection(sec)}
           onOpenNewBill={() => {
-            setAddBillDefaultCat('house');
+            setAddBillCategory('house');
             setIsAddBillOpen(true);
           }}
-          onOpenCopilot={() => setIsVoiceStudioOpen(true)}
-          onQuickSyncPluggy={handleQuickSyncAllPluggy}
+          onOpenCopilot={() => setIsVoiceOpen(true)}
+          onQuickSyncPluggy={() => handleManualSync('all')}
         />
       </div>
     </MotionConfig>

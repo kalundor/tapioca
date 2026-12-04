@@ -75,36 +75,36 @@ export function SavingsGoalsView({
   return (
     <div className="tp-stagger space-y-6">
       {/* OPEN SWISS BROADSHEET MASTHEAD */}
-      <header className="border-t-2 border-[#111110] dark:border-[#F5F5F2] border-b border-b-[#E2E2DC] dark:border-b-[#242429] pt-5 pb-5">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A5A54] dark:text-[#8E8E96]">
+      <header className="border-t-2 border-[#0B130F] dark:border-[#8CE02C] border-b border-b-[#E2D8C2] dark:border-b-[#1B2820] pt-5 pb-5">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5D4D] dark:text-[#8B9B8E]">
           Patrimônio &amp; Liquidez · 100% CDI
         </div>
-        <h1 className="font-broadsheet text-3xl sm:text-4xl font-semibold text-[#111110] dark:text-[#F5F5F2] tracking-[-0.025em] mt-1">
+        <h1 className="font-broadsheet text-3xl sm:text-4xl font-bold text-[#0B130F] dark:text-[#F2F6F0] tracking-[-0.03em] mt-1">
           Reservas &amp;{' '}
-          <span className="font-accent-serif font-normal text-[#1D4ED8] dark:text-[#6088FF]">
+          <span className="text-[#3F8A0E] dark:text-[#8CE02C]">
             Metas do Casal
           </span>
         </h1>
-        <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
+        <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1.5">
           Acompanhe CDBs de liquidez diária, aportes mensais programados e objetivos compartilhados
         </p>
       </header>
 
       {/* UNIFIED HAIRLINE SUMMARY STRIP */}
       <SpotlightBento className="overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E2DC] dark:divide-[#242429]">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2D8C2] dark:divide-[#1B2820]">
           <div className="p-5 sm:p-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A5A54] dark:text-[#8E8E96]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F5D4D] dark:text-[#8B9B8E]">
               Patrimônio Acumulado (CDB + Contas)
             </div>
-            <div className="font-display-num text-3xl font-bold text-[#111110] dark:text-[#F5F5F2] mt-2 tabular-nums">
+            <div className="font-display-num text-3xl font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-2 tabular-nums">
               <NumberTicker
                 value={totalSaved}
                 prefix="R$ "
                 centsClassName="text-[0.58em] font-medium opacity-60"
               />
             </div>
-            <div className="text-[11px] text-[#0F766E] dark:text-[#2DD4BF] font-semibold mt-1.5 flex items-center gap-1">
+            <div className="text-xs font-display-num text-[#0F766E] dark:text-[#2DD4BF] font-semibold mt-1.5 flex items-center gap-1 tabular-nums">
               <ArrowUpRight className="w-3.5 h-3.5" />
               <span>
                 {overallPct}% da meta de R$ {formatBRL(totalTarget)}
@@ -113,10 +113,10 @@ export function SavingsGoalsView({
           </div>
 
           <div className="p-5 sm:p-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A5A54] dark:text-[#8E8E96]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F5D4D] dark:text-[#8B9B8E]">
               Aporte Mensal Programado
             </div>
-            <div className="font-display-num text-3xl font-bold text-[#1D4ED8] dark:text-[#6088FF] mt-2 tabular-nums">
+            <div className="font-display-num text-3xl font-bold text-[#3F8A0E] dark:text-[#8CE02C] mt-2 tabular-nums">
               <NumberTicker
                 value={totalMonthly}
                 prefix="R$ "
@@ -124,19 +124,19 @@ export function SavingsGoalsView({
                 centsClassName="text-[0.58em] font-medium opacity-60"
               />
             </div>
-            <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
+            <div className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1.5">
               Sincronizado automaticamente com contas Pluggy
             </div>
           </div>
 
           <div className="p-5 sm:p-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A5A54] dark:text-[#8E8E96]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F5D4D] dark:text-[#8B9B8E]">
               Rentabilidade Real
             </div>
             <div className="font-display-num text-3xl font-bold text-[#0F766E] dark:text-[#2DD4BF] mt-2 tabular-nums">
-              100% <span className="font-accent-serif font-normal text-2xl">CDI</span>
+              100% <span className="font-semibold text-2xl">CDI</span>
             </div>
-            <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] mt-1.5">
+            <div className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1.5">
               Liquidez diária em CDB &amp; RDB
             </div>
           </div>
@@ -165,16 +165,16 @@ export function SavingsGoalsView({
                       valuePct={pct}
                       size={52}
                       strokeWidth={4.5}
-                      trackColor="rgba(29,78,216,0.14)"
-                      fillColor="#1D4ED8"
+                      trackColor="rgba(86,173,23,0.16)"
+                      fillColor="#56AD17"
                       label={`${pct}%`}
-                      labelClassName="text-[#111110] dark:text-[#F5F5F2]"
+                      labelClassName="text-[#0B130F] dark:text-[#F2F6F0]"
                     />
                     <div className="min-w-0">
-                      <div className="text-xs text-[#5A5A54] dark:text-[#8E8E96] truncate">
+                      <div className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] truncate">
                         {goal.category} · Prazo: {goal.deadline}
                       </div>
-                      <h2 className="font-broadsheet text-lg font-semibold text-[#111110] dark:text-[#F5F5F2] mt-0.5 truncate">
+                      <h2 className="font-broadsheet text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-0.5 truncate">
                         {goal.title}
                       </h2>
                     </div>
@@ -184,14 +184,14 @@ export function SavingsGoalsView({
                     <button
                       type="button"
                       onClick={() => onContributeGoal(goal.id, quickSmall)}
-                      className="min-h-[36px] px-3 py-1.5 text-xs font-semibold font-mono-num text-[#111110] dark:text-[#F5F5F2] bg-[#FAFAF8] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] rounded-xs transition-colors whitespace-nowrap cursor-pointer"
+                      className="min-h-[36px] px-3 py-1.5 text-xs font-semibold font-display-num text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] rounded-lg transition-colors whitespace-nowrap cursor-pointer tabular-nums"
                     >
                       + R$ {quickSmall}
                     </button>
                     <button
                       type="button"
                       onClick={() => onContributeGoal(goal.id, quickLarge)}
-                      className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold font-mono-num text-white dark:text-[#09090B] bg-[#1D4ED8] dark:bg-[#6088FF] hover:bg-[#1E40AF] dark:hover:bg-[#4F78F5] rounded-xs transition-colors whitespace-nowrap cursor-pointer"
+                      className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold font-display-num text-white dark:text-[#0B130F] bg-[#0B130F] dark:bg-[#8CE02C] hover:bg-[#192820] dark:hover:bg-[#9AE83E] rounded-lg transition-colors whitespace-nowrap cursor-pointer tabular-nums"
                     >
                       + R$ {quickLarge}
                     </button>
@@ -200,7 +200,7 @@ export function SavingsGoalsView({
                       onClick={() =>
                         setCustomGoalId((prev) => (prev === goal.id ? null : goal.id))
                       }
-                      className="min-h-[36px] px-2.5 py-1.5 text-[11px] font-semibold text-[#5A5A54] dark:text-[#8E8E96] hover:text-[#111110] dark:hover:text-[#F5F5F2] rounded-xs transition-colors cursor-pointer"
+                      className="min-h-[36px] px-2.5 py-1.5 text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] hover:text-[#0B130F] dark:hover:text-[#F2F6F0] rounded-lg transition-colors cursor-pointer"
                     >
                       Outro
                     </button>
@@ -216,9 +216,9 @@ export function SavingsGoalsView({
                       await onContributeGoal(goal.id, val);
                       setCustomGoalId(null);
                     }}
-                    className="p-3 rounded-sm bg-[#FAFAF8] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] flex items-center gap-2 text-xs"
+                    className="p-3 rounded-xl bg-[#F5EFE3]/60 dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center gap-2 text-xs"
                   >
-                    <span className="text-[#5A5A54] dark:text-[#8E8E96] whitespace-nowrap">
+                    <span className="text-[#5F5D4D] dark:text-[#8B9B8E] whitespace-nowrap">
                       Aportar R$
                     </span>
                     <input
@@ -226,11 +226,11 @@ export function SavingsGoalsView({
                       step="0.01"
                       value={customAmountInput}
                       onChange={(e) => setCustomAmountInput(e.target.value)}
-                      className="w-28 px-2.5 py-1.5 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-white dark:bg-[#111113] text-[#111110] dark:text-[#F5F5F2] font-mono-num font-bold"
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#FFFCF5] dark:bg-[#0B120E] text-[#0B130F] dark:text-[#F2F6F0] font-display-num font-bold tabular-nums"
                     />
                     <button
                       type="submit"
-                      className="px-3.5 py-1.5 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF] text-white dark:text-[#09090B] font-semibold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#0B130F] dark:bg-[#8CE02C] text-white dark:text-[#0B130F] font-semibold cursor-pointer"
                     >
                       Confirmar
                     </button>
@@ -239,25 +239,25 @@ export function SavingsGoalsView({
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono-num text-base font-bold text-[#111110] dark:text-[#F5F5F2]">
+                    <span className="font-display-num text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                       R$ {formatBRL(goal.currentAmount)}{' '}
-                      <span className="text-xs text-[#5A5A54] dark:text-[#8E8E96] font-normal">
+                      <span className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] font-normal">
                         de R$ {formatBRL(goal.targetAmount)}
                       </span>
                     </span>
-                    <span className="font-mono-num font-bold text-[#1D4ED8] dark:text-[#6088FF]">
+                    <span className="font-display-num text-sm font-bold text-[#3F8A0E] dark:text-[#8CE02C] tabular-nums">
                       {pct}% concluído
                     </span>
                   </div>
 
-                  <div className="h-2 w-full bg-[#ECECE6] dark:bg-[#1D1D22] rounded-xs overflow-hidden">
+                  <div className="h-2 w-full bg-[#EDE5D3] dark:bg-[#111A14] rounded-sm overflow-hidden">
                     <div
                       style={{ width: `${pct}%` }}
-                      className="h-full bg-[#1D4ED8] dark:bg-[#6088FF] transition-all duration-300"
+                      className="h-full bg-[#56AD17] dark:bg-[#8CE02C] transition-all duration-300"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                     <span className="flex items-center gap-2">
                       <span>Aporte mensal: R$ {formatBRL(goal.monthlyContribution)}</span>
                       <span aria-hidden="true">·</span>
@@ -281,15 +281,15 @@ export function SavingsGoalsView({
           className="lg:col-span-4 p-5 sm:p-6"
         >
           <div className="flex items-center gap-2 mb-3">
-            <Target className="w-4 h-4 text-[#1D4ED8] dark:text-[#6088FF]" />
-            <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]">
+            <Target className="w-4 h-4 text-[#3F8A0E] dark:text-[#8CE02C]" />
+            <h2 className="font-broadsheet text-xl font-bold text-[#0B130F] dark:text-[#F2F6F0]">
               Nova Meta do Casal
             </h2>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
             <div>
-              <label className="block text-[#5A5A54] dark:text-[#8E8E96] mb-1">
+              <label className="block text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">
                 Nome da Meta
               </label>
               <input
@@ -297,16 +297,16 @@ export function SavingsGoalsView({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ex: Viagem, Casa, Reserva..."
-                className="w-full min-h-[40px] px-3 py-2 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2]"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0]"
               />
             </div>
 
             <div>
-              <label className="block text-[#5A5A54] dark:text-[#8E8E96] mb-1">Categoria</label>
+              <label className="block text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">Categoria</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2]"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0]"
               >
                 <option value="Nossa Casa">Nossa Casa &amp; Obra</option>
                 <option value="Segurança Financeira">Segurança Financeira</option>
@@ -317,7 +317,7 @@ export function SavingsGoalsView({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[#5A5A54] dark:text-[#8E8E96] mb-1">
+                <label className="block text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">
                   Valor Alvo (R$)
                 </label>
                 <input
@@ -325,11 +325,11 @@ export function SavingsGoalsView({
                   value={targetAmount}
                   onChange={(e) => setTargetAmount(e.target.value)}
                   placeholder="25000"
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2] font-mono-num"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0] font-display-num tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-[#5A5A54] dark:text-[#8E8E96] mb-1">
+                <label className="block text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">
                   Aporte Mensal (R$)
                 </label>
                 <input
@@ -337,20 +337,20 @@ export function SavingsGoalsView({
                   value={monthlyContribution}
                   onChange={(e) => setMonthlyContribution(e.target.value)}
                   placeholder="1500"
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2] font-mono-num"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0] font-display-num tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[#5A5A54] dark:text-[#8E8E96] mb-1">
+              <label className="block text-[#5F5D4D] dark:text-[#8B9B8E] mb-1">
                 Prazo Estimado
               </label>
               <input
                 type="text"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2]"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0]"
               />
             </div>
 
@@ -358,9 +358,9 @@ export function SavingsGoalsView({
 
             <ShimmerActionButton
               type="submit"
-              variant="cobalt"
+              variant="forest"
               disabled={submitting}
-              className="min-h-[42px] w-full py-2.5 text-xs font-semibold rounded-xs"
+              className="min-h-[42px] w-full py-2.5 text-xs font-semibold rounded-lg"
             >
               <Plus className="w-4 h-4" />
               <span>{submitting ? 'Salvando meta...' : 'Criar Meta Personalizada'}</span>

@@ -47,17 +47,17 @@ export const EXPENSE_CATEGORIES: Array<{
     id: 'moradia',
     label: 'Moradia & Casa (50%)',
     shortLabel: 'Moradia',
-    color: '#18181B',
-    bgClass: 'bg-[#18181B]',
-    dotClass: 'bg-[#18181B]',
+    color: '#0B130F',
+    bgClass: 'bg-[#0B130F]',
+    dotClass: 'bg-[#0B130F]',
   },
   {
     id: 'cartoes',
     label: 'Cartões & Faturas',
     shortLabel: 'Cartões',
-    color: '#1D4ED8',
-    bgClass: 'bg-[#1D4ED8]',
-    dotClass: 'bg-[#1D4ED8]',
+    color: '#56AD17',
+    bgClass: 'bg-[#56AD17]',
+    dotClass: 'bg-[#56AD17]',
   },
   {
     id: 'reserva',
@@ -79,9 +79,9 @@ export const EXPENSE_CATEGORIES: Array<{
     id: 'lazer',
     label: 'Dia a Dia & Saúde',
     shortLabel: 'Dia a Dia',
-    color: '#64748B',
-    bgClass: 'bg-[#64748B]',
-    dotClass: 'bg-[#64748B]',
+    color: '#736E5B',
+    bgClass: 'bg-[#736E5B]',
+    dotClass: 'bg-[#736E5B]',
   },
 ];
 
@@ -280,7 +280,7 @@ export function MonthlyExpenseExplorer({
         value: baseIncome,
         start: 0,
         end: baseIncome,
-        color: '#18181B',
+        color: '#0B130F',
         kind: 'income',
       },
     ];
@@ -406,22 +406,22 @@ export function MonthlyExpenseExplorer({
       className="p-4 sm:p-6"
     >
       {/* HEADER + CHART GENERATOR TOOLBAR */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-[#E2E2DC] dark:border-[#242429]">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-[#E2D8C2] dark:border-[#1B2820]">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center text-[#1D4ED8] dark:text-[#6088FF] shrink-0">
+          <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center text-[#3F8A0E] dark:text-[#8CE02C] shrink-0">
             <BarChart3 className="w-4 h-4" />
           </span>
           <div>
-            <h2 className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2] tracking-[-0.02em]">
+            <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0] tracking-[-0.02em]">
               Estúdio de Gráficos &amp; Série Histórica
             </h2>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96]">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
               Alterne entre 5 motores visuais, dê zoom ou exporte a planilha pronta para Excel
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
           <AnimatedSegmentedControl
             options={[
               { id: '12m', label: '12M' },
@@ -434,17 +434,17 @@ export function MonthlyExpenseExplorer({
             ariaLabel="Janela temporal"
           />
 
-          <div className="inline-flex items-center gap-0.5 bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] p-1 rounded-sm">
+          <div className="inline-flex items-center gap-0.5 bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] p-1 rounded-lg">
             <button
               type="button"
               onClick={handleZoomIn}
               aria-label="Aumentar zoom no gráfico"
               title="Zoom In (+)"
-              className="w-8 h-8 rounded-xs flex items-center justify-center text-[#111110] dark:text-[#D5D5D0] hover:bg-white dark:hover:bg-[#1E1E24] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-md flex items-center justify-center text-[#0B130F] dark:text-[#D5DFD8] hover:bg-[#FFFCF5] dark:hover:bg-[#1A291F] transition-colors cursor-pointer"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
-            <span className="font-mono-num text-[11px] font-bold text-[#111110] dark:text-[#F5F5F2] px-1">
+            <span className="font-display-num text-xs font-bold text-[#0B130F] dark:text-[#F2F6F0] px-1 tabular-nums">
               {Math.round(zoomScale * 100)}%
             </span>
             <button
@@ -452,7 +452,7 @@ export function MonthlyExpenseExplorer({
               onClick={handleZoomOut}
               aria-label="Diminuir zoom no gráfico"
               title="Zoom Out (-)"
-              className="w-8 h-8 rounded-xs flex items-center justify-center text-[#111110] dark:text-[#D5D5D0] hover:bg-white dark:hover:bg-[#1E1E24] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-md flex items-center justify-center text-[#0B130F] dark:text-[#D5DFD8] hover:bg-[#FFFCF5] dark:hover:bg-[#1A291F] transition-colors cursor-pointer"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
@@ -461,7 +461,7 @@ export function MonthlyExpenseExplorer({
               onClick={handleResetZoom}
               aria-label="Resetar zoom e filtros"
               title="Resetar Zoom e Filtros"
-              className="w-8 h-8 rounded-xs flex items-center justify-center text-[#5A5A54] hover:text-[#1D4ED8] dark:hover:text-[#6088FF] hover:bg-white dark:hover:bg-[#1E1E24] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F5D4D] hover:text-[#3F8A0E] dark:hover:text-[#8CE02C] hover:bg-[#FFFCF5] dark:hover:bg-[#1A291F] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -470,10 +470,10 @@ export function MonthlyExpenseExplorer({
           <button
             type="button"
             onClick={handleExportExcelCsv}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF] hover:bg-[#1E40AF] dark:hover:bg-[#4F78F5] text-white dark:text-[#09090B] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#0B130F] dark:bg-[#8CE02C] hover:bg-[#192820] dark:hover:bg-[#9AE83E] text-white dark:text-[#0B130F] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{csvExportedNotice ? 'Planilha Baixada ✓' : 'Exportar Excel (.csv)'}</span>
+            <span>{csvExportedNotice ? 'Planilha Baixada ✓' : 'Exportar Excel'}</span>
           </button>
         </div>
       </div>
@@ -491,17 +491,17 @@ export function MonthlyExpenseExplorer({
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar pb-0.5">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96] flex items-center gap-1 mr-1 shrink-0">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E] flex items-center gap-1 mr-1 shrink-0">
             <Filter className="w-3 h-3" /> Séries
           </span>
 
           <button
             type="button"
             onClick={() => setActiveCategories(EXPENSE_CATEGORIES.map((c) => c.id))}
-            className={`min-h-[30px] px-2.5 py-1 rounded-xs text-[11px] font-semibold border transition-all flex items-center gap-1 shrink-0 cursor-pointer ${
+            className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all flex items-center gap-1 shrink-0 cursor-pointer ${
               isAllCategoriesSelected
-                ? 'bg-[#111110] dark:bg-[#F5F5F2] text-[#FAFAF8] dark:text-[#09090B] border-[#111110] dark:border-[#F5F5F2]'
-                : 'bg-[#FAFAF8] dark:bg-[#161619] text-[#5A5A54] dark:text-[#8E8E96] border-[#E2E2DC] dark:border-[#242429]'
+                ? 'bg-[#0B130F] dark:bg-[#8CE02C] text-[#FFFCF5] dark:text-[#0B130F] border-[#0B130F] dark:border-[#8CE02C]'
+                : 'bg-[#F5EFE3]/60 dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820]'
             }`}
           >
             {isAllCategoriesSelected && <Check className="w-3 h-3" />}
@@ -518,18 +518,18 @@ export function MonthlyExpenseExplorer({
                 onClick={() => toggleCategory(cat.id)}
                 onDoubleClick={() => selectOnlyCategory(cat.id)}
                 title="Clique para ativar/desativar (duplo clique para isolar)"
-                className={`min-h-[30px] px-2.5 py-1 rounded-xs text-[11px] font-medium border transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-white dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2] border-[#D4D4CC] dark:border-[#2C2C34]'
-                    : 'bg-[#FAFAF8] dark:bg-[#0D0D10] text-[#8E8E96] border-[#E2E2DC] dark:border-[#242429] opacity-55 hover:opacity-100'
+                    ? 'bg-[#FFFCF5] dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0] border-[#D4C9B1] dark:border-[#24362A]'
+                    : 'bg-[#F5EFE3]/40 dark:bg-[#09110C] text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820] opacity-55 hover:opacity-100'
                 }`}
               >
                 <span
                   className="w-2 h-2 rounded-xs shrink-0"
-                  style={{ backgroundColor: isSelected ? cat.color : '#94A3B8' }}
+                  style={{ backgroundColor: isSelected ? cat.color : '#8C8875' }}
                 />
                 <span>{cat.shortLabel}</span>
-                <span className="font-mono-num text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">
+                <span className="font-display-num text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                   {catStat.pct}%
                 </span>
               </button>
@@ -539,49 +539,49 @@ export function MonthlyExpenseExplorer({
       </div>
 
       {/* UNIFIED HAIRLINE SUMMARY KPI STRIP */}
-      <div className="mt-4 rounded-sm border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#0D0D10] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E2DC] dark:divide-[#242429] overflow-hidden">
-        <div className="p-3.5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+      <div className="mt-4 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#E2D8C2] dark:bg-[#1B2820] grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden">
+        <div className="p-3.5 bg-[#FFFCF5]/95 dark:bg-[#0B120E]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
             Média mensal
           </div>
-          <div className="font-mono-num text-sm sm:text-base font-bold text-[#111110] dark:text-[#F5F5F2] mt-1">
+          <div className="font-display-num text-base sm:text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-1 tabular-nums">
             R$ {formatBRL(explorerData.windowAverage)}
           </div>
-          <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] truncate">
+          <div className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] truncate tabular-nums">
             {explorerData.points.length} meses visíveis
           </div>
         </div>
 
-        <div className="p-3.5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+        <div className="p-3.5 bg-[#FFFCF5]/95 dark:bg-[#0B120E]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
             Total no período
           </div>
-          <div className="font-mono-num text-sm sm:text-base font-bold text-[#1D4ED8] dark:text-[#6088FF] mt-1">
+          <div className="font-display-num text-base sm:text-lg font-bold text-[#3F8A0E] dark:text-[#8CE02C] mt-1 tabular-nums">
             R$ {formatBRL(explorerData.windowTotal)}
           </div>
-          <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] truncate">
+          <div className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] truncate tabular-nums">
             {activeCategories.length} de 5 séries
           </div>
         </div>
 
-        <div className="p-3.5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+        <div className="p-3.5 bg-[#FFFCF5]/95 dark:bg-[#0B120E]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
             Pico na janela
           </div>
-          <div className="font-mono-num text-sm sm:text-base font-bold text-[#111110] dark:text-[#F5F5F2] mt-1 truncate">
+          <div className="font-display-num text-base sm:text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-1 truncate tabular-nums">
             {explorerData.peakMonth.label} · R$ {formatBRL(explorerData.peakMonth.amount)}
           </div>
-          <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] truncate">
+          <div className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] truncate tabular-nums">
             Menor: {explorerData.lowestMonth.label} (R$ {formatBRL(explorerData.lowestMonth.amount)})
           </div>
         </div>
 
-        <div className="p-3.5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+        <div className="p-3.5 bg-[#FFFCF5]/95 dark:bg-[#0B120E]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
             Variação mensal
           </div>
           <div
-            className={`font-mono-num text-sm sm:text-base font-bold mt-1 flex items-center gap-1 ${
+            className={`font-display-num text-base sm:text-lg font-bold mt-1 flex items-center gap-1 tabular-nums ${
               explorerData.momDeltaPct <= 0
                 ? 'text-[#0F766E] dark:text-[#2DD4BF]'
                 : 'text-[#C83E2B] dark:text-[#F9735B]'
@@ -597,7 +597,7 @@ export function MonthlyExpenseExplorer({
               {explorerData.momDeltaPct.toFixed(1).replace('.', ',')}%
             </span>
           </div>
-          <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] truncate">
+          <div className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] truncate tabular-nums">
             Sobra: R$ {formatBRL(selectedPoint?.leftover || 0)}
           </div>
         </div>
@@ -614,7 +614,7 @@ export function MonthlyExpenseExplorer({
               else handleZoomOut();
             }
           }}
-          className="lg:col-span-8 rounded-sm border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#0D0D10] p-3.5 sm:p-4 flex flex-col justify-between"
+          className="lg:col-span-8 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] p-3.5 sm:p-4 flex flex-col justify-between"
         >
           {chartMode === 'stacked' && (
             <div className="overflow-x-auto no-scrollbar">
@@ -639,23 +639,23 @@ export function MonthlyExpenseExplorer({
                       type="button"
                       onClick={() => setSelectedMonthKey(pt.monthKey)}
                       aria-label={`Inspecionar gastos de ${pt.fullMonthLabel}`}
-                      className={`group flex flex-col items-center justify-end h-full rounded-xs p-1 sm:p-1.5 transition-all cursor-pointer ${
+                      className={`group flex flex-col items-center justify-end h-full rounded-lg p-1 sm:p-1.5 transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#ECECE6]/90 dark:bg-[#1A1A20] ring-1 ring-[#1D4ED8]/50 dark:ring-[#6088FF]/60'
-                          : 'hover:bg-[#F3F3EF] dark:hover:bg-[#161619]'
+                          ? 'bg-[#EDE5D3]/90 dark:bg-[#16221A] ring-1 ring-[#3F8A0E]/50 dark:ring-[#8CE02C]/60'
+                          : 'hover:bg-[#EDE5D3]/60 dark:hover:bg-[#111A14]'
                       }`}
                     >
                       <span
-                        className={`font-mono-num text-[10px] font-bold mb-1.5 transition-colors ${
+                        className={`font-display-num text-[11px] font-bold mb-1.5 transition-colors tabular-nums ${
                           isSelected
-                            ? 'text-[#1D4ED8] dark:text-[#6088FF]'
-                            : 'text-[#5A5A54] dark:text-[#8E8E96]'
+                            ? 'text-[#3F8A0E] dark:text-[#8CE02C]'
+                            : 'text-[#5F5D4D] dark:text-[#8B9B8E]'
                         }`}
                       >
                         {(pt.filteredTotal / 1000).toFixed(1).replace('.', ',')}k
                       </span>
 
-                      <div className="w-full max-w-[38px] h-36 bg-[#ECECE6] dark:bg-[#1D1D22] rounded-xs overflow-hidden flex flex-col justify-end p-0.5">
+                      <div className="w-full max-w-[38px] h-36 bg-[#E2D8C2] dark:bg-[#1B2820] rounded-sm overflow-hidden flex flex-col justify-end p-0.5">
                         <div
                           style={{ height: `${totalHeightPct}%` }}
                           className="w-full overflow-hidden flex flex-col-reverse gap-[1px] transition-all duration-300"
@@ -685,8 +685,8 @@ export function MonthlyExpenseExplorer({
                       <span
                         className={`mt-2 text-[11px] font-bold ${
                           isSelected
-                            ? 'text-[#1D4ED8] dark:text-[#6088FF]'
-                            : 'text-[#5A5A54] dark:text-[#8E8E96]'
+                            ? 'text-[#3F8A0E] dark:text-[#8CE02C]'
+                            : 'text-[#5F5D4D] dark:text-[#8B9B8E]'
                         }`}
                       >
                         {pt.monthLabel}
@@ -708,8 +708,8 @@ export function MonthlyExpenseExplorer({
               >
                 <defs>
                   <linearGradient id="tapiocaAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.01" />
+                    <stop offset="0%" stopColor="#8CE02C" stopOpacity="0.34" />
+                    <stop offset="100%" stopColor="#8CE02C" stopOpacity="0.02" />
                   </linearGradient>
                 </defs>
 
@@ -723,14 +723,14 @@ export function MonthlyExpenseExplorer({
                         x2={svgWidth - padX}
                         y2={y}
                         stroke="currentColor"
-                        className="text-[#E2E2DC] dark:text-[#242429]"
+                        className="text-[#E2D8C2] dark:text-[#1B2820]"
                         strokeDasharray="3 3"
                         strokeWidth="1"
                       />
                       <text
                         x={4}
                         y={y + 3}
-                        className="fill-[#5A5A54] dark:fill-[#8E8E96] text-[9px] font-mono-num"
+                        className="fill-[#5F5D4D] dark:fill-[#8B9B8E] text-[9px] font-display-num"
                       >
                         {((explorerData.yAxisMax * ratio) / 1000).toFixed(0)}k
                       </text>
@@ -743,8 +743,8 @@ export function MonthlyExpenseExplorer({
                   <path
                     d={linePath}
                     fill="none"
-                    stroke="#1D4ED8"
-                    strokeWidth="2.4"
+                    stroke="#56AD17"
+                    strokeWidth="2.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
@@ -759,21 +759,21 @@ export function MonthlyExpenseExplorer({
                       className="cursor-pointer"
                     >
                       {isSelected && (
-                        <circle cx={x} cy={y} r={9} fill="#1D4ED8" fillOpacity={0.18} />
+                        <circle cx={x} cy={y} r={9} fill="#8CE02C" fillOpacity={0.3} />
                       )}
                       <circle
                         cx={x}
                         cy={y}
                         r={isSelected ? 5 : 3.8}
-                        fill={isSelected ? '#1D4ED8' : '#FFFFFF'}
-                        stroke="#111110"
+                        fill={isSelected ? '#3F8A0E' : '#FFFCF5'}
+                        stroke="#0B130F"
                         strokeWidth="2"
                       />
                       <text
                         x={x}
                         y={y - 10}
                         textAnchor="middle"
-                        className="fill-[#111110] dark:fill-[#F5F5F2] text-[10px] font-bold font-mono-num"
+                        className="fill-[#0B130F] dark:fill-[#F2F6F0] text-[10px] font-bold font-display-num"
                       >
                         {(pt.filteredTotal / 1000).toFixed(1).replace('.', ',')}k
                       </text>
@@ -783,8 +783,8 @@ export function MonthlyExpenseExplorer({
                         textAnchor="middle"
                         className={`text-[10px] font-bold ${
                           isSelected
-                            ? 'fill-[#1D4ED8] dark:fill-[#6088FF]'
-                            : 'fill-[#5A5A54] dark:fill-[#8E8E96]'
+                            ? 'fill-[#3F8A0E] dark:fill-[#8CE02C]'
+                            : 'fill-[#5F5D4D] dark:fill-[#8B9B8E]'
                         }`}
                       >
                         {pt.monthLabel}
@@ -799,10 +799,10 @@ export function MonthlyExpenseExplorer({
           {chartMode === 'waterfall' && selectedPoint && (
             <div className="space-y-3 py-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <span className="font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Ponte de Fluxo (Waterfall) — {selectedPoint.fullMonthLabel}
                 </span>
-                <span className="font-mono-num text-[11px] text-[#5A5A54] dark:text-[#8E8E96]">
+                <span className="font-display-num text-xs text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
                   Entradas R$ {formatBRL(selectedPoint.income)} → Sobra R${' '}
                   {formatBRL(waterfallSteps[waterfallSteps.length - 1]?.value || 0)}
                 </span>
@@ -824,10 +824,10 @@ export function MonthlyExpenseExplorer({
                     );
                     return (
                       <div key={step.id} className="h-full flex flex-col items-center justify-end">
-                        <span className="font-mono-num text-[10px] font-bold text-[#111110] dark:text-[#F5F5F2] mb-1 whitespace-nowrap">
+                        <span className="font-display-num text-[11px] font-bold text-[#0B130F] dark:text-[#F2F6F0] mb-1 whitespace-nowrap tabular-nums">
                           {step.kind === 'expense' ? '–' : ''}R$ {Math.round(Math.abs(step.value))}
                         </span>
-                        <div className="relative w-full max-w-[44px] h-32 bg-[#ECECE6] dark:bg-[#1D1D22] rounded-xs overflow-hidden">
+                        <div className="relative w-full max-w-[44px] h-32 bg-[#E2D8C2] dark:bg-[#1B2820] rounded-sm overflow-hidden">
                           <div
                             style={{
                               bottom: `${bottomPct}%`,
@@ -837,7 +837,7 @@ export function MonthlyExpenseExplorer({
                             className="absolute left-1 right-1 transition-all duration-300"
                           />
                         </div>
-                        <span className="mt-1.5 text-[10px] font-semibold text-[#5A5A54] dark:text-[#8E8E96] truncate max-w-full">
+                        <span className="mt-1.5 text-[10px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] truncate max-w-full">
                           {step.label}
                         </span>
                       </div>
@@ -858,7 +858,7 @@ export function MonthlyExpenseExplorer({
                     r="64"
                     fill="none"
                     stroke="currentColor"
-                    className="text-[#ECECE6] dark:text-[#1D1D22]"
+                    className="text-[#E2D8C2] dark:text-[#1B2820]"
                     strokeWidth="22"
                   />
                   {donutSegments.map((seg) => {
@@ -883,12 +883,12 @@ export function MonthlyExpenseExplorer({
                   })}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
                     {activeDonutCat
                       ? donutSegments.find((d) => d.id === activeDonutCat)?.shortLabel
                       : selectedPoint.monthLabel}
                   </span>
-                  <span className="font-mono-num text-base font-extrabold text-[#111110] dark:text-[#F5F5F2] leading-tight mt-0.5">
+                  <span className="font-display-num text-lg font-extrabold text-[#0B130F] dark:text-[#F2F6F0] leading-tight mt-0.5 tabular-nums">
                     R${' '}
                     {formatBRL(
                       activeDonutCat
@@ -909,25 +909,25 @@ export function MonthlyExpenseExplorer({
                       onClick={() =>
                         setActiveDonutCat((prev) => (prev === seg.id ? null : seg.id))
                       }
-                      className={`p-2.5 rounded-sm border text-left transition-all cursor-pointer ${
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         isFocused
-                          ? 'bg-white dark:bg-[#161619] border-[#1D4ED8] dark:border-[#6088FF]'
-                          : 'bg-white dark:bg-[#111113] border-[#E2E2DC] dark:border-[#242429]'
+                          ? 'bg-[#FFFCF5] dark:bg-[#111A14] border-[#3F8A0E] dark:border-[#8CE02C]'
+                          : 'bg-[#FFFCF5] dark:bg-[#0B120E] border-[#E2D8C2] dark:border-[#1B2820]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 font-semibold text-[#111110] dark:text-[#F5F5F2] truncate">
+                        <span className="flex items-center gap-1.5 font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate">
                           <span
                             className="w-2.5 h-2.5 rounded-xs shrink-0"
                             style={{ backgroundColor: seg.color }}
                           />
                           {seg.shortLabel}
                         </span>
-                        <span className="font-mono-num font-bold text-[#1D4ED8] dark:text-[#6088FF]">
+                        <span className="font-display-num text-sm font-bold text-[#3F8A0E] dark:text-[#8CE02C] tabular-nums">
                           {seg.pct}%
                         </span>
                       </div>
-                      <div className="font-mono-num font-bold text-[#111110] dark:text-[#D5D5D0] mt-1">
+                      <div className="font-display-num text-sm font-bold text-[#0B130F] dark:text-[#D5DFD8] mt-1 tabular-nums">
                         R$ {formatBRL(seg.value)}
                       </div>
                     </button>
@@ -940,13 +940,13 @@ export function MonthlyExpenseExplorer({
           {chartMode === 'couple' && (
             <div className="space-y-3 py-1 min-h-[224px] flex flex-col justify-between">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                <span className="font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                   Comparativo Lado a Lado: {profile.displayName.split(' ')[0]} vs.{' '}
                   {profile.partnerName.split(' ')[0]}
                 </span>
                 <div className="flex items-center gap-3 text-[11px] font-semibold">
-                  <span className="flex items-center gap-1.5 text-[#111110] dark:text-[#F5F5F2]">
-                    <span className="w-2.5 h-2.5 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF]" />
+                  <span className="flex items-center gap-1.5 text-[#0B130F] dark:text-[#F2F6F0]">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-[#56AD17] dark:bg-[#8CE02C]" />
                     {profile.displayName.split(' ')[0]}
                   </span>
                   <span className="flex items-center gap-1.5 text-[#C83E2B] dark:text-[#F9735B]">
@@ -965,22 +965,22 @@ export function MonthlyExpenseExplorer({
                   );
                   return (
                     <div key={row.label} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-[#5A5A54] dark:text-[#D5D5D0]">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#5F5D4D] dark:text-[#D5DFD8]">
                           {row.label}
                         </span>
-                        <span className="font-mono-num text-[#111110] dark:text-[#F5F5F2]">
+                        <span className="font-display-num text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                           R$ {formatBRL(row.alan)} / R$ {formatBRL(row.larissa)}
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
-                        <div className="h-2 rounded-xs bg-[#ECECE6] dark:bg-[#1D1D22] overflow-hidden flex justify-end">
+                        <div className="h-2 rounded-xs bg-[#E2D8C2] dark:bg-[#1B2820] overflow-hidden flex justify-end">
                           <div
                             style={{ width: `${alanPct}%` }}
-                            className="h-full bg-[#1D4ED8] dark:bg-[#6088FF] transition-all duration-300"
+                            className="h-full bg-[#56AD17] dark:bg-[#8CE02C] transition-all duration-300"
                           />
                         </div>
-                        <div className="h-2 rounded-xs bg-[#ECECE6] dark:bg-[#1D1D22] overflow-hidden">
+                        <div className="h-2 rounded-xs bg-[#E2D8C2] dark:bg-[#1B2820] overflow-hidden">
                           <div
                             style={{ width: `${larissaPct}%` }}
                             className="h-full bg-[#C83E2B] dark:bg-[#F9735B] transition-all duration-300"
@@ -995,10 +995,10 @@ export function MonthlyExpenseExplorer({
           )}
 
           {/* Range Bar */}
-          <div className="mt-3 pt-3 border-t border-[#E2E2DC] dark:border-[#242429] flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF]" />
-              <span className="text-[11px] font-semibold text-[#5A5A54] dark:text-[#8E8E96]">
+          <div className="mt-3 pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <Calendar className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C] shrink-0" />
+              <span className="text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Período:
               </span>
               <select
@@ -1008,7 +1008,7 @@ export function MonthlyExpenseExplorer({
                   const nextStart = Number(e.target.value);
                   setStartIndex(Math.min(nextStart, endIndex));
                 }}
-                className="min-h-[32px] px-2 py-1 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-white dark:bg-[#111113] text-[11px] font-semibold font-mono-num text-[#111110] dark:text-[#F5F5F2]"
+                className="flex-1 sm:flex-initial min-w-0 min-h-[34px] px-2 py-1 rounded-md border border-[#E2D8C2] dark:border-[#1B2820] bg-[#FFFCF5] dark:bg-[#0B120E] text-[11px] font-semibold font-display-num text-[#0B130F] dark:text-[#F2F6F0] tabular-nums"
               >
                 {annualSeries.map((m, idx) => (
                   <option key={m.monthKey} value={idx} disabled={idx > endIndex}>
@@ -1016,7 +1016,7 @@ export function MonthlyExpenseExplorer({
                   </option>
                 ))}
               </select>
-              <span className="text-[#5A5A54] dark:text-[#8E8E96]">até</span>
+              <span className="text-[#5F5D4D] dark:text-[#8B9B8E]">até</span>
               <select
                 aria-label="Mês final do zoom"
                 value={endIndex}
@@ -1024,7 +1024,7 @@ export function MonthlyExpenseExplorer({
                   const nextEnd = Number(e.target.value);
                   setEndIndex(Math.max(nextEnd, startIndex));
                 }}
-                className="min-h-[32px] px-2 py-1 rounded-xs border border-[#E2E2DC] dark:border-[#242429] bg-white dark:bg-[#111113] text-[11px] font-semibold font-mono-num text-[#111110] dark:text-[#F5F5F2]"
+                className="flex-1 sm:flex-initial min-w-0 min-h-[34px] px-2 py-1 rounded-md border border-[#E2D8C2] dark:border-[#1B2820] bg-[#FFFCF5] dark:bg-[#0B120E] text-[11px] font-semibold font-display-num text-[#0B130F] dark:text-[#F2F6F0] tabular-nums"
               >
                 {annualSeries.map((m, idx) => (
                   <option key={m.monthKey} value={idx} disabled={idx < startIndex}>
@@ -1034,7 +1034,7 @@ export function MonthlyExpenseExplorer({
               </select>
             </div>
 
-            <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96] hidden sm:block">
+            <div className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] hidden sm:block">
               Toque em qualquer mês ou fatia para detalhar
             </div>
           </div>
@@ -1042,20 +1042,20 @@ export function MonthlyExpenseExplorer({
 
         {/* Right 4 cols: Selected Month Drill-Down Inspector */}
         {selectedPoint && (
-          <div className="lg:col-span-4 rounded-sm border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#0D0D10] p-4 flex flex-col justify-between">
+          <div className="lg:col-span-4 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E2DC] dark:border-[#242429]">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2D8C2] dark:border-[#1B2820]">
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1D4ED8] dark:text-[#6088FF]">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#3F8A0E] dark:text-[#8CE02C]">
                     Mês inspecionado
                   </span>
-                  <h3 className="font-broadsheet text-lg font-semibold text-[#111110] dark:text-[#F5F5F2] mt-0.5">
+                  <h3 className="font-broadsheet text-lg font-semibold text-[#0B130F] dark:text-[#F2F6F0] mt-0.5">
                     {selectedPoint.fullMonthLabel}
                   </h3>
                 </div>
                 <div className="text-right">
-                  <div className="text-[11px] text-[#5A5A54] dark:text-[#8E8E96]">Total</div>
-                  <div className="font-mono-num text-sm font-bold text-[#111110] dark:text-[#F5F5F2]">
+                  <div className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">Total</div>
+                  <div className="font-display-num text-base font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                     R$ {formatBRL(selectedPoint.filteredTotal)}
                   </div>
                 </div>
@@ -1075,26 +1075,26 @@ export function MonthlyExpenseExplorer({
                       type="button"
                       key={cat.id}
                       onClick={() => toggleCategory(cat.id)}
-                      className={`w-full text-left p-2.5 rounded-sm border transition-all cursor-pointer ${
+                      className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
                         isCatActive
-                          ? 'border-[#E2E2DC] dark:border-[#242429] bg-white dark:bg-[#111113]'
-                          : 'border-dashed border-[#E2E2DC] dark:border-[#242429] opacity-45'
+                          ? 'border-[#E2D8C2] dark:border-[#1B2820] bg-[#FFFCF5] dark:bg-[#0B120E]'
+                          : 'border-dashed border-[#E2D8C2] dark:border-[#1B2820] opacity-45'
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#111110] dark:text-[#D5D5D0] flex items-center gap-1.5 truncate">
+                        <span className="font-semibold text-[#0B130F] dark:text-[#D5DFD8] flex items-center gap-1.5 truncate">
                           <span
                             className="w-2 h-2 rounded-xs shrink-0"
                             style={{ backgroundColor: cat.color }}
                           />
                           <span className="truncate">{cat.label}</span>
                         </span>
-                        <span className="font-mono-num font-bold text-[#111110] dark:text-[#F5F5F2] whitespace-nowrap ml-2">
+                        <span className="font-display-num text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap ml-2 tabular-nums">
                           R$ {formatBRL(rawAmount)}
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-2">
-                        <div className="flex-1 h-1.5 bg-[#ECECE6] dark:bg-[#1D1D22] rounded-xs overflow-hidden">
+                        <div className="flex-1 h-1.5 bg-[#E2D8C2] dark:bg-[#1B2820] rounded-xs overflow-hidden">
                           <div
                             style={{
                               width: `${isCatActive ? Math.max(4, pctOfFiltered) : 0}%`,
@@ -1103,7 +1103,7 @@ export function MonthlyExpenseExplorer({
                             className="h-full transition-all duration-300"
                           />
                         </div>
-                        <span className="font-mono-num text-[10px] text-[#5A5A54] dark:text-[#8E8E96] w-8 text-right">
+                        <span className="font-display-num text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] w-8 text-right tabular-nums">
                           {isCatActive ? `${pctOfFiltered}%` : 'oculto'}
                         </span>
                       </div>
@@ -1114,9 +1114,9 @@ export function MonthlyExpenseExplorer({
             </div>
 
             {!compact && (
-              <div className="mt-3 pt-3 border-t border-[#E2E2DC] dark:border-[#242429] flex items-center justify-between text-xs">
-                <span className="text-[#5A5A54] dark:text-[#8E8E96]">Sobra Livre do Mês:</span>
-                <span className="font-mono-num font-bold text-[#0F766E] dark:text-[#2DD4BF]">
+              <div className="mt-3 pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-between text-xs">
+                <span className="text-[#5F5D4D] dark:text-[#8B9B8E]">Sobra Livre do Mês:</span>
+                <span className="font-display-num text-sm font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                   R$ {formatBRL(selectedPoint.leftover)} (
                   {Math.round((selectedPoint.leftover / Math.max(1, selectedPoint.income)) * 100)}
                   %)

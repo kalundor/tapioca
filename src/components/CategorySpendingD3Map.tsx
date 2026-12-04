@@ -46,6 +46,7 @@ interface CategoryMeta {
   surfaceTint: string;
   surfaceTintDark: string;
   textOnFill: string;
+  textOnFillDark: string;
 }
 
 const CATEGORY_CATALOG: Record<SpendingCategoryKey, CategoryMeta> = {
@@ -55,69 +56,76 @@ const CATEGORY_CATALOG: Record<SpendingCategoryKey, CategoryMeta> = {
     shortLabel: 'Mercado',
     fill: '#0F766E',
     fillDark: '#14B8A6',
-    surfaceTint: 'rgba(15, 118, 110, 0.06)',
+    surfaceTint: 'rgba(15, 118, 110, 0.08)',
     surfaceTintDark: 'rgba(20, 184, 166, 0.14)',
-    textOnFill: '#FFFFFF',
+    textOnFill: '#FFFCF5',
+    textOnFillDark: '#050906',
   },
   restaurantes: {
     id: 'restaurantes',
     label: 'Restaurantes & Café',
     shortLabel: 'Restaurantes',
     fill: '#B45309',
-    fillDark: '#D97706',
-    surfaceTint: 'rgba(180, 83, 9, 0.06)',
-    surfaceTintDark: 'rgba(217, 119, 6, 0.14)',
-    textOnFill: '#FFFFFF',
+    fillDark: '#F59E0B',
+    surfaceTint: 'rgba(180, 83, 9, 0.08)',
+    surfaceTintDark: 'rgba(245, 158, 11, 0.15)',
+    textOnFill: '#FFFCF5',
+    textOnFillDark: '#050906',
   },
   moradia: {
     id: 'moradia',
     label: 'Casa, Telecom & Saúde',
     shortLabel: 'Casa & Saúde',
-    fill: '#18181B',
-    fillDark: '#3F3F46',
-    surfaceTint: 'rgba(17, 17, 16, 0.05)',
-    surfaceTintDark: 'rgba(63, 63, 70, 0.28)',
-    textOnFill: '#F5F5F2',
+    fill: '#0B130F',
+    fillDark: '#23362B',
+    surfaceTint: 'rgba(11, 19, 15, 0.06)',
+    surfaceTintDark: 'rgba(35, 54, 43, 0.32)',
+    textOnFill: '#FFFCF5',
+    textOnFillDark: '#F2F6F0',
   },
   transporte: {
     id: 'transporte',
     label: 'Transporte & Apps',
     shortLabel: 'Transporte',
-    fill: '#1D4ED8',
-    fillDark: '#3B82F6',
-    surfaceTint: 'rgba(29, 78, 216, 0.06)',
-    surfaceTintDark: 'rgba(59, 130, 246, 0.16)',
-    textOnFill: '#FFFFFF',
+    fill: '#3F8A0E',
+    fillDark: '#8CE02C',
+    surfaceTint: 'rgba(63, 138, 14, 0.08)',
+    surfaceTintDark: 'rgba(140, 224, 44, 0.16)',
+    textOnFill: '#FFFCF5',
+    textOnFillDark: '#0B130F',
   },
   compras: {
     id: 'compras',
     label: 'Compras & Digital',
     shortLabel: 'Compras',
-    fill: '#4338CA',
-    fillDark: '#6366F1',
-    surfaceTint: 'rgba(67, 56, 202, 0.06)',
-    surfaceTintDark: 'rgba(99, 102, 241, 0.16)',
-    textOnFill: '#FFFFFF',
+    fill: '#2E6B12',
+    fillDark: '#65C91D',
+    surfaceTint: 'rgba(46, 107, 18, 0.08)',
+    surfaceTintDark: 'rgba(101, 201, 29, 0.16)',
+    textOnFill: '#FFFCF5',
+    textOnFillDark: '#0B130F',
   },
   reserva: {
     id: 'reserva',
     label: 'Reservas & CDB',
     shortLabel: 'Reservas',
-    fill: '#0E7490',
-    fillDark: '#06B6D4',
-    surfaceTint: 'rgba(14, 116, 144, 0.06)',
-    surfaceTintDark: 'rgba(6, 182, 212, 0.16)',
-    textOnFill: '#FFFFFF',
+    fill: '#115E59',
+    fillDark: '#2DD4BF',
+    surfaceTint: 'rgba(17, 94, 89, 0.08)',
+    surfaceTintDark: 'rgba(45, 212, 191, 0.16)',
+    textOnFill: '#FFFCF5',
+    textOnFillDark: '#050906',
   },
   outros: {
     id: 'outros',
     label: 'Pix & Despesas Gerais',
     shortLabel: 'Outros & Pix',
     fill: '#C83E2B',
-    fillDark: '#E05A47',
-    surfaceTint: 'rgba(200, 62, 43, 0.06)',
-    surfaceTintDark: 'rgba(224, 90, 71, 0.16)',
-    textOnFill: '#FFFFFF',
+    fillDark: '#F9735B',
+    surfaceTint: 'rgba(200, 62, 43, 0.08)',
+    surfaceTintDark: 'rgba(249, 115, 91, 0.16)',
+    textOnFill: '#FFFCF5',
+    textOnFillDark: '#050906',
   },
 };
 
@@ -245,7 +253,6 @@ function normalizeMerchantLabel(tx: TransactionRecord): string {
     .trim();
 
   if (!cleaned) return 'Lançamento diverso';
-  // Collapse noisy Uber/99 trip codes into clean brand names
   const lower = cleaned.toLowerCase();
   if (lower.startsWith('uber') || lower.includes('uber *')) return 'Uber';
   if (lower.startsWith('99app') || lower.startsWith('99*') || lower.includes('99 pop')) return '99 App';
@@ -291,6 +298,7 @@ export function CategorySpendingD3Map({
   const [isDark, setIsDark] = useState<boolean>(false);
 
   const canvasContainerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({
     width: 720,
     height: 390,
@@ -314,23 +322,43 @@ export function CategorySpendingD3Map({
   useEffect(() => {
     const el = canvasContainerRef.current;
     if (!el) return;
+    let rafId = 0;
     const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 120) {
-        const nextWidth = Math.round(rect.width);
-        const nextHeight = nextWidth < 460 ? 340 : 400;
-        setCanvasSize((prev) =>
-          prev.width === nextWidth && prev.height === nextHeight
-            ? prev
-            : { width: nextWidth, height: nextHeight }
-        );
-      }
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 120) {
+          const nextWidth = Math.round(rect.width);
+          const nextHeight = nextWidth < 460 ? 340 : 400;
+          setCanvasSize((prev) =>
+            prev.width === nextWidth && prev.height === nextHeight
+              ? prev
+              : { width: nextWidth, height: nextHeight }
+          );
+        }
+      });
     };
     updateSize();
     const ro = new ResizeObserver(updateSize);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, []);
+
+  // Complete D3 cleanup in useEffect to prevent memory leaks when switching months, categories, or layout modes
+  useEffect(() => {
+    const currentSvg = svgRef.current;
+    return () => {
+      if (currentSvg) {
+        const selection = d3.select(currentSvg);
+        selection.interrupt();
+        selection.selectAll('*').interrupt().on('.d3', null);
+      }
+      setHoveredNodeId(null);
+    };
+  }, [selectedMonth, selectedCategory, layoutMode]);
 
   // Extract normalized real outflow transactions + optional bill synthesis when empty
   const outflowTransactions = useMemo(() => {
@@ -344,7 +372,6 @@ export function CategorySpendingD3Map({
 
     if (filtered.length > 0) return filtered;
 
-    // Fallback gracefully to active monthly bills if partner Pluggy is isolated with 0 transactions
     return bills.map((bill) => ({
       id: 90000 + bill.id,
       description: bill.title,
@@ -384,7 +411,7 @@ export function CategorySpendingD3Map({
       }));
   }, [outflowTransactions]);
 
-  // Keep selectedMonth valid if dataset changes (e.g., switching Alan / Larissa scope)
+  // Keep selectedMonth valid if dataset changes
   useEffect(() => {
     if (
       selectedMonth !== 'all' &&
@@ -394,7 +421,7 @@ export function CategorySpendingD3Map({
     }
   }, [availableMonths, selectedMonth]);
 
-  // Filter transactions by active month first (to compute category pills)
+  // Filter transactions by active month first
   const monthScopedTxs = useMemo(() => {
     if (selectedMonth === 'all') return outflowTransactions;
     return outflowTransactions.filter((tx) => tx.date.startsWith(selectedMonth));
@@ -455,8 +482,8 @@ export function CategorySpendingD3Map({
     [filteredTxs]
   );
 
-  // Build hierarchical tree for D3: Root -> Category -> Merchant
-  const hierarchyData = useMemo<HierarchyDatum>(() => {
+  // Unified useMemo hook that pre-calculates D3 hierarchy, treemap, and pack data structures before rendering
+  const d3Layouts = useMemo(() => {
     const byCategory = new Map<
       SpendingCategoryKey,
       Map<string, { total: number; txs: TransactionRecord[] }>
@@ -475,13 +502,11 @@ export function CategorySpendingD3Map({
 
     const categoryChildren: HierarchyDatum[] = Array.from(byCategory.entries())
       .map(([catKey, merchMap]) => {
-        const sortedMerchants = Array.from(merchMap.entries())
-          .sort((a, b) => b[1].total - a[1].total)
-          .slice(0, 12);
-
-        const remainder = Array.from(merchMap.entries())
-          .sort((a, b) => b[1].total - a[1].total)
-          .slice(12);
+        const sortedEntries = Array.from(merchMap.entries()).sort(
+          (a, b) => b[1].total - a[1].total
+        );
+        const sortedMerchants = sortedEntries.slice(0, 12);
+        const remainder = sortedEntries.slice(12);
 
         const children: HierarchyDatum[] = sortedMerchants.map(([mName, info], idx) => ({
           id: `leaf-${catKey}-${idx}-${mName}`,
@@ -524,63 +549,66 @@ export function CategorySpendingD3Map({
         return sumB - sumA;
       });
 
-    return {
+    const hierarchyData: HierarchyDatum = {
       id: 'root',
       name: 'Gastos Filtrados',
       depthType: 'root',
       children: categoryChildren,
     };
-  }, [filteredTxs]);
 
-  // Compute D3 Treemap layout nodes cleanly via d3.treemap()
-  const treemapNodes = useMemo(() => {
-    if (!hierarchyData.children || hierarchyData.children.length === 0) {
-      return { groups: [], leaves: [] };
+    if (categoryChildren.length === 0) {
+      return {
+        treemap: { groups: [], leaves: [] },
+        pack: { groups: [], leaves: [] },
+      };
     }
-    const root = d3
+
+    // 1. Pre-calculate D3 Treemap data structure
+    const treemapRoot = d3
       .hierarchy<HierarchyDatum>(hierarchyData)
       .sum((d) => d.value || 0)
       .sort((a, b) => (b.value || 0) - (a.value || 0));
 
-    const treemapLayout = d3
+    const treemapGenerator = d3
       .treemap<HierarchyDatum>()
-      .tile(d3.treemapSquarify.ratio(1.35))
+      .tile(d3.treemapSquarify.ratio(1.32))
       .size([canvasSize.width, canvasSize.height])
-      .paddingTop(26)
+      .paddingTop(28)
       .paddingRight(6)
       .paddingBottom(6)
       .paddingLeft(6)
       .paddingInner(5)
       .round(true);
 
-    const laidOut = treemapLayout(root);
-    return {
-      groups: laidOut.children || [],
-      leaves: laidOut.leaves(),
-    };
-  }, [hierarchyData, canvasSize.width, canvasSize.height]);
+    const laidOutTreemap = treemapGenerator(treemapRoot);
 
-  // Compute D3 Circle Packing layout nodes cleanly via d3.pack()
-  const packNodes = useMemo(() => {
-    if (!hierarchyData.children || hierarchyData.children.length === 0) {
-      return { groups: [], leaves: [] };
-    }
-    const root = d3
+    // 2. Pre-calculate D3 Circular Pack data structure
+    const packRoot = d3
       .hierarchy<HierarchyDatum>(hierarchyData)
       .sum((d) => d.value || 0)
       .sort((a, b) => (b.value || 0) - (a.value || 0));
 
-    const packLayout = d3
+    const packGenerator = d3
       .pack<HierarchyDatum>()
       .size([canvasSize.width, canvasSize.height - 20])
       .padding((node) => (node.depth === 0 ? 28 : 5));
 
-    const laidOut = packLayout(root);
+    const laidOutPack = packGenerator(packRoot);
+
     return {
-      groups: laidOut.children || [],
-      leaves: laidOut.leaves(),
+      treemap: {
+        groups: laidOutTreemap.children || [],
+        leaves: laidOutTreemap.leaves(),
+      },
+      pack: {
+        groups: laidOutPack.children || [],
+        leaves: laidOutPack.leaves(),
+      },
     };
-  }, [hierarchyData, canvasSize.width, canvasSize.height]);
+  }, [filteredTxs, canvasSize.width, canvasSize.height]);
+
+  const treemapNodes = d3Layouts.treemap;
+  const packNodes = d3Layouts.pack;
 
   // Lookup inspected node (hovered takes precedence over clicked, else top category)
   const inspectedInfo = useMemo(() => {
@@ -651,18 +679,18 @@ export function CategorySpendingD3Map({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="font-broadsheet text-xl sm:text-2xl font-semibold text-[#111110] dark:text-[#F5F5F2] tracking-[-0.02em]">
+            <h2 className="font-broadsheet text-xl sm:text-2xl font-semibold text-[#0B130F] dark:text-[#F2F6F0] tracking-[-0.02em]">
               Mapa de Gastos por Categoria{' '}
-              <span className="font-accent-serif text-[#1D4ED8] dark:text-[#6088FF] font-normal">
+              <span className="font-accent-serif text-[#3F8A0E] dark:text-[#8CE02C] font-normal">
                 {layoutMode === 'treemap' ? 'Treemap' : 'Círculos'}
               </span>
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
-              <Layers className="w-3 h-3 text-[#1D4ED8] dark:text-[#6088FF]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-display-num tabular-nums text-[#5F5D4D] dark:text-[#8B9B8E]">
+              <Layers className="w-3 h-3 text-[#3F8A0E] dark:text-[#8CE02C]" />
               D3.js · {filteredTxs.length} lançamentos
             </span>
           </div>
-          <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] mt-1">
+          <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1">
             Hierarquia interativa por categoria e estabelecimento com filtros dinâmicos de mês e grupo
           </p>
         </div>
@@ -694,9 +722,9 @@ export function CategorySpendingD3Map({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="min-h-[38px] px-3 py-1.5 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
               <span>Limpar</span>
             </button>
           )}
@@ -704,11 +732,11 @@ export function CategorySpendingD3Map({
       </div>
 
       {/* DYNAMIC FILTER CONTROLS: MONTH & CATEGORY */}
-      <div className="mt-5 pt-4 border-t border-[#E2E2DC] dark:border-[#242429] space-y-2.5">
+      <div className="mt-5 pt-4 border-t border-[#E2D8C2] dark:border-[#1B2820] space-y-2.5">
         {/* Month filter row */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96] shrink-0 mr-1">
-            <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#6088FF]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E] shrink-0 mr-1">
+            <Calendar className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
             Mês
           </span>
 
@@ -717,12 +745,13 @@ export function CategorySpendingD3Map({
             onClick={() => {
               setSelectedMonth('all');
               setActiveNodeId(null);
+              setHoveredNodeId(null);
             }}
             aria-pressed={selectedMonth === 'all'}
-            className={`min-h-[30px] px-2.5 py-1 rounded-xs text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+            className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold font-display-num tabular-nums whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
               selectedMonth === 'all'
-                ? 'bg-[#111110] dark:bg-[#F5F5F2] text-[#FAFAF8] dark:text-[#09090B] border-[#111110] dark:border-[#F5F5F2]'
-                : 'bg-[#FAFAF8] dark:bg-[#161619] text-[#5A5A54] dark:text-[#8E8E96] border-[#E2E2DC] dark:border-[#242429] hover:text-[#111110] dark:hover:text-[#F5F5F2]'
+                ? 'bg-[#0B130F] dark:bg-[#8CE02C] text-[#FFFCF5] dark:text-[#0B130F] border-[#0B130F] dark:border-[#8CE02C]'
+                : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
             }`}
           >
             Todos ({outflowTransactions.length})
@@ -737,12 +766,13 @@ export function CategorySpendingD3Map({
                 onClick={() => {
                   setSelectedMonth(active ? 'all' : m.monthKey);
                   setActiveNodeId(null);
+                  setHoveredNodeId(null);
                 }}
                 aria-pressed={active}
-                className={`min-h-[30px] px-2.5 py-1 rounded-xs text-xs font-semibold font-mono-num whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold font-display-num tabular-nums whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#1D4ED8] dark:bg-[#6088FF] text-white dark:text-[#09090B] border-[#1D4ED8] dark:border-[#6088FF]'
-                    : 'bg-[#FAFAF8] dark:bg-[#161619] text-[#5A5A54] dark:text-[#8E8E96] border-[#E2E2DC] dark:border-[#242429] hover:text-[#111110] dark:hover:text-[#F5F5F2]'
+                    ? 'bg-[#8CE02C] text-[#0B130F] border-[#56AD17]'
+                    : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
                 }`}
               >
                 {m.label}
@@ -753,7 +783,7 @@ export function CategorySpendingD3Map({
 
         {/* Category filter row */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96] shrink-0 mr-1">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E] shrink-0 mr-1">
             <Filter className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]" />
             Grupo
           </span>
@@ -763,12 +793,13 @@ export function CategorySpendingD3Map({
             onClick={() => {
               setSelectedCategory('all');
               setActiveNodeId(null);
+              setHoveredNodeId(null);
             }}
             aria-pressed={selectedCategory === 'all'}
-            className={`min-h-[30px] px-2.5 py-1 rounded-xs text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+            className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
               selectedCategory === 'all'
-                ? 'bg-[#111110] dark:bg-[#F5F5F2] text-[#FAFAF8] dark:text-[#09090B] border-[#111110] dark:border-[#F5F5F2]'
-                : 'bg-[#FAFAF8] dark:bg-[#161619] text-[#5A5A54] dark:text-[#8E8E96] border-[#E2E2DC] dark:border-[#242429] hover:text-[#111110] dark:hover:text-[#F5F5F2]'
+                ? 'bg-[#0B130F] dark:bg-[#8CE02C] text-[#FFFCF5] dark:text-[#0B130F] border-[#0B130F] dark:border-[#8CE02C]'
+                : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
             }`}
           >
             Todas
@@ -783,21 +814,20 @@ export function CategorySpendingD3Map({
                 onClick={() => {
                   setSelectedCategory(active ? 'all' : cat.meta.id);
                   setActiveNodeId(null);
+                  setHoveredNodeId(null);
                 }}
                 aria-pressed={active}
-                className={`min-h-[30px] px-2.5 py-1 rounded-xs text-xs font-semibold whitespace-nowrap shrink-0 border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border flex items-center gap-1.5 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#1D4ED8] dark:bg-[#6088FF] text-white dark:text-[#09090B] border-[#1D4ED8] dark:border-[#6088FF]'
-                    : 'bg-[#FAFAF8] dark:bg-[#161619] text-[#111110] dark:text-[#D5D5D0] border-[#E2E2DC] dark:border-[#242429] hover:border-[#111110]/30 dark:hover:border-[#F5F5F2]/30'
+                    ? 'bg-[#8CE02C] text-[#0B130F] border-[#56AD17]'
+                    : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#0B130F] dark:text-[#D5E0D7] border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E]/50 dark:hover:border-[#8CE02C]/50'
                 }`}
               >
                 <span
                   className="w-2 h-2 rounded-xs shrink-0"
                   style={{
                     backgroundColor: active
-                      ? isDark
-                        ? '#09090B'
-                        : '#FFFFFF'
+                      ? '#0B130F'
                       : isDark
                         ? cat.meta.fillDark
                         : cat.meta.fill,
@@ -805,8 +835,8 @@ export function CategorySpendingD3Map({
                 />
                 <span>{cat.meta.shortLabel}</span>
                 <span
-                  className={`font-mono-num text-[10px] ${
-                    active ? 'opacity-85' : 'text-[#5A5A54] dark:text-[#8E8E96]'
+                  className={`font-display-num tabular-nums text-[10px] font-bold ${
+                    active ? 'text-[#0B130F]' : 'text-[#5F5D4D] dark:text-[#8B9B8E]'
                   }`}
                 >
                   {cat.pct.toFixed(0)}%
@@ -822,26 +852,27 @@ export function CategorySpendingD3Map({
         {/* LEFT 8 COLS: RESPONSIVE D3 SVG CANVAS */}
         <div
           ref={canvasContainerRef}
-          className="xl:col-span-8 relative rounded-sm border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#0D0D10] p-3 flex flex-col justify-between overflow-hidden min-h-[360px]"
+          className="xl:col-span-8 relative rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/85 dark:bg-[#080E0A] p-3 flex flex-col justify-between overflow-hidden min-h-[360px]"
         >
           {filteredTxs.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4 space-y-3">
-              <p className="font-broadsheet text-lg font-semibold text-[#111110] dark:text-[#F5F5F2]">
+              <p className="font-broadsheet text-lg font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
                 Nenhum gasto encontrado neste filtro
               </p>
-              <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] max-w-sm">
+              <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] max-w-sm">
                 Ajuste o mês ou restaure todas as categorias para visualizar o mapa D3 completo.
               </p>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="min-h-[38px] px-4 py-2 rounded-xs bg-[#1D4ED8] dark:bg-[#6088FF] text-white dark:text-[#09090B] text-xs font-bold cursor-pointer"
+                className="min-h-[38px] px-4 py-2 rounded-xl bg-[#8CE02C] text-[#0B130F] text-xs font-bold cursor-pointer"
               >
                 Restaurar filtros
               </button>
             </div>
           ) : (
             <motion.svg
+              ref={svgRef}
               key={`${layoutMode}-${selectedMonth}-${selectedCategory}`}
               initial={{ opacity: 0.35, scale: 0.99 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -884,19 +915,19 @@ export function CategorySpendingD3Map({
                           y={group.y0}
                           width={w}
                           height={h}
-                          rx={2}
+                          rx={8}
                           fill={groupFill}
                           stroke={strokeColor}
-                          strokeOpacity={isSelected ? 0.95 : 0.42}
-                          strokeWidth={isSelected ? 2 : 1}
+                          strokeOpacity={isSelected ? 0.95 : 0.45}
+                          strokeWidth={isSelected ? 2 : 1.2}
                         />
                         {w >= 88 && h >= 44 && (
                           <text
                             x={group.x0 + 8}
-                            y={group.y0 + 17}
+                            y={group.y0 + 18}
                             fontSize="11"
                             fontWeight="700"
-                            fill={isDark ? '#F5F5F2' : '#111110'}
+                            fill={isDark ? '#F2F6F0' : '#0B130F'}
                             className="font-editorial pointer-events-none"
                           >
                             {w > 170 ? meta.label : meta.shortLabel}
@@ -905,12 +936,12 @@ export function CategorySpendingD3Map({
                         {w >= 170 && h >= 44 && (
                           <text
                             x={group.x1 - 8}
-                            y={group.y0 + 17}
+                            y={group.y0 + 18}
                             textAnchor="end"
                             fontSize="10.5"
-                            fontWeight="600"
-                            fill={isDark ? '#8E8E96' : '#5A5A54'}
-                            className="font-mono-num pointer-events-none"
+                            fontWeight="700"
+                            fill={isDark ? '#8B9B8E' : '#5F5D4D'}
+                            className="font-display-num tabular-nums pointer-events-none"
                           >
                             R$ {formatBRL(group.value || 0)}
                           </text>
@@ -928,6 +959,7 @@ export function CategorySpendingD3Map({
                     const isFocused =
                       hoveredNodeId === leaf.data.id || activeNodeId === leaf.data.id;
                     const fillBase = isDark ? meta.fillDark : meta.fill;
+                    const textFill = isDark ? meta.textOnFillDark : meta.textOnFill;
                     const showName = w >= 64 && h >= 32;
                     const showAmount = w >= 72 && h >= 48;
 
@@ -950,10 +982,10 @@ export function CategorySpendingD3Map({
                           y={leaf.y0}
                           width={w}
                           height={h}
-                          rx={1}
+                          rx={6}
                           fill={fillBase}
-                          fillOpacity={isFocused ? 1 : 0.9}
-                          stroke={isDark ? '#0D0D10' : '#FAFAF8'}
+                          fillOpacity={isFocused ? 1 : 0.92}
+                          stroke={isDark ? '#080E0A' : '#F5EFE3'}
                           strokeWidth={isFocused ? 2.2 : 1.2}
                         />
                         {showName && (
@@ -962,7 +994,7 @@ export function CategorySpendingD3Map({
                             y={leaf.y0 + 18}
                             fontSize="10.5"
                             fontWeight="600"
-                            fill={meta.textOnFill}
+                            fill={textFill}
                             className="pointer-events-none"
                           >
                             {leaf.data.name.slice(0, Math.max(6, Math.floor((w - 14) / 6.3)))}
@@ -972,11 +1004,11 @@ export function CategorySpendingD3Map({
                           <text
                             x={leaf.x0 + 8}
                             y={leaf.y0 + 34}
-                            fontSize="10"
+                            fontSize="10.5"
                             fontWeight="700"
-                            fill={meta.textOnFill}
-                            fillOpacity={0.92}
-                            className="font-mono-num pointer-events-none"
+                            fill={textFill}
+                            fillOpacity={0.94}
+                            className="font-display-num tabular-nums pointer-events-none"
                           >
                             R$ {formatBRL(leaf.value || 0)}
                           </text>
@@ -1024,8 +1056,8 @@ export function CategorySpendingD3Map({
                             textAnchor="middle"
                             fontSize="10.5"
                             fontWeight="700"
-                            fill={isDark ? '#F5F5F2' : '#111110'}
-                            stroke={isDark ? '#0D0D10' : '#FAFAF8'}
+                            fill={isDark ? '#F2F6F0' : '#0B130F'}
+                            stroke={isDark ? '#080E0A' : '#F5EFE3'}
                             strokeWidth={3}
                             paintOrder="stroke"
                             className="font-editorial pointer-events-none"
@@ -1044,6 +1076,7 @@ export function CategorySpendingD3Map({
                     const isFocused =
                       hoveredNodeId === leaf.data.id || activeNodeId === leaf.data.id;
                     const fillColor = isDark ? meta.fillDark : meta.fill;
+                    const textFill = isDark ? meta.textOnFillDark : meta.textOnFill;
                     const showLabel = leaf.r >= 26;
                     const showAmount = leaf.r >= 34;
 
@@ -1066,8 +1099,8 @@ export function CategorySpendingD3Map({
                           cy={leaf.y}
                           r={Math.max(2, leaf.r)}
                           fill={fillColor}
-                          fillOpacity={isFocused ? 1 : 0.9}
-                          stroke={isDark ? '#0D0D10' : '#FAFAF8'}
+                          fillOpacity={isFocused ? 1 : 0.92}
+                          stroke={isDark ? '#080E0A' : '#F5EFE3'}
                           strokeWidth={isFocused ? 2.2 : 1.2}
                         />
                         {showLabel && (
@@ -1077,7 +1110,7 @@ export function CategorySpendingD3Map({
                             textAnchor="middle"
                             fontSize={leaf.r >= 44 ? '10.5' : '9.5'}
                             fontWeight="600"
-                            fill={meta.textOnFill}
+                            fill={textFill}
                             className="pointer-events-none"
                           >
                             {leaf.data.name.slice(0, Math.max(5, Math.floor(leaf.r / 4.3)))}
@@ -1090,9 +1123,9 @@ export function CategorySpendingD3Map({
                             textAnchor="middle"
                             fontSize="9.5"
                             fontWeight="700"
-                            fill={meta.textOnFill}
-                            fillOpacity={0.92}
-                            className="font-mono-num pointer-events-none"
+                            fill={textFill}
+                            fillOpacity={0.94}
+                            className="font-display-num tabular-nums pointer-events-none"
                           >
                             R$ {Math.round(leaf.value || 0)}
                           </text>
@@ -1109,15 +1142,15 @@ export function CategorySpendingD3Map({
         {/* RIGHT 4 COLS: LIVE INSPECTOR & TOP LAUNCHES */}
         <aside
           aria-label="Detalhes do filtro e categoria selecionada"
-          className="xl:col-span-4 rounded-sm border border-[#E2E2DC] dark:border-[#242429] bg-[#FAFAF8] dark:bg-[#0D0D10] p-4 sm:p-5 flex flex-col justify-between gap-4"
+          className="xl:col-span-4 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/85 dark:bg-[#080E0A] p-4 sm:p-5 flex flex-col justify-between gap-4"
         >
           <div>
-            <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-[#E2E2DC] dark:border-[#242429]">
+            <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-[#E2D8C2] dark:border-[#1B2820]">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
                   Total no recorte ativo
                 </div>
-                <div className="mt-1.5 font-display-num text-2xl font-bold text-[#111110] dark:text-[#F5F5F2] leading-none tabular-nums">
+                <div className="mt-1.5 font-display-num text-2xl sm:text-3xl font-extrabold text-[#0B130F] dark:text-[#F2F6F0] leading-none tabular-nums">
                   <NumberTicker
                     value={filteredTotal}
                     prefix="R$ "
@@ -1125,7 +1158,7 @@ export function CategorySpendingD3Map({
                   />
                 </div>
               </div>
-              <span className="text-[11px] font-mono-num font-semibold text-[#5A5A54] dark:text-[#8E8E96] shrink-0">
+              <span className="text-[11px] font-display-num tabular-nums font-bold text-[#5F5D4D] dark:text-[#8B9B8E] shrink-0">
                 {selectedMonth === 'all' ? 'Histórico' : formatMonthChip(selectedMonth)}
               </span>
             </div>
@@ -1134,7 +1167,7 @@ export function CategorySpendingD3Map({
               <div className="mt-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#5A5A54] dark:text-[#8E8E96]">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E]">
                       <span
                         className="w-2.5 h-2.5 rounded-xs shrink-0"
                         style={{
@@ -1149,30 +1182,32 @@ export function CategorySpendingD3Map({
                           : 'Categoria em foco'}
                       </span>
                     </div>
-                    <h3 className="font-broadsheet text-lg font-semibold text-[#111110] dark:text-[#F5F5F2] truncate mt-0.5">
+                    <h3 className="font-broadsheet text-lg font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate mt-0.5">
                       {inspectedInfo.title}
                     </h3>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="font-mono-num text-base font-bold text-[#111110] dark:text-[#F5F5F2] tabular-nums">
+                    <div className="font-display-num text-lg font-extrabold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
                       R$ {formatBRL(inspectedInfo.value)}
                     </div>
-                    <div className="font-mono-num text-[11px] font-semibold text-[#1D4ED8] dark:text-[#6088FF]">
+                    <div className="font-display-num tabular-nums text-[11px] font-bold text-[#3F8A0E] dark:text-[#8CE02C]">
                       {inspectedInfo.sharePct.toFixed(1).replace('.', ',')}% do recorte
                     </div>
                   </div>
                 </div>
 
                 {/* Top matching transactions inside selected/hovered D3 node */}
-                <div className="pt-2.5 border-t border-[#E2E2DC] dark:border-[#242429]">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5A5A54] dark:text-[#8E8E96] mb-2">
-                    <span>Principais lançamentos ({inspectedInfo.txCount})</span>
+                <div className="pt-2.5 border-t border-[#E2D8C2] dark:border-[#1B2820]">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] mb-2">
+                    <span className="font-display-num tabular-nums">
+                      Principais lançamentos ({inspectedInfo.txCount})
+                    </span>
                     {selectedCategory !== inspectedInfo.catMeta.id && (
                       <button
                         type="button"
                         onClick={() => setSelectedCategory(inspectedInfo.catMeta.id)}
-                        className="text-[#1D4ED8] dark:text-[#6088FF] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                        className="text-[#3F8A0E] dark:text-[#8CE02C] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                       >
                         <span>Isolar</span>
                         <ArrowUpRight className="w-3 h-3" />
@@ -1180,21 +1215,21 @@ export function CategorySpendingD3Map({
                     )}
                   </div>
 
-                  <ul className="divide-y divide-[#ECECE6] dark:divide-[#1D1D22] text-xs">
+                  <ul className="divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820] text-xs">
                     {inspectedInfo.sampleTxs.map((tx) => (
                       <li
                         key={tx.id}
                         className="py-2 flex items-center justify-between gap-2.5"
                       >
                         <div className="min-w-0">
-                          <div className="font-medium text-[#111110] dark:text-[#F5F5F2] truncate">
+                          <div className="font-medium text-[#0B130F] dark:text-[#F2F6F0] truncate">
                             {cleanTxDescription(tx.description)}
                           </div>
-                          <div className="text-[10px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96] truncate">
+                          <div className="text-[10px] font-display-num tabular-nums text-[#5F5D4D] dark:text-[#8B9B8E] truncate">
                             {tx.date} · {tx.accountName}
                           </div>
                         </div>
-                        <span className="font-mono-num font-bold text-[#111110] dark:text-[#F5F5F2] whitespace-nowrap shrink-0">
+                        <span className="font-display-num tabular-nums font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap shrink-0">
                           R$ {formatBRL(Math.abs(tx.amount))}
                         </span>
                       </li>
@@ -1203,7 +1238,7 @@ export function CategorySpendingD3Map({
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-xs text-[#5A5A54] dark:text-[#8E8E96]">
+              <p className="mt-4 text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Passe o mouse ou toque em qualquer bloco ou círculo para detalhar os lançamentos.
               </p>
             )}
@@ -1211,11 +1246,11 @@ export function CategorySpendingD3Map({
 
           {/* Quick Category Ranking Bar */}
           {categorySummaries.length > 0 && (
-            <div className="pt-3 border-t border-[#E2E2DC] dark:border-[#242429] space-y-2">
-              <div className="text-[11px] font-semibold text-[#5A5A54] dark:text-[#8E8E96]">
+            <div className="pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820] space-y-2">
+              <div className="text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Peso por categoria ({selectedMonth === 'all' ? 'Todos' : formatMonthChip(selectedMonth)})
               </div>
-              <div className="h-2 w-full rounded-xs overflow-hidden flex bg-[#ECECE6] dark:bg-[#1D1D22]">
+              <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#E2D8C2] dark:bg-[#1B2820]">
                 {categorySummaries.map((cat) => (
                   <button
                     key={cat.meta.id}

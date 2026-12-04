@@ -111,8 +111,8 @@ interface SpotlightBentoProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 /**
- * Swiss Architectural Hairline Bento Surface with smooth Framer Motion scale (0.98 -> 1)
- * and restrained Klein Cobalt spotlight sweep.
+ * Botanical Pearl Hairline Bento Surface with smooth Framer Motion scale (0.985 -> 1)
+ * and restrained Tapioca Lime spotlight sweep.
  */
 export function SpotlightBento({
   children,
@@ -123,57 +123,40 @@ export function SpotlightBento({
   ...rest
 }: SpotlightBentoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [coords, setCoords] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: false,
-  });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    setCoords({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      visible: true,
-    });
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
   };
 
   const MotionTag = as === 'div' ? motion.div : motion.section;
-  const cappedDelay = Math.min(delay, 0.24);
+  const cappedDelay = Math.min(delay, 0.14);
 
   return (
     <MotionTag
       ref={containerRef as any}
       onMouseMove={handleMouseMove}
-      onMouseLeave={() => setCoords((prev) => ({ ...prev, visible: false }))}
-      initial={{ opacity: 0, scale: 0.98, y: 6 }}
+      initial={{ opacity: 0, scale: 0.992, y: 4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       whileHover={
         hoverLift
           ? {
               y: -1,
-              transition: { duration: 0.2, ease: EDITORIAL_EASE },
+              transition: { duration: 0.16, ease: EDITORIAL_EASE },
             }
           : undefined
       }
       transition={{
-        duration: 0.34,
+        duration: 0.24,
         delay: cappedDelay,
         ease: EDITORIAL_EASE,
       }}
-      className={`bento-card bg-white dark:bg-[#111113] rounded-sm border border-[#E2E2DC] dark:border-[#242429] overflow-hidden ${className}`}
+      className={`bento-card bg-[#FFFCF5] dark:bg-[#0B120E] rounded-2xl border border-[#E2D8C2] dark:border-[#1B2820] overflow-hidden ${className}`}
       {...(rest as any)}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-200"
-        style={{
-          opacity: coords.visible ? 1 : 0,
-          background: `radial-gradient(360px circle at ${coords.x}px ${coords.y}px, rgba(140, 224, 44, 0.12), transparent 65%)`,
-        }}
-      />
       <div className="relative z-10 h-full">{children}</div>
     </MotionTag>
   );
@@ -193,11 +176,11 @@ export function BentoMotionTile({
 }: BentoMotionTileProps) {
   return (
     <motion.button
-      initial={{ opacity: 0, scale: 0.98, y: 6 }}
+      initial={{ opacity: 0, scale: 0.992, y: 4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      whileHover={{ y: -1, transition: { duration: 0.18, ease: EDITORIAL_EASE } }}
-      whileTap={{ scale: 0.985, transition: { duration: 0.1 } }}
-      transition={{ duration: 0.32, delay: Math.min(delay, 0.24), ease: EDITORIAL_EASE }}
+      whileHover={{ y: -1, transition: { duration: 0.15, ease: EDITORIAL_EASE } }}
+      whileTap={{ scale: 0.985, transition: { duration: 0.08 } }}
+      transition={{ duration: 0.22, delay: Math.min(delay, 0.14), ease: EDITORIAL_EASE }}
       className={`bento-card ${className}`}
       {...(props as any)}
     >
@@ -246,43 +229,43 @@ export function EditorialModalShell({
           animate: {
             opacity: 1,
             y: 0,
-            transition: { duration: 0.34, ease: EDITORIAL_EASE },
+            transition: { duration: 0.26, ease: EDITORIAL_EASE },
           },
           exit: {
             opacity: 0,
             y: '100%',
-            transition: { duration: 0.22, ease: EDITORIAL_EXIT_EASE },
+            transition: { duration: 0.18, ease: EDITORIAL_EXIT_EASE },
           },
         }
       : variant === 'palette'
         ? {
-            initial: { opacity: 0, y: -12, scale: 0.98 },
+            initial: { opacity: 0, y: -10, scale: 0.985 },
             animate: {
               opacity: 1,
               y: 0,
               scale: 1,
-              transition: { duration: 0.26, ease: EDITORIAL_EASE },
+              transition: { duration: 0.2, ease: EDITORIAL_EASE },
             },
             exit: {
               opacity: 0,
-              y: -8,
+              y: -6,
               scale: 0.985,
-              transition: { duration: 0.16, ease: EDITORIAL_EXIT_EASE },
+              transition: { duration: 0.12, ease: EDITORIAL_EXIT_EASE },
             },
           }
         : {
-            initial: { opacity: 0, y: 16, scale: 0.98 },
+            initial: { opacity: 0, y: 12, scale: 0.985 },
             animate: {
               opacity: 1,
               y: 0,
               scale: 1,
-              transition: { duration: 0.3, ease: EDITORIAL_EASE },
+              transition: { duration: 0.22, ease: EDITORIAL_EASE },
             },
             exit: {
               opacity: 0,
-              y: 10,
+              y: 8,
               scale: 0.985,
-              transition: { duration: 0.18, ease: EDITORIAL_EXIT_EASE },
+              transition: { duration: 0.14, ease: EDITORIAL_EXIT_EASE },
             },
           };
 
@@ -299,10 +282,10 @@ export function EditorialModalShell({
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.22, ease: EDITORIAL_EASE } }}
-            exit={{ opacity: 0, transition: { duration: 0.16, ease: EDITORIAL_EXIT_EASE } }}
+            animate={{ opacity: 1, transition: { duration: 0.18, ease: EDITORIAL_EASE } }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: EDITORIAL_EXIT_EASE } }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#09090B]/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#050906]/68 backdrop-blur-[3px]"
           />
           <motion.div
             initial={panelVariants.initial}
@@ -335,7 +318,7 @@ interface AnimatedSegmentedControlProps<T extends string> {
 }
 
 /**
- * Razor-crisp Swiss architectural segmented switch with shared spring indicator.
+ * Botanical Pearl architectural segmented switch with shared spring indicator.
  */
 export function AnimatedSegmentedControl<T extends string>({
   options,
@@ -351,10 +334,10 @@ export function AnimatedSegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`p-0.5 rounded-sm inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-0.5 ${
+      className={`p-1 rounded-xl inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-0.5 ${
         isHero
-          ? 'bg-[#F3F3EF] dark:bg-[#161619] border border-[#D4D4CC] dark:border-[#28282E]'
-          : 'bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429]'
+          ? 'bg-[#EDE5D3] dark:bg-[#111A14] border border-[#D8CEB6] dark:border-[#1F2E24]'
+          : 'bg-[#EDE5D3]/85 dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820]'
       } ${className}`}
     >
       {options.map((opt) => {
@@ -364,22 +347,22 @@ export function AnimatedSegmentedControl<T extends string>({
             key={opt.id}
             type="button"
             onClick={() => onChange(opt.id)}
-            className={`relative min-h-[32px] px-3 py-1 rounded-xs text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`relative min-h-[32px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer ${
               active
                 ? isHero
-                  ? 'text-white dark:text-[#09090B]'
-                  : 'text-[#111110] dark:text-[#F5F5F2]'
-                : 'text-[#5A5A54] dark:text-[#8E8E96] hover:text-[#111110] dark:hover:text-white'
+                  ? 'text-[#8CE02C] dark:text-[#0B130F]'
+                  : 'text-[#0B130F] dark:text-[#F2F6F0]'
+                : 'text-[#5F5D4D] dark:text-[#8B9B8E] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
                 transition={EDITORIAL_SPRING}
-                className={`absolute inset-0 rounded-xs ${
+                className={`absolute inset-0 rounded-lg ${
                   isHero
-                    ? 'bg-[#111110] dark:bg-[#F5F5F2]'
-                    : 'bg-white dark:bg-[#222228] border border-[#D4D4CC] dark:border-[#32323A]'
+                    ? 'bg-[#0B130F] dark:bg-[#8CE02C] shadow-sm'
+                    : 'bg-[#FFFCF5] dark:bg-[#19261E] border border-[#D8CEB6] dark:border-[#283B2E] shadow-xs'
                 }`}
               />
             )}
@@ -404,16 +387,16 @@ export function SlideViewTransition({ viewKey, children }: SlideViewTransitionPr
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={viewKey}
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: 4 }}
         animate={{
           opacity: 1,
           y: 0,
-          transition: { duration: 0.24, ease: EDITORIAL_EASE },
+          transition: { duration: 0.18, ease: EDITORIAL_EASE },
         }}
         exit={{
           opacity: 0,
-          y: -5,
-          transition: { duration: 0.14, ease: EDITORIAL_EXIT_EASE },
+          y: -3,
+          transition: { duration: 0.1, ease: EDITORIAL_EXIT_EASE },
         }}
       >
         {children}
@@ -428,7 +411,7 @@ interface ShimmerActionButtonProps extends React.ButtonHTMLAttributes<HTMLButton
 }
 
 /**
- * Architectural tactile primary action button in Klein Cobalt or Obsidian Ink.
+ * Architectural tactile primary action button in Tapioca Lime or Botanical Forest Ink.
  */
 export function ShimmerActionButton({
   children,
@@ -436,22 +419,22 @@ export function ShimmerActionButton({
   className = '',
   ...props
 }: ShimmerActionButtonProps) {
-  const isCobalt = variant === 'lime' || variant === 'cobalt';
+  const isLime = variant === 'lime' || variant === 'cobalt';
   return (
     <motion.button
       whileHover={{ y: -1, transition: { duration: 0.18, ease: EDITORIAL_EASE } }}
       whileTap={{ scale: 0.985 }}
       transition={{ duration: 0.14, ease: EDITORIAL_EASE }}
       className={`relative overflow-hidden group cursor-pointer ${
-        isCobalt
-          ? 'bg-[#8CE02C] hover:bg-[#65C91D] dark:bg-[#8CE02C] dark:hover:bg-[#A6F04A] text-[#0B130F] dark:text-[#0B130F]'
-          : 'bg-[#0B130F] hover:bg-[#14231A] dark:bg-[#F5F5F2] dark:hover:bg-white text-[#FAFAF8] dark:text-[#0B130F]'
+        isLime
+          ? 'bg-[#8CE02C] hover:bg-[#7ED122] dark:bg-[#8CE02C] dark:hover:bg-[#9CF03E] text-[#0B130F] dark:text-[#0B130F] shadow-[0_8px_22px_-8px_rgba(140,224,44,0.55)]'
+          : 'bg-[#0B130F] hover:bg-[#15241C] dark:bg-[#8CE02C] dark:hover:bg-[#9CF03E] text-[#FFFCF5] dark:text-[#0B130F] shadow-[0_8px_22px_-10px_rgba(11,19,15,0.5)]'
       } ${className}`}
       {...(props as any)}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out bg-gradient-to-r from-transparent via-white/20 to-transparent"
+        className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out bg-gradient-to-r from-transparent via-white/25 to-transparent"
       />
       <span className="relative z-10 flex items-center justify-center gap-2">{children}</span>
     </motion.button>

@@ -16,6 +16,15 @@ export const DEFAULT_DEMO_UID = 'duo-finn-default-workspace';
 
 const FALLBACK_STORE_PATH = path.join(process.cwd(), '.cloudsql-mirror.json');
 
+export interface PluggyAccountSummary {
+  id: string;
+  name: string;
+  type: string;
+  subtype?: string;
+  balance: number;
+  availableLimit?: number | null;
+}
+
 export interface PluggyConnectionSlot {
   slot: 'user' | 'partner';
   ownerName: string;
@@ -24,9 +33,17 @@ export interface PluggyConnectionSlot {
   institutionName: string;
   status: 'connected' | 'pending';
   lastSyncAt: string | null;
+  lastUpdatedAt?: string | null;
+  itemStatus?: string | null;
+  executionStatus?: string | null;
+  needsReconnect?: boolean;
+  needsActionType?: 'credentials' | 'mfa' | null;
+  statusMessage?: string | null;
   accountsCount: number;
   transactionsCount: number;
   totalBalance: number;
+  creditInvoiceTotal?: number;
+  accounts?: PluggyAccountSummary[];
 }
 
 interface MirrorWorkspaceState {
@@ -80,9 +97,11 @@ interface MirrorWorkspaceState {
   }>;
   transactions: Array<{
     id: number;
+    externalId?: string;
     description: string;
     merchant: string;
     amount: number;
+    type?: string;
     category: string;
     date: string;
     accountName: string;
@@ -1080,6 +1099,47 @@ export async function syncPluggyOpenFinance(
   };
 }
 
+export async function updatePluggySlotSyncMetadata(
+  uid: string,
+  slot: 'user' | 'partner',
+  metadata: {
+    itemId?: string;
+    institutionName?: string;
+    lastUpdatedAt?: string | null;
+    itemStatus?: string | null;
+    executionStatus?: string | null;
+    needsReconnect?: boolean;
+    needsActionType?: 'credentials' | 'mfa' | null;
+    statusMessage?: string | null;
+  }
+) {
+  const mirror = loadMirrorStore(uid, 'alanpires.contato@gmail.com');
+  mirror.pluggyConnections = (mirror.pluggyConnections || []).map((conn) => {
+    if (conn.slot !== slot) return conn;
+    const effectiveLastSync = metadata.lastUpdatedAt || conn.lastUpdatedAt || conn.lastSyncAt;
+    return {
+      ...conn,
+      ...(metadata.itemId ? { itemId: metadata.itemId, status: 'connected' as const } : {}),
+      ...(metadata.institutionName ? { institutionName: metadata.institutionName } : {}),
+      lastSyncAt: effectiveLastSync,
+      lastUpdatedAt: effectiveLastSync,
+      ...(metadata.itemStatus !== undefined ? { itemStatus: metadata.itemStatus } : {}),
+      ...(metadata.executionStatus !== undefined
+        ? { executionStatus: metadata.executionStatus }
+        : {}),
+      ...(metadata.needsReconnect !== undefined
+        ? { needsReconnect: metadata.needsReconnect }
+        : {}),
+      ...(metadata.needsActionType !== undefined
+        ? { needsActionType: metadata.needsActionType }
+        : {}),
+      ...(metadata.statusMessage !== undefined ? { statusMessage: metadata.statusMessage } : {}),
+    };
+  });
+  saveMirrorStore(uid, mirror);
+  return mirror.pluggyConnections.find((c) => c.slot === slot);
+}
+
 export async function saveRealPluggyItemData(
   uid: string,
   payload: {
@@ -1087,6 +1147,12 @@ export async function saveRealPluggyItemData(
     institutionName: string;
     owner?: 'user' | 'partner';
     replaceDemoData?: boolean;
+    lastUpdatedAt?: string | null;
+    itemStatus?: string | null;
+    executionStatus?: string | null;
+    needsReconnect?: boolean;
+    needsActionType?: 'credentials' | 'mfa' | null;
+    statusMessage?: string | null;
     accounts: Array<{
       id: string;
       name: string;
@@ -1145,13 +1211,32 @@ export async function saveRealPluggyItemData(
   }
 
   let slotTotalBalance = 0;
+  let slotCreditInvoiceTotal = 0;
+  const accountSummaries: PluggyAccountSummary[] = [];
 
-  // Upsert credit cards (and bank accounts if no credit card on that item) from real Pluggy accounts
-  for (const acc of payload.accounts) {
+  for (let idx = 0; idx < payload.accounts.length; idx++) {
+    const acc = payload.accounts[idx];
     const isCredit = acc.type === 'CREDIT' || Boolean(acc.creditData);
-    slotTotalBalance += isCredit
-      ? Number(acc.creditData?.availableCreditLimit ?? 0)
-      : Number(acc.balance || 0);
+    const rawBalance = Number(acc.balance || 0);
+
+    if (isCredit) {
+      slotCreditInvoiceTotal += Math.abs(rawBalance);
+    } else {
+      slotTotalBalance += rawBalance;
+    }
+
+    accountSummaries.push({
+      id: acc.id,
+      name: acc.name,
+      type: acc.type,
+      subtype: acc.subtype,
+      balance: Number(rawBalance.toFixed(2)),
+      availableLimit:
+        acc.creditData?.availableCreditLimit !== undefined &&
+        acc.creditData?.availableCreditLimit !== null
+          ? Number(acc.creditData.availableCreditLimit)
+          : null,
+    });
 
     const displayCardName = isCredit
       ? `${payload.institutionName} (${acc.name.toUpperCase()})`
@@ -1170,10 +1255,10 @@ export async function saveRealPluggyItemData(
             timeZone: 'UTC',
           })
         : isCredit
-          ? '15/11'
+          ? 'Em aberto'
           : 'Conta Corrente';
 
-      const invoiceVal = Math.abs(Number(acc.balance) || 0);
+      const invoiceVal = Math.abs(rawBalance);
       const availLimit = Number(
         acc.creditData?.availableCreditLimit !== undefined && acc.creditData?.availableCreditLimit !== null
           ? Math.max(0, acc.creditData.availableCreditLimit)
@@ -1191,7 +1276,7 @@ export async function saveRealPluggyItemData(
         id:
           existingCardIdx >= 0
             ? mirror.creditCards[existingCardIdx].id
-            : Date.now() + Math.floor(Math.random() * 1000),
+            : Date.now() + idx + 100,
         name: displayCardName,
         brand: (acc.creditData?.brand || payload.institutionName).toLowerCase(),
         tier: isCredit
@@ -1213,44 +1298,13 @@ export async function saveRealPluggyItemData(
       } else {
         mirror.creditCards.push(cardEntry);
       }
-
-      // Sync credit card invoice as a real bill in bills list
-      if (isCredit && invoiceVal > 0) {
-        const billTitle = `Fatura ${displayCardName}`;
-        const existingBillIdx = mirror.bills.findIndex(
-          (b) => b.title.toLowerCase() === billTitle.toLowerCase() && b.paidBy === ownerSlot
-        );
-        const dueDayNum = acc.creditData?.balanceDueDate
-          ? new Date(acc.creditData.balanceDueDate).getUTCDate() || 16
-          : 10;
-        const billEntry = {
-          id:
-            existingBillIdx >= 0
-              ? mirror.bills[existingBillIdx].id
-              : Date.now() + Math.floor(Math.random() * 1000),
-          title: billTitle,
-          amount: invoiceVal,
-          dueDay: dueDayNum,
-          category: 'personal' as const,
-          isHousingCost: false,
-          paidBy: ownerSlot,
-          isShared: false,
-          isPaid: false,
-          monthKey: '2026-11',
-          iconType: 'card',
-        };
-        if (existingBillIdx >= 0) {
-          mirror.bills[existingBillIdx] = billEntry;
-        } else {
-          mirror.bills.push(billEntry);
-        }
-      }
     }
   }
 
-  // Sync real investments (CDBs / RDBs) into savingsGoals
+  // Sync real investments (CDBs / RDBs) into savingsGoals & real balance
   if (payload.investments && payload.investments.length > 0) {
-    for (const inv of payload.investments) {
+    for (let idx = 0; idx < payload.investments.length; idx++) {
+      const inv = payload.investments[idx];
       slotTotalBalance += Number(inv.balance || 0);
       const invTitle = inv.name || `Investimento ${payload.institutionName}`;
       const existingGoalIdx = mirror.savingsGoals.findIndex(
@@ -1260,7 +1314,7 @@ export async function saveRealPluggyItemData(
         id:
           existingGoalIdx >= 0
             ? mirror.savingsGoals[existingGoalIdx].id
-            : Date.now() + Math.floor(Math.random() * 1000),
+            : Date.now() + idx + 500,
         title: invTitle,
         category: `Open Finance Pluggy · ${inv.subtype || inv.type || 'Renda Fixa'}${
           inv.rate ? ` (${inv.rate}% ${inv.rateType || 'CDI'})` : ''
@@ -1283,26 +1337,53 @@ export async function saveRealPluggyItemData(
     }
   }
 
-  // Upsert real transactions imported from Pluggy /v2/transactions (deduplicated)
-  const existingKeys = new Set(
-    mirror.transactions.map((t) => `${t.date}|${t.description}|${t.amount}|${t.accountName}|${t.owner || 'user'}`)
-  );
+  // Upsert real transactions imported from Pluggy /v2/transactions (deduplicated by externalId or composite key)
+  const existingByExternalId = new Map<string, number>();
+  const existingKeys = new Set<string>();
+  mirror.transactions.forEach((t, index) => {
+    if (t.externalId) existingByExternalId.set(t.externalId, index);
+    existingKeys.add(
+      `${t.date}|${t.description}|${t.amount}|${t.accountName}|${t.owner || 'user'}`
+    );
+  });
 
-  for (const tx of payload.transactions) {
+  const baseSeqId = Date.now();
+  for (let idx = 0; idx < payload.transactions.length; idx++) {
+    const tx = payload.transactions[idx];
     const cleanDate = tx.date ? tx.date.slice(0, 10) : new Date().toISOString().slice(0, 10);
     const amountAbs = Math.abs(Number(tx.amount) || 0);
-    const key = `${cleanDate}|${tx.description}|${amountAbs}|${tx.accountName || payload.institutionName}|${ownerSlot}`;
+    const accName = tx.accountName || payload.institutionName;
+    const key = `${cleanDate}|${tx.description}|${amountAbs}|${accName}|${ownerSlot}`;
+
+    if (tx.id && existingByExternalId.has(tx.id)) {
+      const existingIdx = existingByExternalId.get(tx.id)!;
+      mirror.transactions[existingIdx] = {
+        ...mirror.transactions[existingIdx],
+        description: tx.description,
+        merchant: tx.merchant || payload.institutionName,
+        amount: amountAbs,
+        type: tx.type || mirror.transactions[existingIdx].type,
+        category: tx.category || 'Open Finance Pluggy',
+        date: cleanDate,
+        accountName: accName,
+        owner: ownerSlot,
+      };
+      continue;
+    }
+
     if (existingKeys.has(key)) continue;
     existingKeys.add(key);
 
     const txRecord = {
-      id: Date.now() + Math.floor(Math.random() * 1000000),
+      id: baseSeqId + idx,
+      externalId: tx.id,
       description: tx.description,
       merchant: tx.merchant || payload.institutionName,
       amount: amountAbs,
+      type: tx.type,
       category: tx.category || 'Open Finance Pluggy',
       date: cleanDate,
-      accountName: tx.accountName || payload.institutionName,
+      accountName: accName,
       source: 'pluggy_live',
       isRecurring: false,
       owner: ownerSlot,
@@ -1313,8 +1394,9 @@ export async function saveRealPluggyItemData(
   // Sort transactions newest first
   mirror.transactions.sort((a, b) => b.date.localeCompare(a.date));
 
-  // Update corresponding 2-slot connection record (Alan Titular or Larissa Namorada)
+  const effectiveLastUpdated = payload.lastUpdatedAt || new Date().toISOString();
   const slotTxCount = mirror.transactions.filter((t) => (t.owner || 'user') === ownerSlot).length;
+
   mirror.pluggyConnections = (mirror.pluggyConnections || []).map((conn) =>
     conn.slot === ownerSlot
       ? {
@@ -1327,10 +1409,18 @@ export async function saveRealPluggyItemData(
           itemId: payload.itemId,
           institutionName: payload.institutionName,
           status: 'connected',
-          lastSyncAt: new Date().toISOString(),
+          lastSyncAt: effectiveLastUpdated,
+          lastUpdatedAt: effectiveLastUpdated,
+          itemStatus: payload.itemStatus || 'UPDATED',
+          executionStatus: payload.executionStatus || 'SUCCESS',
+          needsReconnect: Boolean(payload.needsReconnect),
+          needsActionType: payload.needsActionType || null,
+          statusMessage: payload.statusMessage || null,
           accountsCount: payload.accounts.length,
           transactionsCount: slotTxCount,
           totalBalance: Number(slotTotalBalance.toFixed(2)),
+          creditInvoiceTotal: Number(slotCreditInvoiceTotal.toFixed(2)),
+          accounts: accountSummaries,
         }
       : conn
   );
@@ -1342,6 +1432,8 @@ export async function saveRealPluggyItemData(
     importedTransactions: payload.transactions.length,
     institutionName: payload.institutionName,
     owner: ownerSlot,
+    lastUpdatedAt: effectiveLastUpdated,
+    totalBalance: Number(slotTotalBalance.toFixed(2)),
   };
 }
 
@@ -1392,9 +1484,17 @@ export async function disconnectPluggySlot(
           institutionName: 'Aguardando conexão Pluggy',
           status: 'pending',
           lastSyncAt: null,
+          lastUpdatedAt: null,
+          itemStatus: null,
+          executionStatus: null,
+          needsReconnect: false,
+          needsActionType: null,
+          statusMessage: null,
           accountsCount: 0,
           transactionsCount: 0,
           totalBalance: 0,
+          creditInvoiceTotal: 0,
+          accounts: [],
         }
       : conn
   );

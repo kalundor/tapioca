@@ -15,8 +15,8 @@ import {
   deleteBillRecord,
   updateProfileSettings,
   createOrContributeSavingsGoal,
-  syncPluggyOpenFinance,
   saveRealPluggyItemData,
+  updatePluggySlotSyncMetadata,
   disconnectPluggySlot,
   clearDemoWorkspaceData,
 } from './src/db/repository.ts';
@@ -374,17 +374,78 @@ async function startServer() {
     }
   });
 
-  // Server-side Pluggy Connect Token Endpoint
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function classifyPluggyItemState(itemData: any): {
+    needsReconnect: boolean;
+    actionType: 'credentials' | 'mfa' | null;
+    isUpdating: boolean;
+    status: string;
+    executionStatus: string | null;
+    lastUpdatedAt: string | null;
+    message: string | null;
+  } {
+    const status = String(itemData?.status || '').toUpperCase();
+    const executionStatus = itemData?.executionStatus
+      ? String(itemData.executionStatus).toUpperCase()
+      : null;
+    const errorCode = String(itemData?.error?.code || '').toUpperCase();
+    const lastUpdatedAt = itemData?.lastUpdatedAt || itemData?.updatedAt || null;
+
+    const isUpdating = status === 'UPDATING';
+    const isMfa =
+      status === 'WAITING_USER_INPUT' ||
+      executionStatus === 'USER_INPUT_TIMEOUT' ||
+      executionStatus === 'USER_AUTHORIZATION_PENDING' ||
+      executionStatus === 'MFA_REQUIRED' ||
+      Boolean(itemData?.parameter);
+    const isInvalidCreds =
+      status === 'LOGIN_ERROR' ||
+      executionStatus === 'INVALID_CREDENTIALS' ||
+      executionStatus === 'USER_AUTHORIZATION_NOT_GRANTED' ||
+      errorCode.includes('INVALID_CREDENTIALS');
+
+    if (isMfa) {
+      return {
+        needsReconnect: true,
+        actionType: 'mfa',
+        isUpdating: false,
+        status,
+        executionStatus,
+        lastUpdatedAt,
+        message: 'A instituição solicitou verificação adicional (MFA) via Pluggy Connect.',
+      };
+    }
+
+    if (isInvalidCreds) {
+      return {
+        needsReconnect: true,
+        actionType: 'credentials',
+        isUpdating: false,
+        status,
+        executionStatus,
+        lastUpdatedAt,
+        message: 'Credenciais expiradas ou inválidas. Reconecte pelo Pluggy Connect.',
+      };
+    }
+
+    return {
+      needsReconnect: false,
+      actionType: null,
+      isUpdating,
+      status: status || 'UPDATED',
+      executionStatus,
+      lastUpdatedAt,
+      message: null,
+    };
+  }
+
+  // Server-side Pluggy Connect Token Endpoint (supports updateItem for INVALID_CREDENTIALS / MFA)
   app.post('/api/connect-token', async (req, res) => {
     try {
-      const { clientUserId, itemId, apiKey: customApiKey, connectToken: customConnectToken } =
-        req.body || {};
-      if (customApiKey && String(customApiKey).startsWith('eyJ')) {
-        runtimePluggyApiKey = String(customApiKey).trim();
-      }
-      if (customConnectToken && String(customConnectToken).startsWith('eyJ')) {
-        runtimePluggyConnectToken = String(customConnectToken).trim();
-      }
+      const { clientUserId, itemId } = req.body || {};
+      const validItemId = itemId && UUID_RE.test(String(itemId).trim()) ? String(itemId).trim() : undefined;
 
       const { email } = await resolveUidAndEmail(req);
       const effectiveClientUserId = clientUserId || email || 'alanpires.contato@gmail.com';
@@ -396,7 +457,7 @@ async function startServer() {
           clientSecret: creds.clientSecret,
         });
 
-        const connectToken = await pluggy.createConnectToken(itemId || undefined, {
+        const connectToken = await pluggy.createConnectToken(validItemId, {
           clientUserId: effectiveClientUserId,
         });
 
@@ -412,7 +473,7 @@ async function startServer() {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            ...(itemId ? { itemId } : {}),
+            ...(validItemId ? { itemId: validItemId } : {}),
             options: { clientUserId: effectiveClientUserId },
           }),
         });
@@ -431,7 +492,7 @@ async function startServer() {
 
       return res.status(400).json({
         error:
-          'Configure CLIENT_ID e CLIENT_SECRET reais da Pluggy no process.env para gerar o Connect Token.',
+          'Configure CLIENT_ID e CLIENT_SECRET da Pluggy nas variáveis de ambiente do servidor para gerar o Connect Token.',
         missingCredentials: true,
       });
     } catch (error: any) {
@@ -442,18 +503,28 @@ async function startServer() {
     }
   });
 
-  // Helper to sync a single Pluggy itemId into the user's workspace using /v2/transactions and /investments
+  // Helper to sync a single Pluggy itemId cleanly with optional PATCH refresh + 409/MFA/credential handling
   const syncSinglePluggyItem = async (
     uid: string,
     itemId: string,
-    owner: 'user' | 'partner' = 'user'
+    owner: 'user' | 'partner' = 'user',
+    options: { forcePatch?: boolean } = {}
   ) => {
-    const cleanId = String(itemId).trim();
+    const cleanId = String(itemId || '').trim();
+    if (!UUID_RE.test(cleanId)) {
+      const err: any = new Error('Item ID Pluggy inválido (formato UUID esperado).');
+      err.statusCode = 400;
+      throw err;
+    }
+
     const apiKey = await resolvePluggyApiKey();
     if (!apiKey) {
-      throw new Error(
-        'Não foi possível autenticar na API da Pluggy com o CLIENT_ID e CLIENT_SECRET informados.'
+      const err: any = new Error(
+        'Credenciais Pluggy (CLIENT_ID / CLIENT_SECRET) não configuradas no servidor.'
       );
+      err.statusCode = 400;
+      err.missingCredentials = true;
+      throw err;
     }
 
     const headers = {
@@ -461,17 +532,134 @@ async function startServer() {
       Accept: 'application/json',
     };
 
-    const itemRes = await fetch(`https://api.pluggy.ai/items/${encodeURIComponent(cleanId)}`, {
-      headers,
-    });
-    if (!itemRes.ok) {
-      const errBody = await itemRes.text();
-      throw new Error(
-        `Não foi possível consultar o item ${cleanId} na Pluggy API (${itemRes.status}): ${errBody}`
-      );
-    }
-    const itemData = (await itemRes.json()) as any;
+    const fetchItem = async () => {
+      const res = await fetch(`https://api.pluggy.ai/items/${encodeURIComponent(cleanId)}`, {
+        headers,
+      });
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(
+          `Não foi possível consultar o item ${cleanId} na Pluggy API (${res.status}): ${errBody}`
+        );
+      }
+      return (await res.json()) as any;
+    };
+
+    let itemData = await fetchItem();
     let institutionName = itemData?.connector?.name || 'Instituição Open Finance';
+    let rateLimited409 = false;
+
+    const initialState = classifyPluggyItemState(itemData);
+    if (initialState.needsReconnect) {
+      await updatePluggySlotSyncMetadata(uid, owner, {
+        itemId: cleanId,
+        institutionName,
+        lastUpdatedAt: initialState.lastUpdatedAt,
+        itemStatus: initialState.status,
+        executionStatus: initialState.executionStatus,
+        needsReconnect: true,
+        needsActionType: initialState.actionType,
+        statusMessage: initialState.message,
+      });
+      return {
+        itemId: cleanId,
+        owner,
+        institutionName,
+        needsReconnect: true,
+        actionType: initialState.actionType,
+        rateLimited409: false,
+        itemStatus: initialState.status,
+        executionStatus: initialState.executionStatus,
+        lastUpdatedAt: initialState.lastUpdatedAt,
+        message: initialState.message,
+        importedAccounts: 0,
+        importedInvestments: 0,
+        importedTransactions: 0,
+      };
+    }
+
+    // Manual update via PATCH /items/{id}
+    if (options.forcePatch) {
+      if (!initialState.isUpdating) {
+        const patchRes = await fetch(`https://api.pluggy.ai/items/${encodeURIComponent(cleanId)}`, {
+          method: 'PATCH',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({}),
+        });
+
+        if (patchRes.status === 409) {
+          // Rule: Never retry on 409 CLIENT_IS_UPDATING_BEFORE_ALLOWED_FREQUENCY
+          rateLimited409 = true;
+          itemData = await fetchItem();
+        } else if (patchRes.ok) {
+          const patched = (await patchRes.json().catch(() => null)) as any;
+          if (patched && patched.id) {
+            itemData = patched;
+          }
+        } else {
+          const patchErrText = await patchRes.text().catch(() => '');
+          if (
+            patchErrText.includes('CLIENT_IS_UPDATING_BEFORE_ALLOWED_FREQUENCY') ||
+            patchRes.status === 409
+          ) {
+            rateLimited409 = true;
+            itemData = await fetchItem();
+          } else {
+            throw new Error(
+              `Falha ao solicitar atualização na Pluggy (${patchRes.status}): ${patchErrText}`
+            );
+          }
+        }
+      }
+
+      // Poll GET /items/{id} until status leaves UPDATING (only when not 409 rate-limited)
+      if (!rateLimited409) {
+        let attempts = 0;
+        const maxAttempts = 12; // ~21s cap so UI remains responsive
+        while (String(itemData?.status || '').toUpperCase() === 'UPDATING' && attempts < maxAttempts) {
+          attempts += 1;
+          await sleep(1800);
+          itemData = await fetchItem();
+        }
+      }
+
+      const postPatchState = classifyPluggyItemState(itemData);
+      if (postPatchState.needsReconnect) {
+        institutionName = itemData?.connector?.name || institutionName;
+        await updatePluggySlotSyncMetadata(uid, owner, {
+          itemId: cleanId,
+          institutionName,
+          lastUpdatedAt: postPatchState.lastUpdatedAt,
+          itemStatus: postPatchState.status,
+          executionStatus: postPatchState.executionStatus,
+          needsReconnect: true,
+          needsActionType: postPatchState.actionType,
+          statusMessage: postPatchState.message,
+        });
+        return {
+          itemId: cleanId,
+          owner,
+          institutionName,
+          needsReconnect: true,
+          actionType: postPatchState.actionType,
+          rateLimited409: false,
+          itemStatus: postPatchState.status,
+          executionStatus: postPatchState.executionStatus,
+          lastUpdatedAt: postPatchState.lastUpdatedAt,
+          message: postPatchState.message,
+          importedAccounts: 0,
+          importedInvestments: 0,
+          importedTransactions: 0,
+        };
+      }
+    }
+
+    institutionName = itemData?.connector?.name || institutionName;
+    const realLastUpdatedAt =
+      itemData?.lastUpdatedAt || itemData?.updatedAt || new Date().toISOString();
 
     const accRes = await fetch(
       `https://api.pluggy.ai/accounts?itemId=${encodeURIComponent(cleanId)}`,
@@ -485,14 +673,14 @@ async function startServer() {
 
     // Derive real bank name when connector is MeuPluggy
     const bankAccount = accounts.find((a) => a.type === 'BANK') || accounts[0];
-    if (
-      (!institutionName || institutionName === 'MeuPluggy') &&
-      bankAccount?.name
-    ) {
+    if ((!institutionName || institutionName === 'MeuPluggy') && bankAccount?.name) {
       const rawBankName = String(bankAccount.name);
       if (rawBankName.toLowerCase().includes('santander')) {
         institutionName = 'Banco Santander PF';
-      } else if (rawBankName.toLowerCase().includes('nu pagamentos') || rawBankName.toLowerCase().includes('nubank')) {
+      } else if (
+        rawBankName.toLowerCase().includes('nu pagamentos') ||
+        rawBankName.toLowerCase().includes('nubank')
+      ) {
         institutionName = 'Nubank';
       } else if (rawBankName.toLowerCase().includes('inter')) {
         institutionName = 'Banco Inter';
@@ -530,14 +718,14 @@ async function startServer() {
     for (const acc of accounts) {
       try {
         const txRes = await fetch(
-          `https://api.pluggy.ai/v2/transactions?accountId=${encodeURIComponent(acc.id)}`,
+          `https://api.pluggy.ai/v2/transactions?accountId=${encodeURIComponent(acc.id)}&pageSize=100`,
           { headers }
         );
         if (txRes.ok) {
           const txJson = (await txRes.json()) as any;
           const accLabel =
             acc.type === 'CREDIT'
-              ? `${institutionName} (${acc.name.toUpperCase()})`
+              ? `${institutionName} (${String(acc.name || 'Cartão').toUpperCase()})`
               : institutionName;
           for (const tx of txJson?.results || []) {
             allTransactions.push({
@@ -559,10 +747,16 @@ async function startServer() {
       }
     }
 
-    return await saveRealPluggyItemData(uid, {
+    const savedSummary = await saveRealPluggyItemData(uid, {
       itemId: cleanId,
       institutionName,
       owner,
+      lastUpdatedAt: realLastUpdatedAt,
+      itemStatus: itemData?.status || 'UPDATED',
+      executionStatus: itemData?.executionStatus || 'SUCCESS',
+      needsReconnect: false,
+      needsActionType: null,
+      statusMessage: rateLimited409 ? 'Já atualizado recentemente' : null,
       accounts: accounts.map((a: any) => ({
         id: a.id,
         name: a.name,
@@ -584,6 +778,19 @@ async function startServer() {
       })),
       transactions: allTransactions,
     });
+
+    return {
+      ...savedSummary,
+      itemId: cleanId,
+      rateLimited409,
+      code: rateLimited409 ? 'CLIENT_IS_UPDATING_BEFORE_ALLOWED_FREQUENCY' : undefined,
+      message: rateLimited409 ? 'Já atualizado recentemente' : 'Sincronizado com sucesso',
+      needsReconnect: false,
+      actionType: null,
+      itemStatus: itemData?.status || 'UPDATED',
+      executionStatus: itemData?.executionStatus || 'SUCCESS',
+      lastUpdatedAt: realLastUpdatedAt,
+    };
   };
 
   // Track received webhook items in memory as well as persisting to DB
@@ -594,9 +801,16 @@ async function startServer() {
     try {
       const { itemId, event } = req.body || {};
       console.log(`[Pluggy Webhook] event=${event} itemId=${itemId}`);
-      if (itemId) {
-        receivedPluggyItemIds.add(String(itemId));
-        await syncSinglePluggyItem(DEFAULT_DEMO_UID, String(itemId));
+      if (itemId && UUID_RE.test(String(itemId).trim())) {
+        const cleanId = String(itemId).trim();
+        receivedPluggyItemIds.add(cleanId);
+        const workspace = await getFullWorkspaceData(
+          DEFAULT_DEMO_UID,
+          'alanpires.contato@gmail.com'
+        );
+        const matchedSlot = workspace.pluggyConnections?.find((c) => c.itemId === cleanId);
+        const ownerSlot: 'user' | 'partner' = matchedSlot?.slot || 'user';
+        await syncSinglePluggyItem(DEFAULT_DEMO_UID, cleanId, ownerSlot, { forcePatch: false });
       }
       return res.status(200).json({ received: true, itemId, event });
     } catch (err: any) {
@@ -629,12 +843,13 @@ async function startServer() {
     }
   });
 
-  // Real Pluggy Item Sync Endpoint (supports slot owner 'user' | 'partner' and 1 or multiple itemIds)
+  // Real Pluggy Item Sync Endpoint (supports slot owner 'user' | 'partner', 1 or multiple itemIds, PATCH /items/{id})
   app.post('/api/pluggy/sync-item', async (req, res) => {
     try {
       const { uid, email } = await resolveUidAndEmail(req);
-      const { itemId, itemIds, owner } = req.body || {};
+      const { itemId, itemIds, owner, forceRefresh } = req.body || {};
       const slotOwner: 'user' | 'partner' = owner === 'partner' ? 'partner' : 'user';
+      const forcePatch = forceRefresh !== false;
 
       let listToSync: Array<{ id: string; owner: 'user' | 'partner' }> = [];
 
@@ -660,40 +875,65 @@ async function startServer() {
         const connectedSlots = (workspace.pluggyConnections || []).filter(
           (c) => c.itemId && c.status === 'connected'
         );
-        listToSync =
-          connectedSlots.length > 0
-            ? connectedSlots.map((c) => ({ id: c.itemId!, owner: c.slot }))
-            : [{ id: DEFAULT_PLUGGY_ITEM_IDS[1], owner: 'user' }];
+        listToSync = connectedSlots.map((c) => ({ id: c.itemId!, owner: c.slot }));
+      }
+
+      if (listToSync.length === 0) {
+        return res.status(400).json({
+          error: 'Nenhuma conta Pluggy conectada para sincronizar.',
+          noConnectedItems: true,
+        });
       }
 
       let totalAccounts = 0;
       let totalTransactions = 0;
       let totalInvestments = 0;
       const institutions: string[] = [];
+      const itemResults: any[] = [];
 
       for (const target of listToSync) {
-        const summary = await syncSinglePluggyItem(uid, target.id, target.owner);
+        const summary = await syncSinglePluggyItem(uid, target.id, target.owner, { forcePatch });
         receivedPluggyItemIds.add(target.id);
-        totalAccounts += summary.importedAccounts;
+        itemResults.push(summary);
+        totalAccounts += summary.importedAccounts || 0;
         totalInvestments += summary.importedInvestments || 0;
-        totalTransactions += summary.importedTransactions;
-        institutions.push(summary.institutionName);
+        totalTransactions += summary.importedTransactions || 0;
+        if (summary.institutionName) institutions.push(summary.institutionName);
       }
 
+      const anyRateLimited409 = itemResults.some((r) => r.rateLimited409);
+      const reconnectItem = itemResults.find((r) => r.needsReconnect) || null;
+      const latestUpdatedAt =
+        itemResults
+          .map((r) => r.lastUpdatedAt)
+          .filter(Boolean)
+          .sort()
+          .pop() || new Date().toISOString();
+
       return res.json({
-        status: 'connected_live_api',
+        status: reconnectItem
+          ? 'needs_reconnect'
+          : anyRateLimited409
+            ? 'rate_limited_409'
+            : 'connected_live_api',
         importedItems: listToSync.length,
         importedAccounts: totalAccounts,
         importedInvestments: totalInvestments,
         importedTransactions: totalTransactions,
         institutionName: institutions.join(', '),
         owner: slotOwner,
-        syncedAt: new Date().toISOString(),
+        rateLimited409: anyRateLimited409,
+        needsReconnect: Boolean(reconnectItem),
+        reconnectItem,
+        lastUpdatedAt: latestUpdatedAt,
+        syncedAt: latestUpdatedAt,
+        items: itemResults,
       });
     } catch (error: any) {
       console.error('Pluggy sync-item error:', error);
-      return res.status(500).json({
+      return res.status(error?.statusCode || 500).json({
         error: error.message || 'Erro ao importar dados reais do item Pluggy.',
+        missingCredentials: Boolean(error?.missingCredentials),
       });
     }
   });
@@ -716,40 +956,47 @@ async function startServer() {
     }
   });
 
-  // Pluggy Open Finance Integration Endpoint
+  // Pluggy Open Finance Integration Endpoint (backward compatible, triggers PATCH /items/{id})
   app.post('/api/pluggy/sync', async (req, res) => {
     try {
       const { uid, email } = await resolveUidAndEmail(req);
-      const { institutionName, itemId, slot } = req.body || {};
+      const { itemId, slot, forceRefresh } = req.body || {};
       const targetSlot: 'user' | 'partner' = slot === 'partner' ? 'partner' : 'user';
+      const forcePatch = forceRefresh !== false;
 
-      if (itemId && /^[0-9a-f-]{36}$/i.test(String(itemId))) {
-        try {
-          const summary = await syncSinglePluggyItem(uid, String(itemId), targetSlot);
-          return res.json({
-            status: 'connected_live_api',
-            summary,
-            syncedAt: new Date().toISOString(),
-          });
-        } catch {
-          // Fall back to timestamp reconciliation if Pluggy API is temporarily unreachable
+      let targetItemId = itemId && UUID_RE.test(String(itemId).trim()) ? String(itemId).trim() : null;
+      if (!targetItemId) {
+        const workspace = await getFullWorkspaceData(uid, email);
+        const slotInfo = workspace.pluggyConnections?.find((c) => c.slot === targetSlot);
+        if (slotInfo?.itemId && UUID_RE.test(slotInfo.itemId)) {
+          targetItemId = slotInfo.itemId;
         }
       }
 
-      const workspace = await getFullWorkspaceData(uid, email);
-      const slotInfo = workspace.pluggyConnections?.find((c) => c.slot === targetSlot);
-      const syncResult = await syncPluggyOpenFinance(
-        uid,
-        institutionName || slotInfo?.institutionName || 'Pluggy Open Finance',
-        targetSlot
-      );
+      if (!targetItemId) {
+        return res.status(400).json({
+          error: 'Nenhuma conta Pluggy conectada neste perfil.',
+          noConnectedItems: true,
+        });
+      }
+
+      const summary = await syncSinglePluggyItem(uid, targetItemId, targetSlot, { forcePatch });
       return res.json({
-        status: 'connected_live_api',
-        ...syncResult,
+        status: summary.needsReconnect
+          ? 'needs_reconnect'
+          : summary.rateLimited409
+            ? 'rate_limited_409'
+            : 'connected_live_api',
+        summary,
+        ...summary,
+        syncedAt: summary.lastUpdatedAt,
       });
     } catch (error: any) {
       console.error('Pluggy Open Finance sync failed:', error);
-      res.status(500).json({ error: error.message || 'Pluggy sync failed' });
+      return res.status(error?.statusCode || 500).json({
+        error: error.message || 'Pluggy sync failed',
+        missingCredentials: Boolean(error?.missingCredentials),
+      });
     }
   });
 

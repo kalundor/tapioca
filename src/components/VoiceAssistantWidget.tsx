@@ -627,14 +627,14 @@ export function VoiceAssistantWidget({
       variant="dialog"
       containerClassName="flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="bento-card bg-white dark:bg-[#0D1210] w-full max-w-2xl rounded-t-2xl sm:rounded-2xl border border-[#E4E7E5] dark:border-[#1B231F] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bento-card bg-[#FFFCF5] dark:bg-[#0B120E] w-full max-w-2xl rounded-t-2xl sm:rounded-2xl border border-[#E2D8C2] dark:border-[#1B2820] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* TOP COPILOT HEADER */}
-        <div className="p-4 sm:p-5 bg-[#090E0C] border-b border-[#1E2823] text-[#F3F5F4] flex items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 bg-[#0B130F] border-b border-[#1B2820] text-[#F2F6F0] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 isMicStreaming || isModelSpeaking || isRecordingNote
-                  ? 'bg-[#8CE02C] text-[#060807]'
+                  ? 'bg-[#8CE02C] text-[#0B130F]'
                   : 'bg-white/[0.08] text-[#8CE02C]'
               }`}
             >
@@ -642,9 +642,9 @@ export function VoiceAssistantWidget({
             </div>
             <div className="min-w-0">
               <h2 className="font-editorial text-base sm:text-lg font-bold tracking-tight truncate">
-                Copiloto Tapioca <span className="font-accent-serif text-[#8CE02C]">AI</span>
+                Copiloto Tapioca <span className="text-[#8CE02C] font-extrabold">AI</span>
               </h2>
-              <p className="text-[11px] text-[#8C9891] mt-0.5 truncate">{statusMessage}</p>
+              <p className="text-[11px] text-[#8B9B8E] mt-0.5 truncate">{statusMessage}</p>
             </div>
           </div>
 
@@ -685,16 +685,16 @@ export function VoiceAssistantWidget({
             ariaLabel="Modo do copiloto"
           />
 
-          <div className="flex flex-wrap items-center gap-3 font-mono-num text-[#0B110E] dark:text-[#F3F5F4]">
+          <div className="flex flex-wrap items-center gap-3 font-display-num tabular-nums text-[#0B130F] dark:text-[#F2F6F0]">
             <span>
               Sobra:{' '}
-              <strong className="text-[#56AD17] dark:text-[#8CE02C]">
+              <strong className="text-[#3F8A0E] dark:text-[#8CE02C]">
                 R$ {formatBRL(sqlSnapshot.predictedLeftover)}
               </strong>
             </span>
             <span>
               Pix {profile.partnerName.split(' ')[0]}:{' '}
-              <strong className="text-[#D97706] dark:text-[#F59E0B]">
+              <strong className="text-[#C83E2B] dark:text-[#F9735B]">
                 R$ {formatBRL(sqlSnapshot.pixSettlementAmount)}
               </strong>
             </span>
@@ -773,7 +773,7 @@ export function VoiceAssistantWidget({
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{act.label}</span>
                         </span>
-                        <span className="font-mono-num text-[10px] shrink-0 opacity-85">
+                        <span className="font-display-num tabular-nums text-[10px] shrink-0 opacity-85">
                           {act.detail}
                         </span>
                       </div>
@@ -856,7 +856,7 @@ export function VoiceAssistantWidget({
               ) : isRecordingNote ? (
                 <>
                   <Square className="w-3.5 h-3.5 fill-current" />
-                  <span className="font-mono-num">{recordingSeconds}s</span>
+                  <span className="font-display-num tabular-nums">{recordingSeconds}s</span>
                 </>
               ) : (
                 <AudioLines className="w-4 h-4" />

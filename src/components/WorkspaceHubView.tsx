@@ -9,7 +9,6 @@ import {
   ExternalLink,
   AlertCircle,
   CheckCircle2,
-  RefreshCw,
   Sparkles,
 } from 'lucide-react';
 import { getAccessToken } from '../lib/firebase';
@@ -359,32 +358,35 @@ export function WorkspaceHubView({
       {/* OPEN SWISS BROADSHEET MASTHEAD — GOOGLE WORKSPACE */}
       <section
         aria-label="Central Google Workspace"
-        className="border-t-2 border-[#111110] dark:border-[#F5F5F2] border-b border-b-[#E2E2DC] dark:border-b-[#242429] pt-5 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-5"
+        className="border-t-2 border-[#0B130F] dark:border-[#8CE02C] border-b border-b-[#E2D8C2] dark:border-b-[#1B2820] pt-5 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-5"
       >
         <div className="space-y-2 max-w-2xl">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1D4ED8] dark:text-[#6088FF]">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3F8A0E] dark:text-[#8CE02C]">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>
               Ecossistema Google Workspace · {profile.displayName.split(' ')[0]} &amp;{' '}
               {profile.partnerName.split(' ')[0]}
             </span>
           </div>
-          <h1 className="font-broadsheet text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.06] text-[#111110] dark:text-[#F5F5F2]">
+          <h1 className="font-broadsheet text-3xl sm:text-4xl font-bold tracking-[-0.03em] leading-[1.06] text-[#0B130F] dark:text-[#F2F6F0]">
             Sincronia com{' '}
-            <span className="font-accent-serif font-normal text-[#1D4ED8] dark:text-[#6088FF]">
+            <span className="text-[#3F8A0E] dark:text-[#8CE02C]">
               Calendar, Drive &amp; Gmail
             </span>
           </h1>
-          <p className="text-xs sm:text-[13px] text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
-            Exporte fechamentos em JSON, crie lembretes para o Pix de R${' '}
-            {formatBRL(houseSplit.pixSettlementAmount)} e mantenha vencimentos na agenda do casal.
+          <p className="text-xs sm:text-[13px] text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
+            Exporte fechamentos em JSON, crie lembretes para o Pix de{' '}
+            <span className="font-display-num font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
+              R$ {formatBRL(houseSplit.pixSettlementAmount)}
+            </span>{' '}
+            e mantenha vencimentos na agenda do casal.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onRequestGoogleSignIn}
-          className="min-h-[44px] px-5 py-2.5 rounded-xs bg-white dark:bg-[#161619] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] border border-[#D4D4CC] dark:border-[#2C2C34] text-[#111110] dark:text-[#F5F5F2] text-xs font-bold flex items-center justify-center gap-2.5 shrink-0 transition-colors cursor-pointer"
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#FFFCF5] dark:bg-[#111A14] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] border border-[#E2D8C2] dark:border-[#1B2820] text-[#0B130F] dark:text-[#F2F6F0] text-xs font-bold flex items-center justify-center gap-2.5 shrink-0 transition-colors cursor-pointer"
         >
           <svg className="w-4 h-4" viewBox="0 0 48 48" aria-hidden="true">
             <path
@@ -409,14 +411,14 @@ export function WorkspaceHubView({
       </section>
 
       {statusMessage && (
-        <div className="p-3.5 rounded-sm bg-[#E6F4F1] dark:bg-[#0D2624] border border-[#0F766E]/30 dark:border-[#2DD4BF]/30 text-xs text-[#0F766E] dark:text-[#2DD4BF] flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[#E6F4F1] dark:bg-[#0D2624] border border-[#0F766E]/30 dark:border-[#2DD4BF]/30 text-xs text-[#0F766E] dark:text-[#2DD4BF] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{statusMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-3.5 rounded-sm bg-[#FDF2F0] dark:bg-[#231210] border border-[#C83E2B]/30 dark:border-[#F9735B]/30 text-xs text-[#C83E2B] dark:text-[#F9735B] space-y-1">
+        <div className="p-3.5 rounded-xl bg-[#FDF2F0] dark:bg-[#231210] border border-[#C83E2B]/30 dark:border-[#F9735B]/30 text-xs text-[#C83E2B] dark:text-[#F9735B] space-y-1">
           <div className="flex items-center gap-2 font-semibold">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>Aviso da API Google Workspace: {errorMessage}</span>
@@ -426,7 +428,7 @@ export function WorkspaceHubView({
               href={chatConsoleUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[#1D4ED8] dark:text-[#6088FF] underline font-semibold mt-1"
+              className="inline-flex items-center gap-1 text-[#3F8A0E] dark:text-[#8CE02C] underline font-semibold mt-1"
             >
               <span>Abrir Configuração da Google Chat API no Cloud Console</span>
               <ExternalLink className="w-3 h-3" />
@@ -442,25 +444,25 @@ export function WorkspaceHubView({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] text-[#1D4ED8] dark:text-[#6088FF] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] text-[#3F8A0E] dark:text-[#8CE02C] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center shrink-0">
                   <Calendar className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="font-broadsheet text-base font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-base font-bold text-[#0B130F] dark:text-[#F2F6F0]">
                     Google Calendar
                   </h2>
-                  <span className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">Agenda do Casal</span>
+                  <span className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">Agenda do Casal</span>
                 </div>
               </div>
               <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#0F766E] dark:text-[#2DD4BF]">
                 Ativo
               </span>
             </div>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
               Agende lembretes de vencimento do mês diretamente na agenda do casal.
             </p>
             {calendarEvents.length > 0 && (
-              <ul className="text-[11px] text-[#5A5A54] dark:text-[#D5D5D0] space-y-1 pt-2 border-t border-[#E2E2DC] dark:border-[#242429]">
+              <ul className="text-[11px] text-[#5F5D4D] dark:text-[#D5DFD8] space-y-1 pt-2 border-t border-[#E2D8C2] dark:border-[#1B2820]">
                 {calendarEvents.map((ev) => (
                   <li key={ev.id} className="truncate">
                     · {ev.summary}
@@ -474,7 +476,7 @@ export function WorkspaceHubView({
               type="button"
               onClick={handleListCalendarEvents}
               disabled={loadingService === 'calendar'}
-              className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] bg-[#F3F3EF] dark:bg-[#161619] hover:border-[#111110]/30 dark:hover:border-[#F5F5F2]/30 border border-[#E2E2DC] dark:border-[#242429] rounded-xs transition-colors cursor-pointer"
+              className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] hover:border-[#0B130F]/30 dark:hover:border-[#8CE02C]/40 border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg transition-colors cursor-pointer"
             >
               Listar Próximos Eventos
             </button>
@@ -482,7 +484,7 @@ export function WorkspaceHubView({
               type="button"
               onClick={requestSyncBillsToCalendar}
               disabled={loadingService === 'calendar'}
-              className="min-h-[38px] w-full py-2 text-xs font-semibold text-white dark:text-[#09090B] bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#6088FF] dark:hover:bg-[#4F78F5] rounded-xs transition-colors cursor-pointer"
+              className="min-h-[38px] w-full py-2 text-xs font-semibold text-white dark:text-[#0B130F] bg-[#0B130F] hover:bg-[#192820] dark:bg-[#8CE02C] dark:hover:bg-[#9AE83E] rounded-lg transition-colors cursor-pointer"
             >
               Agendar Contas na Agenda
             </button>
@@ -494,25 +496,29 @@ export function WorkspaceHubView({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] text-[#0F766E] dark:text-[#2DD4BF] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] text-[#0F766E] dark:text-[#2DD4BF] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center shrink-0">
                   <CheckSquare className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="font-broadsheet text-base font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-base font-bold text-[#0B130F] dark:text-[#F2F6F0]">
                     Google Tasks
                   </h2>
-                  <span className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">Checklist Pix</span>
+                  <span className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">Checklist Pix</span>
                 </div>
               </div>
               <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#0F766E] dark:text-[#2DD4BF]">
                 Ativo
               </span>
             </div>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
-              Transforme o acerto Pix mensal (R$ {formatBRL(houseSplit.pixSettlementAmount)}) e contas em tarefas.
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
+              Transforme o acerto Pix mensal (
+              <span className="font-display-num font-bold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
+                R$ {formatBRL(houseSplit.pixSettlementAmount)}
+              </span>
+              ) e contas em tarefas.
             </p>
             {taskItems.length > 0 && (
-              <ul className="text-[11px] text-[#5A5A54] dark:text-[#D5D5D0] space-y-1 pt-2 border-t border-[#E2E2DC] dark:border-[#242429]">
+              <ul className="text-[11px] text-[#5F5D4D] dark:text-[#D5DFD8] space-y-1 pt-2 border-t border-[#E2D8C2] dark:border-[#1B2820]">
                 {taskItems.map((t) => (
                   <li key={t.id} className="truncate">
                     · {t.title}
@@ -526,7 +532,7 @@ export function WorkspaceHubView({
               type="button"
               onClick={handleListTasks}
               disabled={loadingService === 'tasks'}
-              className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] bg-[#F3F3EF] dark:bg-[#161619] hover:border-[#111110]/30 dark:hover:border-[#F5F5F2]/30 border border-[#E2E2DC] dark:border-[#242429] rounded-xs transition-colors cursor-pointer"
+              className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] hover:border-[#0B130F]/30 dark:hover:border-[#8CE02C]/40 border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg transition-colors cursor-pointer"
             >
               Carregar Minhas Tarefas
             </button>
@@ -534,7 +540,7 @@ export function WorkspaceHubView({
               type="button"
               onClick={requestCreatePixTask}
               disabled={loadingService === 'tasks'}
-              className="min-h-[38px] w-full py-2 text-xs font-semibold text-white dark:text-[#09090B] bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#6088FF] dark:hover:bg-[#4F78F5] rounded-xs transition-colors cursor-pointer"
+              className="min-h-[38px] w-full py-2 text-xs font-semibold text-white dark:text-[#0B130F] bg-[#0B130F] hover:bg-[#192820] dark:bg-[#8CE02C] dark:hover:bg-[#9AE83E] rounded-lg transition-colors cursor-pointer"
             >
               Criar Tarefa de Acerto Pix
             </button>
@@ -546,25 +552,25 @@ export function WorkspaceHubView({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] text-[#B45309] dark:text-[#F59E0B] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] text-[#B45309] dark:text-[#F59E0B] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center shrink-0">
                   <HardDrive className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="font-broadsheet text-base font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-base font-bold text-[#0B130F] dark:text-[#F2F6F0]">
                     Google Drive
                   </h2>
-                  <span className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">Arquivo em Nuvem</span>
+                  <span className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">Arquivo em Nuvem</span>
                 </div>
               </div>
               <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#0F766E] dark:text-[#2DD4BF]">
                 Ativo
               </span>
             </div>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
               Exporte o fechamento mensal do casal e comprovantes para o seu Google Drive.
             </p>
             {driveFiles.length > 0 && (
-              <ul className="text-[11px] text-[#5A5A54] dark:text-[#D5D5D0] space-y-1 pt-2 border-t border-[#E2E2DC] dark:border-[#242429]">
+              <ul className="text-[11px] text-[#5F5D4D] dark:text-[#D5DFD8] space-y-1 pt-2 border-t border-[#E2D8C2] dark:border-[#1B2820]">
                 {driveFiles.map((f) => (
                   <li key={f.id} className="truncate">
                     · {f.name}
@@ -578,7 +584,7 @@ export function WorkspaceHubView({
               type="button"
               onClick={handleListDriveFiles}
               disabled={loadingService === 'drive'}
-              className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] bg-[#F3F3EF] dark:bg-[#161619] hover:border-[#111110]/30 dark:hover:border-[#F5F5F2]/30 border border-[#E2E2DC] dark:border-[#242429] rounded-xs transition-colors cursor-pointer"
+              className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] hover:border-[#0B130F]/30 dark:hover:border-[#8CE02C]/40 border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg transition-colors cursor-pointer"
             >
               Listar Arquivos Recentes
             </button>
@@ -586,7 +592,7 @@ export function WorkspaceHubView({
               type="button"
               onClick={requestExportToDrive}
               disabled={loadingService === 'drive'}
-              className="min-h-[38px] w-full py-2 text-xs font-semibold text-white dark:text-[#09090B] bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#6088FF] dark:hover:bg-[#4F78F5] rounded-xs transition-colors cursor-pointer"
+              className="min-h-[38px] w-full py-2 text-xs font-semibold text-white dark:text-[#0B130F] bg-[#0B130F] hover:bg-[#192820] dark:bg-[#8CE02C] dark:hover:bg-[#9AE83E] rounded-lg transition-colors cursor-pointer"
             >
               Salvar Fechamento no Drive
             </button>
@@ -598,25 +604,25 @@ export function WorkspaceHubView({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] text-[#C83E2B] dark:text-[#F9735B] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] text-[#C83E2B] dark:text-[#F9735B] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="font-broadsheet text-base font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-base font-bold text-[#0B130F] dark:text-[#F2F6F0]">
                     Gmail
                   </h2>
-                  <span className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">Radar de Faturas</span>
+                  <span className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">Radar de Faturas</span>
                 </div>
               </div>
               <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#0F766E] dark:text-[#2DD4BF]">
                 Ativo
               </span>
             </div>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
               Localize boletos, faturas Nubank/Inter e comprovantes Pix diretamente no seu e-mail.
             </p>
             {gmailSubjects.length > 0 && (
-              <ul className="text-[11px] text-[#5A5A54] dark:text-[#D5D5D0] space-y-1 pt-2 border-t border-[#E2E2DC] dark:border-[#242429]">
+              <ul className="text-[11px] text-[#5F5D4D] dark:text-[#D5DFD8] space-y-1 pt-2 border-t border-[#E2D8C2] dark:border-[#1B2820]">
                 {gmailSubjects.map((s, idx) => (
                   <li key={idx} className="truncate">
                     · {s}
@@ -629,7 +635,7 @@ export function WorkspaceHubView({
             type="button"
             onClick={handleScanGmailBills}
             disabled={loadingService === 'gmail'}
-            className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] bg-[#F3F3EF] dark:bg-[#161619] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] border border-[#E2E2DC] dark:border-[#242429] rounded-xs transition-colors cursor-pointer"
+            className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg transition-colors cursor-pointer"
           >
             Buscar Faturas e Boletos no Gmail
           </button>
@@ -640,37 +646,37 @@ export function WorkspaceHubView({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] text-[#111110] dark:text-[#F5F5F2] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center shrink-0">
                   <MessageSquare className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="font-broadsheet text-base font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-base font-bold text-[#0B130F] dark:text-[#F2F6F0]">
                     Google Chat
                   </h2>
-                  <span className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">Workspace Corp</span>
+                  <span className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">Workspace Corp</span>
                 </div>
               </div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Business
               </span>
             </div>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
               Compartilhe o resumo de divisão da casa em espaços corporativos do Google Chat.
             </p>
-            <div className="p-2.5 rounded-xs bg-[#FAFAF8] dark:bg-[#0D0D10] border border-[#E2E2DC] dark:border-[#242429] text-[11px] text-[#5A5A54] dark:text-[#8E8E96] space-y-1">
+            <div className="p-2.5 rounded-lg bg-[#F5EFE3]/60 dark:bg-[#09110C] border border-[#E2D8C2] dark:border-[#1B2820] text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] space-y-1">
               <p>Disponível para contas Google Workspace Business com app Chat habilitado.</p>
               <a
                 href={chatConsoleUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#1D4ED8] dark:text-[#6088FF] hover:underline font-medium"
+                className="inline-flex items-center gap-1 text-[#3F8A0E] dark:text-[#8CE02C] hover:underline font-medium"
               >
                 <span>Abrir Console da Chat API</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
             {chatSpaces.length > 0 && (
-              <ul className="text-[11px] text-[#5A5A54] dark:text-[#D5D5D0] space-y-1">
+              <ul className="text-[11px] text-[#5F5D4D] dark:text-[#D5DFD8] space-y-1">
                 {chatSpaces.map((sp) => (
                   <li key={sp.name} className="truncate">
                     · {sp.displayName || sp.name}
@@ -683,7 +689,7 @@ export function WorkspaceHubView({
             type="button"
             onClick={handleListChatSpaces}
             disabled={loadingService === 'chat'}
-            className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] bg-[#F3F3EF] dark:bg-[#161619] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] border border-[#E2E2DC] dark:border-[#242429] rounded-xs transition-colors cursor-pointer"
+            className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg transition-colors cursor-pointer"
           >
             Conectar Espaços do Google Chat
           </button>
@@ -694,24 +700,24 @@ export function WorkspaceHubView({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xs bg-[#F3F3EF] dark:bg-[#161619] text-[#B45309] dark:text-[#F59E0B] border border-[#E2E2DC] dark:border-[#242429] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#EDE5D3] dark:bg-[#111A14] text-[#B45309] dark:text-[#F59E0B] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-center shrink-0">
                   <StickyNote className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="font-broadsheet text-base font-semibold text-[#111110] dark:text-[#F5F5F2]">
+                  <h2 className="font-broadsheet text-base font-bold text-[#0B130F] dark:text-[#F2F6F0]">
                     Google Keep
                   </h2>
-                  <span className="text-[10px] text-[#5A5A54] dark:text-[#8E8E96]">Notas Compartilhadas</span>
+                  <span className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">Notas Compartilhadas</span>
                 </div>
               </div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5A5A54] dark:text-[#8E8E96]">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Enterprise
               </span>
             </div>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
               Sincronize notas financeiras e listas compartilhadas do casal no Google Keep.
             </p>
-            <div className="p-2.5 rounded-xs bg-[#FAFAF8] dark:bg-[#0D0D10] border border-[#E2E2DC] dark:border-[#242429] text-[11px] text-[#5A5A54] dark:text-[#8E8E96]">
+            <div className="p-2.5 rounded-lg bg-[#F5EFE3]/60 dark:bg-[#09110C] border border-[#E2D8C2] dark:border-[#1B2820] text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">
               Restrito a contas Enterprise. Para uso pessoal em @gmail.com, utilize Google Tasks ou Drive.
             </div>
           </div>
@@ -719,7 +725,7 @@ export function WorkspaceHubView({
             type="button"
             onClick={handleKeepSync}
             disabled={loadingService === 'keep'}
-            className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#111110] dark:text-[#F5F5F2] bg-[#F3F3EF] dark:bg-[#161619] hover:border-[#1D4ED8] dark:hover:border-[#6088FF] border border-[#E2E2DC] dark:border-[#242429] rounded-xs transition-colors cursor-pointer"
+            className="min-h-[38px] w-full py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg transition-colors cursor-pointer"
           >
             Sincronizar Notas Google Keep
           </button>
@@ -735,25 +741,25 @@ export function WorkspaceHubView({
         containerClassName="flex items-end sm:items-center justify-center p-0 sm:p-4"
       >
         {pendingConfirmation && (
-          <div className="bg-white dark:bg-[#111113] rounded-t-xl sm:rounded-sm border border-[#E2E2DC] dark:border-[#242429] max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="w-10 h-1 bg-[#D4D4CC] dark:bg-[#2C2C34] rounded-xs mx-auto mb-1 sm:hidden" />
+          <div className="bg-[#FFFCF5] dark:bg-[#0B120E] rounded-t-3xl sm:rounded-2xl border border-[#E2D8C2] dark:border-[#1B2820] max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="w-10 h-1 bg-[#D4C9B1] dark:bg-[#24362A] rounded-full mx-auto mb-1 sm:hidden" />
             <h3
               id="workspace-confirm-title"
-              className="font-broadsheet text-xl font-semibold text-[#111110] dark:text-[#F5F5F2]"
+              className="font-broadsheet text-xl font-bold text-[#0B130F] dark:text-[#F2F6F0]"
             >
               {pendingConfirmation.title}
             </h3>
-            <p className="text-xs text-[#5A5A54] dark:text-[#8E8E96] leading-relaxed">
+            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
               {pendingConfirmation.description}
             </p>
-            <div className="text-[11px] font-mono-num text-[#5A5A54] dark:text-[#8E8E96]">
+            <div className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
               Itens afetados: {pendingConfirmation.affectedCount} registro(s)
             </div>
             <div className="flex items-center justify-end gap-2 pt-2 pb-safe">
               <button
                 type="button"
                 onClick={() => setPendingConfirmation(null)}
-                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#111110] dark:text-[#D5D5D0] bg-[#F3F3EF] dark:bg-[#161619] border border-[#E2E2DC] dark:border-[#242429] rounded-xs cursor-pointer"
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#0B130F] dark:text-[#D5DFD8] bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg cursor-pointer"
               >
                 Cancelar
               </button>
@@ -764,7 +770,7 @@ export function WorkspaceHubView({
                   setPendingConfirmation(null);
                   await action();
                 }}
-                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white dark:text-[#09090B] bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#6088FF] dark:hover:bg-[#4F78F5] rounded-xs cursor-pointer"
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white dark:text-[#0B130F] bg-[#0B130F] hover:bg-[#192820] dark:bg-[#8CE02C] dark:hover:bg-[#9AE83E] rounded-lg cursor-pointer"
               >
                 Confirmar e Executar
               </button>

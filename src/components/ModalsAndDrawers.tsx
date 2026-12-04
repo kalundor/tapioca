@@ -978,21 +978,21 @@ export function InvoiceModal({ card, transactions = [], onClose }: InvoiceModalP
       containerClassName="flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
       {card && (
-        <div className="bento-card bg-[#FFFFFF] dark:bg-[#0D1210] rounded-t-3xl sm:rounded-3xl border border-[#E4E7E5] dark:border-[#1B231F] max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
-          <div className="w-10 h-1 bg-[#D3D8D5] dark:bg-[#27322C] rounded-full mx-auto mb-1 sm:hidden" />
+        <div className="bento-card bg-[#FFFCF5] dark:bg-[#0B120E] rounded-t-3xl sm:rounded-3xl border border-[#E2D8C2] dark:border-[#1B2820] max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+          <div className="w-10 h-1 bg-[#D8CEB6] dark:bg-[#233329] rounded-full mx-auto mb-1 sm:hidden" />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#0B130F] text-[#8CE02C] border border-[#1E2823] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-[#0B130F] text-[#8CE02C] border border-[#1B2820] flex items-center justify-center">
                 <CreditCard className="w-5 h-5" />
               </div>
               <div>
                 <h2
                   id="invoice-modal-title"
-                  className="font-editorial text-base font-bold text-[#0B110E] dark:text-[#F3F5F4]"
+                  className="font-editorial text-base font-bold text-[#0B130F] dark:text-[#F2F6F0]"
                 >
                   Extrato &amp; Fatura {card.name} — Nov/2026
                 </h2>
-                <p className="text-[11px] text-[#5C6660] dark:text-[#8C9891]">
+                <p className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">
                   Vencimento {card.dueDate} · Status: {card.status} · Sincronizado via Pluggy Open Finance
                 </p>
               </div>
@@ -1001,32 +1001,32 @@ export function InvoiceModal({ card, transactions = [], onClose }: InvoiceModalP
               type="button"
               onClick={onClose}
               aria-label="Fechar fatura"
-              className="w-9 h-9 flex items-center justify-center text-[#5C6660] hover:text-[#0B110E] dark:text-[#8C9891] dark:hover:text-[#F3F5F4] rounded-xl cursor-pointer"
+              className="w-9 h-9 flex items-center justify-center text-[#5F5D4D] hover:text-[#0B130F] dark:text-[#8B9B8E] dark:hover:text-[#F2F6F0] rounded-xl cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F7F8F7] dark:bg-[#090C0B] border border-[#E4E7E5] dark:border-[#1B231F] flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-[#F5EFE3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] flex items-center justify-between">
             <div>
-              <div className="text-[11px] text-[#5C6660] dark:text-[#8C9891]">
+              <div className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Fatura / Movimentação Atual
               </div>
-              <div className="font-mono-num text-xl font-bold text-[#0B110E] dark:text-[#F3F5F4]">
+              <div className="font-display-num tabular-nums text-xl font-bold text-[#0B130F] dark:text-[#F2F6F0]">
                 R$ {formatBRL(card.currentInvoice)}
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[11px] text-[#5C6660] dark:text-[#8C9891]">
+              <div className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">
                 Limite Livre / Saldo
               </div>
-              <div className="font-mono-num text-sm font-bold text-[#56AD17] dark:text-[#8CE02C]">
+              <div className="font-display-num tabular-nums text-sm font-bold text-[#3F8A0E] dark:text-[#8CE02C]">
                 R$ {formatBRL(card.availableLimit)}
               </div>
             </div>
           </div>
 
-          <ul className="divide-y divide-[#E4E7E5] dark:divide-[#1B231F] text-xs max-h-64 overflow-y-auto pr-1">
+          <ul className="divide-y divide-[#E2D8C2] dark:divide-[#1B2820] text-xs max-h-64 overflow-y-auto pr-1">
             {itemsToDisplay.map((it, idx) => (
               <motion.li
                 key={it.id}
@@ -1036,14 +1036,14 @@ export function InvoiceModal({ card, transactions = [], onClose }: InvoiceModalP
                 className="py-2.5 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#0B110E] dark:text-[#F3F5F4] truncate">
+                  <div className="font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate">
                     {it.desc}
                   </div>
-                  <div className="text-[10px] text-[#5C6660] dark:text-[#8C9891]">
+                  <div className="text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">
                     {it.date} · {it.cat}
                   </div>
                 </div>
-                <span className="font-mono-num font-bold text-[#0B110E] dark:text-[#F3F5F4] whitespace-nowrap">
+                <span className="font-display-num tabular-nums font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap">
                   R$ {formatBRL(it.val)}
                 </span>
               </motion.li>
@@ -1054,7 +1054,7 @@ export function InvoiceModal({ card, transactions = [], onClose }: InvoiceModalP
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-white dark:text-[#060807] bg-[#0B130F] hover:bg-[#16221C] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] rounded-xl cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-[#FFFCF5] dark:text-[#0B130F] bg-[#0B130F] hover:bg-[#16221C] dark:bg-[#8CE02C] dark:hover:bg-[#9CEB3F] rounded-xl cursor-pointer"
             >
               Fechar Detalhes
             </button>
