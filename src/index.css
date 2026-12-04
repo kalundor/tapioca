@@ -3,20 +3,18 @@
 
 @layer base {
   :root {
-    --paper: #F4F6FB;
-    --paper-2: #E8ECF7;
-    --card: rgba(255, 255, 255, 0.88);
-    --ink: #0F172A;
-    --ink-2: #52607A;
-    --line: rgba(15, 23, 42, 0.1);
+    --paper: #FBF6EA;
+    --paper-2: #F2EAD7;
+    --card: #FFFCF5;
+    --ink: #0E2A12;
+    --ink-2: #4D6250;
+    --line: rgba(14, 77, 42, 0.14);
     --tapioca: #0E4D2A;
-    --tapioca-deep: #101A38;
-    --pay: #8CE02C;
+    --tapioca-deep: #08331B;
+    --pay: #79C70D;
     --pay-ink: #0E2A12;
     --gold: #FFB81C;
-    --accent-blue: #4F7BFF;
-    --accent-violet: #7C5CFF;
-    --danger: #F87171;
+    --danger: #C83E2B;
     --radius: 24px;
     --radius-sm: 14px;
     --radius-pill: 999px;
@@ -24,20 +22,18 @@
   }
 
   .dark {
-    --paper: #070B19;
-    --paper-2: rgba(255, 255, 255, 0.08);
-    --card: rgba(255, 255, 255, 0.055);
-    --ink: #F4F7FB;
-    --ink-2: #98A6C7;
-    --line: rgba(255, 255, 255, 0.12);
-    --tapioca: #8CE02C;
-    --tapioca-deep: rgba(18, 28, 66, 0.72);
-    --pay: #8CE02C;
+    --paper: #08331B;
+    --paper-2: #0D4225;
+    --card: #0C3E22;
+    --ink: #FBF6EA;
+    --ink-2: #B5CEBC;
+    --line: rgba(121, 199, 13, 0.18);
+    --tapioca: #79C70D;
+    --tapioca-deep: #0E4D2A;
+    --pay: #79C70D;
     --pay-ink: #0E2A12;
     --gold: #FFB81C;
-    --accent-blue: #60A5FA;
-    --accent-violet: #818CF8;
-    --danger: #F87171;
+    --danger: #F9735B;
   }
 
   html {
@@ -93,54 +89,54 @@
   }
 }
 
-/* Soft purple/blue atmospheric backdrop inspired by atask'i */
-.ataski-backdrop {
-  background:
-    radial-gradient(75% 55% at 15% 0%, rgba(124, 92, 255, 0.14), transparent 65%),
-    radial-gradient(65% 50% at 88% 12%, rgba(79, 123, 255, 0.12), transparent 60%),
-    linear-gradient(165deg, #EEF2FF 0%, #F4F6FB 55%, #E8ECFA 100%);
+/* Tapioca Pay authentic paper-cream & deep-forest canvas — clean and minimal */
+.tapioca-backdrop {
+  background-color: #FBF6EA;
 }
 
-.dark .ataski-backdrop {
-  background:
-    radial-gradient(75% 55% at 18% -5%, rgba(124, 92, 255, 0.34), transparent 62%),
-    radial-gradient(68% 52% at 86% 12%, rgba(59, 130, 246, 0.28), transparent 58%),
-    radial-gradient(50% 40% at 50% 95%, rgba(99, 102, 241, 0.16), transparent 65%),
-    linear-gradient(165deg, #060916 0%, #0B122A 48%, #121739 100%);
+.dark .tapioca-backdrop {
+  background-color: #08331B;
 }
 
-/* Frosted glass card system */
+/* Tapioca Pay Clean Borderless Cards */
 .bento-card,
 .glass-card {
   position: relative;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6) inset,
-    0 16px 36px -20px rgba(15, 23, 42, 0.14);
+  background-color: #FFFCF5;
+  border: none !important;
+  box-shadow: 0 4px 16px -8px rgba(14, 42, 18, 0.08);
   transition:
-    border-color 220ms var(--ease-tapioca),
-    background-color 220ms var(--ease-tapioca),
-    box-shadow 220ms var(--ease-tapioca);
+    transform 220ms var(--ease-tapioca),
+    background-color 220ms var(--ease-tapioca);
 }
 
 .dark .bento-card,
 .dark .glass-card {
-  background-color: rgba(255, 255, 255, 0.055);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.09) inset,
-    0 22px 48px -22px rgba(3, 6, 20, 0.8);
+  background-color: #0C3E22;
+  border: none !important;
+  box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.35);
 }
 
 .bento-card:hover,
 .glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.32);
+  border: none !important;
 }
 
 .dark .bento-card:hover,
 .dark .glass-card:hover {
-  border-color: rgba(140, 224, 44, 0.35);
+  border: none !important;
+}
+
+.glass-row {
+  background-color: #F2EAD7;
+  border: none !important;
+  box-shadow: none;
+}
+
+.dark .glass-row {
+  background-color: #08331B;
+  border: none !important;
+  box-shadow: none;
 }
 
 /* Tactile controls */
@@ -164,7 +160,7 @@ button:active:not(:disabled) {
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #8CE02C;
+    outline: 2px solid #79C70D;
     outline-offset: 2px;
   }
 }
@@ -172,24 +168,24 @@ button:active:not(:disabled) {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: #8CE02C;
-  outline: 2px solid rgba(140, 224, 44, 0.45);
+  border-color: #79C70D;
+  outline: 2px solid rgba(121, 199, 13, 0.42);
   outline-offset: 1px;
 }
 
 ::selection {
-  background: #8CE02C;
+  background: #79C70D;
   color: #0E2A12;
 }
 
-/* Soft glass skeleton pulse */
+/* Cream / Forest skeleton pulse */
 .skeleton-cream {
-  background-color: rgba(148, 163, 184, 0.22);
+  background-color: rgba(14, 77, 42, 0.1);
   animation: cream-pulse 1.5s var(--ease-tapioca) infinite;
 }
 
 .dark .skeleton-cream {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(251, 246, 234, 0.1);
 }
 
 @keyframes cream-pulse {
@@ -210,11 +206,11 @@ textarea:focus {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
+  background: rgba(14, 77, 42, 0.22);
   border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(129, 140, 248, 0.28);
+  background: rgba(121, 199, 13, 0.28);
 }
 
 .no-scrollbar::-webkit-scrollbar {

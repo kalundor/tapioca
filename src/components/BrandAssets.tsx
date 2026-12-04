@@ -13,13 +13,13 @@ export function SectionEyebrow({
     <div className="inline-flex items-center gap-2 font-eyebrow">
       <span
         aria-hidden="true"
-        className="w-2 h-2 rounded-full bg-[#8CE02C] shrink-0"
+        className="w-2 h-2 rounded-full bg-[#79C70D] shrink-0"
       />
       <span
         className={
           light
-            ? 'text-white/75'
-            : 'text-slate-500 dark:text-[#98A6C7]'
+            ? 'text-[#FBF6EA]/80'
+            : 'text-[#4D6250] dark:text-[#B5CEBC]'
         }
       >
         {code} · {label}
@@ -195,7 +195,7 @@ export function EmptyStateVaultIllustration({
 }) {
   return (
     <div
-      className={`inline-flex items-center justify-center rounded-3xl bg-white/80 dark:bg-white/[0.07] border border-slate-200/80 dark:border-white/[0.14] backdrop-blur-xl p-2 shrink-0 ${className}`}
+      className={`inline-flex items-center justify-center rounded-3xl bg-[#FFFCF5] dark:bg-[#0E4D2A] border border-[#FFB81C]/45 dark:border-[#FFB81C]/40 p-2 shrink-0 ${className}`}
     >
       <img
         src={

@@ -140,7 +140,7 @@ export function SpotlightBento({
         delay: cappedDelay,
         ease: EDITORIAL_EASE,
       }}
-      className={`glass-card bg-white/85 dark:bg-white/[0.055] backdrop-blur-xl rounded-[24px] border border-slate-200/80 dark:border-white/[0.12] overflow-hidden ${className}`}
+      className={`glass-card bg-[#FFFCF5] dark:bg-[#0C3E22] rounded-[24px] border border-[#E3DAC5] dark:border-[#1B5E36] overflow-hidden ${className}`}
       {...(rest as any)}
     >
       <div className="relative z-10 h-full">{children}</div>
@@ -270,7 +270,7 @@ export function EditorialModalShell({
             animate={{ opacity: 1, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
             exit={{ opacity: 0, transition: { duration: 0.16, ease: EDITORIAL_EXIT_EASE } }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#060916]/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#08331B]/75 backdrop-blur-sm"
           />
           <motion.div
             initial={panelVariants.initial}
@@ -316,7 +316,7 @@ export function AnimatedSegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="p-1 rounded-full inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-0.5 bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.12] backdrop-blur-md"
+      className="p-1 rounded-full inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-0.5 bg-[#F2EAD7] dark:bg-[#08331B] border border-[#E3DAC5] dark:border-[#1B5E36]"
     >
       {options.map((opt) => {
         const active = opt.id === value;
@@ -329,15 +329,15 @@ export function AnimatedSegmentedControl<T extends string>({
               active
                 ? isHero
                   ? 'text-[#0E2A12]'
-                  : 'text-slate-900 dark:text-[#0E2A12]'
-                : 'text-slate-600 dark:text-[#98A6C7] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-[#0E2A12]'
+                : 'text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
                 transition={EDITORIAL_SPRING}
-                className="absolute inset-0 rounded-full bg-[#8CE02C]"
+                className="absolute inset-0 rounded-full bg-[#79C70D]"
               />
             )}
             <span className="relative z-10 flex items-center gap-1.5">

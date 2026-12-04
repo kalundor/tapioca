@@ -440,7 +440,7 @@ export function CashFlowReportsView({
                         <span className="font-display-num text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] mb-1.5 tabular-nums whitespace-nowrap">
                           R$ {Math.round(item.leftover)}
                         </span>
-                        <div className="w-full max-w-[36px] h-32 rounded-md overflow-hidden flex flex-col-reverse gap-0.5 bg-slate-200/70 dark:bg-white/[0.06]">
+                        <div className="w-full max-w-[36px] h-32 rounded-md overflow-hidden flex flex-col-reverse gap-0.5 bg-[#E3DAC5]/60 dark:bg-[#08331B]">
                           <div
                             style={{ height: `${houseHeight}%` }}
                             className="bg-[#6366F1] w-full transition-all duration-300"
@@ -448,7 +448,7 @@ export function CashFlowReportsView({
                           />
                           <div
                             style={{ height: `${personalHeight}%` }}
-                            className="bg-[#8CE02C] w-full transition-all duration-300"
+                            className="bg-[#79C70D] w-full transition-all duration-300"
                             title={`Pessoal: R$ ${formatBRL(item.personal)}`}
                           />
                           <div
@@ -460,8 +460,8 @@ export function CashFlowReportsView({
                         <span
                           className={`mt-2 text-xs font-semibold ${
                             isSelected
-                              ? 'text-[#4C9A10] dark:text-[#8CE02C]'
-                              : 'text-slate-500 dark:text-[#98A2C3]'
+                              ? 'text-[#0E4D2A] dark:text-[#79C70D]'
+                              : 'text-[#4D6250] dark:text-[#B5CEBC]'
                           }`}
                         >
                           {item.month}
@@ -472,13 +472,13 @@ export function CashFlowReportsView({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-display-num text-slate-600 dark:text-[#98A2C3] tabular-nums">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-display-num text-[#4D6250] dark:text-[#B5CEBC] tabular-nums">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#6366F1]" /> Casa (R${' '}
                   {formatBRL(activeMonthData.house)})
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#8CE02C]" /> Pessoal &amp; CDB (R${' '}
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#79C70D]" /> Pessoal &amp; CDB (R${' '}
                   {formatBRL(activeMonthData.personal)})
                 </span>
                 <span className="flex items-center gap-1.5">

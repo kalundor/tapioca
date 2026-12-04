@@ -29,6 +29,18 @@ import {
 
 dotenv.config();
 
+function cleanEnvSecret(raw?: string): string {
+  if (!raw) return '';
+  let val = raw.trim();
+  if (
+    (val.startsWith('"') && val.endsWith('"')) ||
+    (val.startsWith("'") && val.endsWith("'"))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  return val;
+}
+
 function isPlaceholderSecret(val: string): boolean {
   if (!val) return true;
   const upper = val.toUpperCase();
@@ -41,9 +53,10 @@ function isPlaceholderSecret(val: string): boolean {
 }
 
 // Server-side Pluggy API Key & Connect Token (configured exclusively via process.env)
-const rawEnvApiKey = (process.env.PLUGGY_API_KEY || '').trim();
-const rawEnvConnectToken = (process.env.PLUGGY_CONNECT_TOKEN || '').trim();
-let runtimePluggyApiKey = isPlaceholderSecret(rawEnvApiKey) ? '' : rawEnvApiKey;
+const rawEnvApiKey = cleanEnvSecret(process.env.PLUGGY_API_KEY);
+const rawEnvConnectToken = cleanEnvSecret(process.env.PLUGGY_CONNECT_TOKEN);
+const staticEnvPluggyApiKey = isPlaceholderSecret(rawEnvApiKey) ? '' : rawEnvApiKey;
+let runtimePluggyApiKey = staticEnvPluggyApiKey;
 let runtimePluggyConnectToken = isPlaceholderSecret(rawEnvConnectToken) ? '' : rawEnvConnectToken;
 
 const DEFAULT_PLUGGY_CLIENT_ID = '';
@@ -54,50 +67,169 @@ const DEFAULT_PLUGGY_ITEM_IDS = [
   '3c8b3fca-d92e-47cb-bcb0-04a301b29920', // Banco Inter (Conta Corrente + Cartão Gold + CDB)
 ];
 
-function hasEnvPluggyClientCredentials(): { clientId: string; clientSecret: string } | null {
-  const rawClientId = (process.env.CLIENT_ID || process.env.PLUGGY_CLIENT_ID || '').trim();
-  const rawClientSecret = (process.env.CLIENT_SECRET || process.env.PLUGGY_CLIENT_SECRET || '').trim();
+function isValidSecretValue(val: string): boolean {
+  return Boolean(val) && !isPlaceholderSecret(val) && val.length >= 8;
+}
 
-  const clientId =
-    rawClientId && !isPlaceholderSecret(rawClientId) && rawClientId.length >= 8
-      ? rawClientId
-      : DEFAULT_PLUGGY_CLIENT_ID;
-  const clientSecret =
-    rawClientSecret && !isPlaceholderSecret(rawClientSecret) && rawClientSecret.length >= 8
-      ? rawClientSecret
-      : DEFAULT_PLUGGY_CLIENT_SECRET;
+function getPluggyCredentialCandidates(): Array<{ clientId: string; clientSecret: string }> {
+  const envClientId = cleanEnvSecret(process.env.CLIENT_ID);
+  const envClientSecret = cleanEnvSecret(process.env.CLIENT_SECRET);
+  const pluggyClientId = cleanEnvSecret(process.env.PLUGGY_CLIENT_ID);
+  const pluggyClientSecret = cleanEnvSecret(process.env.PLUGGY_CLIENT_SECRET);
 
-  if (!clientId || !clientSecret) {
-    return null;
+  const rawPairs: Array<[string, string]> = [
+    [envClientId, envClientSecret],
+    [pluggyClientId, pluggyClientSecret],
+    [envClientId || pluggyClientId || DEFAULT_PLUGGY_CLIENT_ID, envClientSecret || pluggyClientSecret || DEFAULT_PLUGGY_CLIENT_SECRET],
+  ];
+
+  const seen = new Set<string>();
+  const candidates: Array<{ clientId: string; clientSecret: string }> = [];
+
+  for (const [id, secret] of rawPairs) {
+    if (isValidSecretValue(id) && isValidSecretValue(secret)) {
+      const key = `${id}::${secret}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        candidates.push({ clientId: id, clientSecret: secret });
+      }
+    }
   }
 
-  return { clientId, clientSecret };
+  return candidates;
+}
+
+function hasEnvPluggyClientCredentials(): { clientId: string; clientSecret: string } | null {
+  return getPluggyCredentialCandidates()[0] || null;
+}
+
+type PluggyAuthResolution =
+  | { ok: true; apiKey: string; creds: { clientId: string; clientSecret: string } | null }
+  | {
+      ok: false;
+      reason: 'missing' | 'unauthorized' | 'network';
+      statusCode: 400 | 401 | 502;
+      message: string;
+    };
+
+let cachedPluggyAuth: {
+  apiKey: string;
+  creds: { clientId: string; clientSecret: string };
+  credsKey: string;
+  expiresAtMs: number;
+} | null = null;
+let lastPluggyAuthFailure: { credsKey: string; reason: 'unauthorized' | 'network'; atMs: number } | null =
+  null;
+
+function parseJwtExpMs(token: string): number {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return Date.now() + 90 * 60 * 1000;
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    if (typeof payload?.exp === 'number') {
+      return payload.exp * 1000;
+    }
+  } catch {
+    // Fallback TTL
+  }
+  return Date.now() + 90 * 60 * 1000;
+}
+
+function invalidatePluggyAuthCache() {
+  cachedPluggyAuth = null;
+}
+
+async function resolvePluggyAuth(options: { forceRefresh?: boolean } = {}): Promise<PluggyAuthResolution> {
+  const candidates = getPluggyCredentialCandidates();
+
+  if (candidates.length > 0) {
+    if (!options.forceRefresh && cachedPluggyAuth && Date.now() < cachedPluggyAuth.expiresAtMs - 60_000) {
+      const stillConfigured = candidates.some(
+        (c) => `${c.clientId}::${c.clientSecret}` === cachedPluggyAuth!.credsKey
+      );
+      if (stillConfigured) {
+        return { ok: true, apiKey: cachedPluggyAuth.apiKey, creds: cachedPluggyAuth.creds };
+      }
+    }
+
+    let sawUnauthorized = false;
+    let sawNetworkError = false;
+
+    for (const creds of candidates) {
+      const credsKey = `${creds.clientId}::${creds.clientSecret}`;
+      try {
+        const authRes = await fetch('https://api.pluggy.ai/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            clientId: creds.clientId,
+            clientSecret: creds.clientSecret,
+          }),
+        });
+
+        if (authRes.ok) {
+          const data = (await authRes.json()) as { apiKey?: string };
+          if (data.apiKey) {
+            runtimePluggyApiKey = data.apiKey;
+            cachedPluggyAuth = {
+              apiKey: data.apiKey,
+              creds,
+              credsKey,
+              expiresAtMs: parseJwtExpMs(data.apiKey),
+            };
+            lastPluggyAuthFailure = null;
+            return { ok: true, apiKey: data.apiKey, creds };
+          }
+        } else if (authRes.status === 401 || authRes.status === 403) {
+          sawUnauthorized = true;
+        } else {
+          sawNetworkError = true;
+        }
+      } catch {
+        sawNetworkError = true;
+      }
+    }
+
+    if (staticEnvPluggyApiKey) {
+      return { ok: true, apiKey: staticEnvPluggyApiKey, creds: null };
+    }
+
+    const latestCredsKey = candidates.map((c) => `${c.clientId}::${c.clientSecret}`).join('|');
+    if (sawUnauthorized && !sawNetworkError) {
+      lastPluggyAuthFailure = { credsKey: latestCredsKey, reason: 'unauthorized', atMs: Date.now() };
+      return {
+        ok: false,
+        reason: 'unauthorized',
+        statusCode: 401,
+        message:
+          'Credenciais Pluggy recusadas pela API (401 Unauthorized). Verifique CLIENT_ID e CLIENT_SECRET nos Secrets do servidor.',
+      };
+    }
+
+    lastPluggyAuthFailure = { credsKey: latestCredsKey, reason: 'network', atMs: Date.now() };
+    return {
+      ok: false,
+      reason: 'network',
+      statusCode: 502,
+      message: 'Não foi possível autenticar na API da Pluggy no momento. Tente novamente em instantes.',
+    };
+  }
+
+  if (staticEnvPluggyApiKey) {
+    return { ok: true, apiKey: staticEnvPluggyApiKey, creds: null };
+  }
+
+  return {
+    ok: false,
+    reason: 'missing',
+    statusCode: 400,
+    message: 'Credenciais Pluggy (CLIENT_ID / CLIENT_SECRET) não configuradas no servidor.',
+  };
 }
 
 async function resolvePluggyApiKey(): Promise<string> {
-  const creds = hasEnvPluggyClientCredentials();
-  if (creds) {
-    try {
-      const authRes = await fetch('https://api.pluggy.ai/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          clientId: creds.clientId,
-          clientSecret: creds.clientSecret,
-        }),
-      });
-      if (authRes.ok) {
-        const data = (await authRes.json()) as { apiKey?: string };
-        if (data.apiKey) {
-          runtimePluggyApiKey = data.apiKey;
-          return data.apiKey;
-        }
-      }
-    } catch {
-      // Fallback to env-provided runtimePluggyApiKey if auth call fails
-    }
-  }
-  return runtimePluggyApiKey;
+  const auth = await resolvePluggyAuth();
+  return auth.ok ? auth.apiKey : '';
 }
 
 let aiClient: GoogleGenAI | null = null;
@@ -459,26 +591,25 @@ async function startServer() {
       const { email } = await resolveUidAndEmail(req);
       const effectiveClientUserId = clientUserId || email || 'alanpires.contato@gmail.com';
 
-      const creds = hasEnvPluggyClientCredentials();
-      if (creds) {
-        const pluggy = new PluggyClient({
-          clientId: creds.clientId,
-          clientSecret: creds.clientSecret,
-        });
+      const auth = await resolvePluggyAuth();
+      if (auth.ok) {
+        if (auth.creds) {
+          const pluggy = new PluggyClient({
+            clientId: auth.creds.clientId,
+            clientSecret: auth.creds.clientSecret,
+          });
 
-        const connectToken = await pluggy.createConnectToken(validItemId, {
-          clientUserId: effectiveClientUserId,
-        });
+          const connectToken = await pluggy.createConnectToken(validItemId, {
+            clientUserId: effectiveClientUserId,
+          });
 
-        return res.json({ accessToken: connectToken.accessToken });
-      }
+          return res.json({ accessToken: connectToken.accessToken });
+        }
 
-      const apiKey = await resolvePluggyApiKey();
-      if (apiKey) {
         const tokenResp = await fetch('https://api.pluggy.ai/connect_token', {
           method: 'POST',
           headers: {
-            'X-API-KEY': apiKey,
+            'X-API-KEY': auth.apiKey,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
@@ -493,10 +624,31 @@ async function startServer() {
             return res.json({ accessToken: tokenData.accessToken });
           }
         }
+
+        if (tokenResp.status === 401 || tokenResp.status === 403) {
+          invalidatePluggyAuthCache();
+          return res.status(401).json({
+            error:
+              'Credenciais Pluggy recusadas pela API (401 Unauthorized). Verifique CLIENT_ID e CLIENT_SECRET nos Secrets do servidor.',
+            invalidCredentials: true,
+            missingCredentials: true,
+          });
+        }
       }
 
       if (runtimePluggyConnectToken) {
         return res.json({ accessToken: runtimePluggyConnectToken });
+      }
+
+      if (!auth.ok) {
+        return res.status(auth.statusCode).json({
+          error:
+            auth.reason === 'missing'
+              ? 'Configure CLIENT_ID e CLIENT_SECRET da Pluggy nas variáveis de ambiente do servidor para gerar o Connect Token.'
+              : auth.message,
+          missingCredentials: auth.reason === 'missing' || auth.reason === 'unauthorized',
+          invalidCredentials: auth.reason === 'unauthorized',
+        });
       }
 
       return res.status(400).json({
@@ -505,9 +657,22 @@ async function startServer() {
         missingCredentials: true,
       });
     } catch (error: any) {
-      console.error('Failed to create Pluggy Connect Token:', error);
-      return res.status(500).json({
-        error: error.message || 'Falha ao gerar Connect Token na API da Pluggy.',
+      const statusCode = error?.response?.statusCode || error?.statusCode || 500;
+      const errMsg = String(error?.message || '');
+      if (statusCode === 401 || statusCode === 403 || errMsg.includes('401')) {
+        invalidatePluggyAuthCache();
+        return res.status(401).json({
+          error:
+            'Credenciais Pluggy recusadas pela API (401 Unauthorized). Verifique CLIENT_ID e CLIENT_SECRET nos Secrets do servidor.',
+          invalidCredentials: true,
+          missingCredentials: true,
+        });
+      }
+      if (statusCode >= 500) {
+        console.error('Failed to create Pluggy Connect Token:', error?.message || error);
+      }
+      return res.status(statusCode >= 400 && statusCode < 600 ? statusCode : 500).json({
+        error: error?.message || 'Falha ao gerar Connect Token na API da Pluggy.',
       });
     }
   });
@@ -526,30 +691,51 @@ async function startServer() {
       throw err;
     }
 
-    const apiKey = await resolvePluggyApiKey();
-    if (!apiKey) {
-      const err: any = new Error(
-        'Credenciais Pluggy (CLIENT_ID / CLIENT_SECRET) não configuradas no servidor.'
-      );
-      err.statusCode = 400;
-      err.missingCredentials = true;
+    let auth = await resolvePluggyAuth();
+    if (!auth.ok) {
+      const err: any = new Error(auth.message);
+      err.statusCode = auth.statusCode;
+      err.missingCredentials = auth.reason === 'missing' || auth.reason === 'unauthorized';
+      err.invalidCredentials = auth.reason === 'unauthorized';
       throw err;
     }
 
-    const headers = {
-      'X-API-KEY': apiKey,
+    let headers: Record<string, string> = {
+      'X-API-KEY': auth.apiKey,
       Accept: 'application/json',
     };
 
-    const fetchItem = async () => {
+    const fetchItem = async (allowRetryAuth = true): Promise<any> => {
       const res = await fetch(`https://api.pluggy.ai/items/${encodeURIComponent(cleanId)}`, {
         headers,
       });
+      if ((res.status === 401 || res.status === 403) && allowRetryAuth) {
+        invalidatePluggyAuthCache();
+        const refreshed = await resolvePluggyAuth({ forceRefresh: true });
+        if (refreshed.ok) {
+          auth = refreshed;
+          headers = { 'X-API-KEY': refreshed.apiKey, Accept: 'application/json' };
+          return fetchItem(false);
+        }
+        const err: any = new Error(
+          'Credenciais Pluggy recusadas pela API (401 Unauthorized). Verifique CLIENT_ID e CLIENT_SECRET nos Secrets do servidor.'
+        );
+        err.statusCode = 401;
+        err.missingCredentials = true;
+        err.invalidCredentials = true;
+        throw err;
+      }
       if (!res.ok) {
         const errBody = await res.text();
-        throw new Error(
+        const err: any = new Error(
           `Não foi possível consultar o item ${cleanId} na Pluggy API (${res.status}): ${errBody}`
         );
+        err.statusCode = res.status >= 400 && res.status < 500 ? res.status : 502;
+        if (res.status === 401 || res.status === 403) {
+          err.missingCredentials = true;
+          err.invalidCredentials = true;
+        }
+        throw err;
       }
       return (await res.json()) as any;
     };
@@ -841,8 +1027,17 @@ async function startServer() {
             c.pluggyItemId
           )
       );
+      const candidates = getPluggyCredentialCandidates();
+      const credsActive = Boolean(candidates.length > 0 || staticEnvPluggyApiKey);
+      const credsInvalid = Boolean(
+        credsActive &&
+          lastPluggyAuthFailure?.reason === 'unauthorized' &&
+          Date.now() - lastPluggyAuthFailure.atMs < 5 * 60 * 1000
+      );
       return res.json({
-        credentialsActive: Boolean(hasEnvPluggyClientCredentials()),
+        credentialsActive: credsActive && !credsInvalid,
+        credentialsConfigured: credsActive,
+        credentialsInvalid: credsInvalid,
         receivedItemIds: Array.from(receivedPluggyItemIds),
         realCardsCount: realCards.length,
         realTransactionsCount: realTransactions.length,
@@ -939,10 +1134,14 @@ async function startServer() {
         items: itemResults,
       });
     } catch (error: any) {
-      console.error('Pluggy sync-item error:', error);
-      return res.status(error?.statusCode || 500).json({
+      const status = error?.statusCode || 500;
+      if (status >= 500 && !error?.missingCredentials && !error?.invalidCredentials) {
+        console.error('Pluggy sync-item error:', error);
+      }
+      return res.status(status).json({
         error: error.message || 'Erro ao importar dados reais do item Pluggy.',
         missingCredentials: Boolean(error?.missingCredentials),
+        invalidCredentials: Boolean(error?.invalidCredentials),
       });
     }
   });
@@ -1001,10 +1200,14 @@ async function startServer() {
         syncedAt: summary.lastUpdatedAt,
       });
     } catch (error: any) {
-      console.error('Pluggy Open Finance sync failed:', error);
-      return res.status(error?.statusCode || 500).json({
+      const status = error?.statusCode || 500;
+      if (status >= 500 && !error?.missingCredentials && !error?.invalidCredentials) {
+        console.error('Pluggy Open Finance sync failed:', error);
+      }
+      return res.status(status).json({
         error: error.message || 'Pluggy sync failed',
         missingCredentials: Boolean(error?.missingCredentials),
+        invalidCredentials: Boolean(error?.invalidCredentials),
       });
     }
   });
