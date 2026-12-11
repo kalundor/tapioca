@@ -34,6 +34,16 @@ export interface PluggyAccountSummary {
   availableLimit?: number | null;
 }
 
+export interface PluggyInvestmentSummary {
+  id: string;
+  name: string;
+  type: string;
+  subtype?: string | null;
+  balance: number;
+  amountOriginal?: number | null;
+  dueDate?: string | null;
+}
+
 export interface PluggyConnectionSlot {
   slot: 'user' | 'partner';
   ownerName: string;
@@ -48,11 +58,34 @@ export interface PluggyConnectionSlot {
   needsReconnect?: boolean;
   needsActionType?: 'credentials' | 'mfa' | null;
   statusMessage?: string | null;
+  partialRead?: boolean;
+  partialReadMessage?: string | null;
   accountsCount: number;
   transactionsCount: number;
   totalBalance: number;
+  checkingBalance?: number;
+  investmentsBalance?: number;
   creditInvoiceTotal?: number;
   accounts?: PluggyAccountSummary[];
+  investments?: PluggyInvestmentSummary[];
+}
+
+function formatPtBrFullTimestamp(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const datePart = d.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'America/Sao_Paulo',
+  });
+  const timePart = d.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  });
+  return `${datePart} às ${timePart}`;
 }
 
 interface CardsPluggyViewProps {
@@ -92,6 +125,7 @@ export function CardsPluggyView({
   const [txTypeFilter, setTxTypeFilter] = useState<'all' | 'outflow' | 'inflow'>('all');
   const [selectedAccountFilter, setSelectedAccountFilter] = useState<string>('all');
   const [visibleLimit, setVisibleLimit] = useState<number>(30);
+  const [csvExported, setCsvExported] = useState(false);
 
   // Pluggy Connect Widget state scoped to the active slot ('user' = Alan, 'partner' = Larissa)
   const [connectToken, setConnectToken] = useState<string | null>(null);
@@ -250,6 +284,7 @@ export function CardsPluggyView({
   };
 
   const handleSyncSlot = async (slot: PluggyConnectionSlot) => {
+    if (syncingSlot !== null || openingSlot !== null) return;
     if (!slot.itemId) {
       await handleOpenPluggyConnectForSlot(slot.slot);
       return;
@@ -295,15 +330,18 @@ export function CardsPluggyView({
         await handleOpenPluggyConnectForSlot(slot.slot, summary.reconnectItem.itemId);
         return;
       }
+      if (summary.isMeuPluggy || summary.code === 'MEU_PLUGGY_DAILY_UPDATE' || summary.items?.some((i: any) => i.isMeuPluggy)) {
+        const tsStr = formatPtBrFullTimestamp(summary.lastUpdatedAt) || 'data indisponível';
+        setConnectStatusMsg({
+          type: 'info',
+          text: `Item MeuPluggy: atualização diária pelo app MeuPluggy. Último sync em ${tsStr}.${
+            summary.partialRead ? ' Leitura parcial — último valor conhecido preservado.' : ''
+          }`,
+        });
+        return;
+      }
       if (summary.rateLimited409) {
-        const ts = summary.lastUpdatedAt
-          ? new Date(summary.lastUpdatedAt).toLocaleString('pt-BR', {
-              day: '2-digit',
-              month: '2-digit',
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          : '';
+        const ts = formatPtBrFullTimestamp(summary.lastUpdatedAt);
         setConnectStatusMsg({
           type: 'info',
           text: `Já atualizado recentemente${ts ? ` (último sync em ${ts})` : ''}.`,
@@ -314,7 +352,9 @@ export function CardsPluggyView({
         type: 'success',
         text: `${slot.ownerName} atualizado (${summary.institutionName}): ${
           summary.importedAccounts || 0
-        } conta(s) e ${summary.importedTransactions || 0} lançamentos sincronizados.`,
+        } conta(s) e ${summary.importedTransactions || 0} lançamentos sincronizados.${
+          summary.partialRead ? ' (Leitura parcial — último valor conhecido mantido.)' : ''
+        }`,
       });
     } catch (err: any) {
       setConnectStatusMsg({
@@ -369,15 +409,18 @@ export function CardsPluggyView({
         await handleOpenPluggyConnectForSlot(targetOwner, summary.reconnectItem.itemId);
         return;
       }
+      if (summary.isMeuPluggy || summary.code === 'MEU_PLUGGY_DAILY_UPDATE' || summary.items?.some((i: any) => i.isMeuPluggy)) {
+        const tsStr = formatPtBrFullTimestamp(summary.lastUpdatedAt) || 'data indisponível';
+        setConnectStatusMsg({
+          type: 'info',
+          text: `Item MeuPluggy: atualização diária pelo app MeuPluggy. Último sync em ${tsStr}.${
+            summary.partialRead ? ' Leitura parcial — último valor conhecido preservado.' : ''
+          }`,
+        });
+        return;
+      }
       if (summary.rateLimited409) {
-        const ts = summary.lastUpdatedAt
-          ? new Date(summary.lastUpdatedAt).toLocaleString('pt-BR', {
-              day: '2-digit',
-              month: '2-digit',
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          : '';
+        const ts = formatPtBrFullTimestamp(summary.lastUpdatedAt);
         setConnectStatusMsg({
           type: 'info',
           text: `Já atualizado recentemente${ts ? ` (último sync em ${ts})` : ''}.`,
@@ -388,7 +431,9 @@ export function CardsPluggyView({
         type: 'success',
         text: `${active.length} conta(s) Pluggy sincronizada(s) (${summary.institutionName}) — ${
           summary.importedTransactions || 0
-        } movimentações atualizadas.`,
+        } movimentações atualizadas.${
+          summary.partialRead ? ' (Leitura parcial — último valor conhecido mantido.)' : ''
+        }`,
       });
     } catch (err: any) {
       setConnectStatusMsg({
@@ -486,26 +531,33 @@ export function CardsPluggyView({
   });
 
   const handleExportPluggyCsv = () => {
+    if (filteredTransactions.length === 0) return;
     const headers = ['Data', 'Titular', 'Descricao', 'Categoria', 'Instituicao', 'Tipo', 'Valor'];
     const rows = filteredTransactions.map((tx) => [
       tx.date,
-      tx.owner === 'partner' ? profile.partnerName.split(' ')[0] : 'Alan',
+      tx.owner === 'partner' ? profile.partnerName.split(' ')[0] : profile.displayName.split(' ')[0],
       cleanTxDescription(tx.description),
       tx.category,
       tx.accountName,
       isIncomeTransaction(tx) ? 'Entrada' : 'Saida',
-      tx.amount.toFixed(2),
+      tx.amount.toFixed(2).replace('.', ','),
     ]);
-    const csv = [headers, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';'))
-      .join('\n');
+    const csv =
+      '\uFEFF' +
+      [headers, ...rows]
+        .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `tapioca-pay-extrato-pluggy-${filteredTransactions.length}.csv`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    setCsvExported(true);
+    setTimeout(() => setCsvExported(false), 2400);
   };
 
   const displayedTransactions = filteredTransactions.slice(0, visibleLimit);
@@ -537,14 +589,14 @@ export function CardsPluggyView({
       {/* TAPIOCA PAY MASTHEAD — PLUGGY 2-ACCOUNT ARCHITECTURE */}
       <section
         aria-label="Central Pluggy 2 Contas do Casal"
-        className="glass-card rounded-[24px] bg-[#FFFCF5] dark:bg-[#0C3E22] border border-[#E3DAC5] dark:border-[#1B5E36] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-end justify-between gap-5"
+        className="glass-card rounded-[28px] p-6 flex flex-col lg:flex-row lg:items-end justify-between gap-5"
       >
         <div className="space-y-2 max-w-2xl">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0E4D2A] dark:text-[#79C70D]">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0E4D2A] dark:text-[#79C70D]">
+            <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>Open Finance Pluggy · Arquitetura Direta de 2 Contas</span>
           </div>
-          <h1 className="font-broadsheet text-2xl sm:text-3xl font-semibold tracking-[-0.025em] leading-[1.08] text-[#0E2A12] dark:text-[#FBF6EA]">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] leading-[1.06] text-[#0E2A12] dark:text-[#FBF6EA]">
             Conexões do Casal:{' '}
             <span className="text-[#0E4D2A] dark:text-[#79C70D]">Alan</span> &amp;{' '}
             <span className="text-[#C83E2B] dark:text-[#F9735B]">{profile.partnerName}</span>
@@ -557,19 +609,17 @@ export function CardsPluggyView({
         </div>
 
         <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
-          <div className="flex items-center gap-3 bg-[#F2EAD7] dark:bg-[#08331B] border border-[#E3DAC5] dark:border-[#1B5E36] px-4 py-2.5 rounded-2xl">
-            <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#FFFCF5] dark:bg-[#0E4D2A] border border-[#FFB81C]/45 p-0.5 shrink-0">
-              <img
-                src="/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png"
-                alt="Tapioca Pay Pluggy"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div className="border-l border-[#E3DAC5] dark:border-[#1B5E36] pl-3 pr-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#4D6250] dark:text-[#B5CEBC]">
+          <div className="flex items-center gap-3 glass-row px-4 py-2.5 rounded-2xl">
+            <img
+              src="/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png"
+              alt="Tapioca Pay Pluggy"
+              className="w-10 h-10 object-contain shrink-0"
+            />
+            <div className="border-l border-[#0E2A12]/10 dark:border-[#FBF6EA]/12 pl-3 pr-1">
+              <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#4D6250] dark:text-[#B5CEBC]">
                 Sincronização
               </div>
-              <div className="font-display-num text-base font-bold text-[#0E2A12] dark:text-[#FBF6EA] whitespace-nowrap tabular-nums">
+              <div className="font-display-num text-base font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] whitespace-nowrap tabular-nums">
                 {connectedCount} de 2 ativas
               </div>
             </div>
@@ -579,9 +629,9 @@ export function CardsPluggyView({
             type="button"
             onClick={handleSyncAllActiveSlots}
             disabled={syncingSlot === 'all'}
-            className="min-h-[46px] px-5 py-3 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] disabled:opacity-60 text-[#0E2A12] text-xs font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            className="min-h-[48px] px-5 py-3 rounded-2xl bg-[#79C70D] hover:bg-[#6FB70B] xbox-tile disabled:opacity-60 text-[#0E2A12] text-xs font-extrabold flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncingSlot === 'all' ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${syncingSlot === 'all' ? 'animate-spin' : ''}`} />
             <span>{syncingSlot === 'all' ? 'Sincronizando...' : 'Atualizar agora'}</span>
           </button>
         </div>
@@ -590,7 +640,7 @@ export function CardsPluggyView({
       {missingCredsPrompt && (
         <div
           role="status"
-          className="glass-card rounded-[24px] bg-[#FFFCF5] dark:bg-[#0C3E22] border border-[#E3DAC5] dark:border-[#1B5E36] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="glass-card rounded-[26px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <EmptyStateVaultIllustration className="w-12 h-12 shrink-0" />
@@ -620,7 +670,7 @@ export function CardsPluggyView({
           <button
             type="button"
             onClick={() => handleOpenPluggyConnectForSlot(connectSlot)}
-            className="min-h-[40px] px-4 py-2 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Conectar Pluggy</span>
@@ -631,12 +681,12 @@ export function CardsPluggyView({
       {connectStatusMsg && (
         <div
           role="status"
-          className={`p-3.5 rounded-2xl border text-xs flex items-start gap-2.5 ${
+          className={`p-4 rounded-2xl text-xs flex items-start gap-2.5 ${
             connectStatusMsg.type === 'error'
-              ? 'bg-amber-500/10 border-[#FFB81C]/35 text-[#8A5A00] dark:text-[#FFB81C]'
+              ? 'bg-[#FFB81C]/15 text-[#8A5A00] dark:text-[#FFB81C]'
               : connectStatusMsg.type === 'success'
-                ? 'bg-[#79C70D]/15 border-[#79C70D]/35 text-[#0E4D2A] dark:text-[#79C70D]'
-                : 'bg-[#F2EAD7] dark:bg-[#0C3E22] border-[#E3DAC5] dark:border-[#1B5E36] text-[#0E2A12] dark:text-[#FBF6EA]'
+                ? 'bg-[#79C70D]/18 text-[#0E4D2A] dark:text-[#79C70D]'
+                : 'glass-card text-[#0E2A12] dark:text-[#FBF6EA]'
           }`}
         >
           {connectStatusMsg.type === 'error' ? (
@@ -659,31 +709,31 @@ export function CardsPluggyView({
           const showUuidForm = openUuidFormSlot === slot.slot;
 
           return (
-            <SpotlightBento key={slot.slot} className="p-5 sm:p-6">
+            <SpotlightBento key={slot.slot} hoverLift className="p-6">
               <div className="flex flex-col justify-between h-full gap-5">
                 <div className="space-y-4">
                   {/* Top Identity Row */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono-num font-bold text-xs shrink-0 ${
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0 ${
                           isPartner
-                            ? 'bg-[#C83E2B] dark:bg-[#F9735B] text-white dark:text-[#0B130F]'
-                            : 'bg-[#0B130F] dark:bg-[#8CE02C] text-[#8CE02C] dark:text-[#0B130F]'
+                            ? 'bg-[#C83E2B] dark:bg-[#F9735B] text-[#FFFCF5] dark:text-[#0E2A12]'
+                            : 'bg-[#0E4D2A] dark:bg-[#79C70D] text-[#79C70D] dark:text-[#0E2A12]'
                         }`}
                       >
                         {slot.ownerName.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-xl font-extrabold tracking-[-0.02em] text-[#0E2A12] dark:text-[#FBF6EA]">
                             {slot.ownerName}
                           </h2>
-                          <span className="text-[11px] font-medium text-[#5F5D4D] dark:text-[#8B9B8E]">
+                          <span className="text-[11px] font-semibold text-[#4D6250] dark:text-[#B5CEBC]">
                             · {slot.roleLabel}
                           </span>
                         </div>
-                        <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] truncate">
+                        <p className="text-xs text-[#4D6250] dark:text-[#B5CEBC]">
                           {isConnected
                             ? slot.institutionName
                             : 'Nenhuma conta Pluggy vinculada ainda'}
@@ -691,11 +741,11 @@ export function CardsPluggyView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-xs font-semibold shrink-0">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold shrink-0">
                       <span
                         className={
                           isConnected
-                            ? 'text-[#0F766E] dark:text-[#2DD4BF]'
+                            ? 'text-[#0E4D2A] dark:text-[#79C70D]'
                             : 'text-[#C83E2B] dark:text-[#F9735B]'
                         }
                       >
@@ -706,41 +756,57 @@ export function CardsPluggyView({
 
                   {/* Metrics or Onboarding Callout */}
                   {isConnected ? (
-                    <div className="grid grid-cols-3 divide-x divide-[#E2D8C2] dark:divide-[#1B2820] rounded-xl bg-[#F5EFE3]/60 dark:bg-[#09110C] border border-[#E2D8C2] dark:border-[#1B2820]">
-                      <div className="p-3.5">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
-                          Saldo / Limite
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#0E2A12]/8 dark:divide-[#FBF6EA]/10 rounded-2xl glass-row">
+                        <div className="p-3.5">
+                          <div className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#4D6250] dark:text-[#B5CEBC]">
+                            Saldo Total
+                          </div>
+                          <div className="font-display-num text-lg font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] mt-1 tabular-nums">
+                            <NumberTicker value={slot.totalBalance} prefix="R$ " />
+                          </div>
+                          <div className="text-[10px] font-mono-num text-[#4D6250] dark:text-[#B5CEBC] mt-0.5 tabular-nums">
+                            Conta R$ {formatBRL(slot.checkingBalance ?? 0)} · Inv. R$ {formatBRL(slot.investmentsBalance ?? 0)}
+                          </div>
                         </div>
-                        <div className="font-display-num text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-1 tabular-nums">
-                          <NumberTicker value={slot.totalBalance} prefix="R$ " />
+                        <div className="p-3.5 flex sm:block items-center justify-between">
+                          <div className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#4D6250] dark:text-[#B5CEBC]">
+                            Contas
+                          </div>
+                          <div className="font-display-num text-lg font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] sm:mt-1 tabular-nums">
+                            {slot.accountsCount}
+                          </div>
+                        </div>
+                        <div className="p-3.5 flex sm:block items-center justify-between">
+                          <div className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#4D6250] dark:text-[#B5CEBC]">
+                            Movimentações
+                          </div>
+                          <div className="font-display-num text-lg font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] sm:mt-1 tabular-nums">
+                            {slot.transactionsCount}
+                          </div>
                         </div>
                       </div>
-                      <div className="p-3.5">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
-                          Contas
+                      {(slot.statusMessage || slot.lastUpdatedAt || slot.lastSyncAt) && (
+                        <div className="text-[11px] font-medium text-[#0E4D2A] dark:text-[#79C70D] leading-snug">
+                          {slot.statusMessage ||
+                            `Último sync em ${formatPtBrFullTimestamp(slot.lastUpdatedAt || slot.lastSyncAt)}.`}
+                          {slot.partialRead && (
+                            <span className="block text-[10px] text-[#8A5A00] dark:text-[#FFB81C]">
+                              {slot.partialReadMessage || 'Leitura parcial — último valor conhecido preservado.'}
+                            </span>
+                          )}
                         </div>
-                        <div className="font-display-num text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-1 tabular-nums">
-                          {slot.accountsCount}
-                        </div>
-                      </div>
-                      <div className="p-3.5">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
-                          Movimentações
-                        </div>
-                        <div className="font-display-num text-lg font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-1 tabular-nums">
-                          {slot.transactionsCount}
-                        </div>
-                      </div>
+                      )}
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-[#F5EFE3]/60 dark:bg-[#09110C] border border-dashed border-[#D4C9B1] dark:border-[#24362A] flex items-center gap-3.5">
+                    <div className="p-4 rounded-2xl glass-row flex items-center gap-3.5">
                       <EmptyStateVaultIllustration className="w-14 h-14 shrink-0" />
                       <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA]">
                           <Sparkles className="w-3.5 h-3.5 text-[#C83E2B] dark:text-[#F9735B] shrink-0" />
                           <span>Pronto para conectar a conta da {profile.partnerName} (Namorada)</span>
                         </div>
-                        <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] leading-relaxed">
+                        <p className="text-xs text-[#4D6250] dark:text-[#B5CEBC] leading-relaxed">
                           Clique abaixo para abrir o Pluggy Connect ou cole o Item ID da conta dela
                           para unificar faturas, saldo e a divisão 50/50 do casal.
                         </p>
@@ -749,30 +815,26 @@ export function CardsPluggyView({
                   )}
 
                   {slot.itemId && (
-                    <div className="text-[11px] font-code text-[#5F5D4D] dark:text-[#8B9B8E] truncate">
+                    <div className="text-[11px] font-code text-[#4D6250] dark:text-[#B5CEBC]">
                       Item ID: {slot.itemId}
                     </div>
                   )}
                 </div>
 
                 {/* Slot Actions Footer */}
-                <div className="space-y-3 pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820]">
+                <div className="space-y-3 pt-3.5 border-t border-[#0E2A12]/8 dark:border-[#FBF6EA]/10">
                   <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleOpenPluggyConnectForSlot(slot.slot)}
                       disabled={isOpening}
-                      className={`min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center justify-center sm:justify-start gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-extrabold flex items-center justify-center sm:justify-start gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                         isConnected
-                          ? 'bg-[#EDE5D3] dark:bg-[#111A14] text-[#0B130F] dark:text-[#F2F6F0] hover:border-[#0B130F]/30 dark:hover:border-[#8CE02C]/40 border border-[#E2D8C2] dark:border-[#1B2820]'
-                          : 'bg-[#0B130F] hover:bg-[#192820] dark:bg-[#8CE02C] dark:hover:bg-[#9AE83E] text-white dark:text-[#0B130F]'
+                          ? 'glass-row text-[#0E2A12] dark:text-[#FBF6EA] hover:bg-[#79C70D] hover:text-[#0E2A12]'
+                          : 'bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12]'
                       }`}
                     >
-                      <ExternalLink
-                        className={`w-3.5 h-3.5 ${
-                          isConnected ? 'text-[#3F8A0E] dark:text-[#8CE02C]' : ''
-                        }`}
-                      />
+                      <ExternalLink className="w-3.5 h-3.5" />
                       <span>
                         {isOpening
                           ? 'Abrindo Pluggy...'
@@ -788,7 +850,7 @@ export function CardsPluggyView({
                           type="button"
                           onClick={() => handleSyncSlot(slot)}
                           disabled={isSyncing}
-                          className="flex-1 sm:flex-initial min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0B130F] hover:bg-[#192820] dark:bg-[#8CE02C] dark:hover:bg-[#9AE83E] text-white dark:text-[#0B130F] flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                          className="flex-1 sm:flex-initial min-h-[44px] px-4 py-2 rounded-2xl text-xs font-extrabold bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                           <span>{isSyncing ? 'Sincronizando...' : 'Sincronizar'}</span>
@@ -798,7 +860,7 @@ export function CardsPluggyView({
                           type="button"
                           onClick={() => handleDisconnect(slot.slot)}
                           disabled={isDisconnecting}
-                          className="min-h-[42px] sm:min-h-[38px] px-3 py-2 rounded-lg text-xs font-medium text-[#C83E2B] dark:text-[#F9735B] hover:bg-[#FDF2F0] dark:hover:bg-[#231210] border border-[#C83E2B]/30 dark:border-[#F9735B]/30 sm:border-transparent flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                          className="min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-bold text-[#C83E2B] dark:text-[#F9735B] hover:bg-[#FDF2F0] dark:hover:bg-[#231210] flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <Unlink className="w-3.5 h-3.5" />
                           <span>{isDisconnecting ? 'Removendo...' : 'Desconectar'}</span>
@@ -809,7 +871,7 @@ export function CardsPluggyView({
                     <button
                       type="button"
                       onClick={() => setOpenUuidFormSlot(showUuidForm ? null : slot.slot)}
-                      className="min-h-[40px] sm:min-h-[38px] px-3 py-2 rounded-lg text-xs font-medium text-[#5F5D4D] dark:text-[#8B9B8E] hover:text-[#0B130F] dark:hover:text-[#F2F6F0] hover:bg-[#EDE5D3] dark:hover:bg-[#111A14] flex items-center justify-center sm:justify-start gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-semibold text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA] hover:bg-[#F2EAD7]/70 dark:hover:bg-[#08331B]/70 flex items-center justify-center sm:justify-start gap-1 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Link2 className="w-3.5 h-3.5" />
                       <span>{showUuidForm ? 'Ocultar UUID' : 'Vincular via Item ID'}</span>
@@ -831,12 +893,12 @@ export function CardsPluggyView({
                           slot.slot === 'user' ? 'Alan' : 'Larissa'
                         })...`}
                         aria-label={`Item ID Pluggy para ${slot.ownerName}`}
-                        className="flex-1 min-h-[42px] px-3 py-2 text-xs font-code rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] text-[#0B130F] dark:text-[#F2F6F0]"
+                        className="flex-1 min-h-[44px] px-3.5 py-2 text-xs font-code rounded-2xl glass-row text-[#0E2A12] dark:text-[#FBF6EA]"
                       />
                       <button
                         type="submit"
                         disabled={isSyncing}
-                        className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0B130F] hover:bg-[#192820] dark:bg-[#8CE02C] dark:hover:bg-[#9AE83E] text-white dark:text-[#0B130F] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                        className="min-h-[44px] px-4 py-2 rounded-2xl bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-extrabold cursor-pointer whitespace-nowrap"
                       >
                         {isSyncing ? 'Importando...' : 'Importar Item'}
                       </button>
@@ -850,67 +912,78 @@ export function CardsPluggyView({
       </div>
 
       {/* CARTÕES & CONTAS SINCRONIZADAS */}
-      <SpotlightBento as="section" aria-label="Cartões e Contas Conectadas" className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <SpotlightBento as="section" aria-label="Cartões e Contas Conectadas" className="p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <div>
-            <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-[-0.02em] text-[#0E2A12] dark:text-[#FBF6EA]">
               Cartões &amp; Contas Sincronizadas ({creditCards.length})
             </h2>
-            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
+            <p className="text-xs text-[#4D6250] dark:text-[#B5CEBC] mt-0.5">
               Inspecione faturas e limites importados automaticamente das conexões Pluggy
             </p>
           </div>
         </div>
 
         {creditCards.length === 0 ? (
-          <div className="p-6 rounded-xl bg-[#F5EFE3]/60 dark:bg-[#09110C] border border-dashed border-[#D4C9B1] dark:border-[#24362A] text-center text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
-            Nenhuma conta ou cartão sincronizado ainda. Conecte a conta de Alan ou da{' '}
-            {profile.partnerName} acima para carregar os cartões em tempo real.
+          <div className="p-8 rounded-2xl glass-row text-center flex flex-col items-center gap-3">
+            <img
+              src="/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png"
+              alt="Mascote Tapioca Pay"
+              className="w-14 h-14 object-contain"
+            />
+            <div className="space-y-1">
+              <h3 className="text-sm font-extrabold text-[#0E2A12] dark:text-[#FBF6EA]">
+                Nenhum cartão ou conta vinculada
+              </h3>
+              <p className="text-xs text-[#4D6250] dark:text-[#B5CEBC] max-w-sm mx-auto">
+                Conecte a conta bancária de Alan ou de {profile.partnerName} no topo para sincronizar faturas e limites em tempo real via Open Finance.
+              </p>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {creditCards.map((card) => {
               const isPartnerCard = card.owner === 'partner';
               return (
                 <div
                   key={card.id}
-                  className="p-4 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] flex flex-col justify-between gap-4"
+                  className="p-5 rounded-2xl glass-row xbox-tile flex flex-col justify-between gap-4"
                 >
                   <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <BankEmblem institution={card.name} size="md" />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E]">
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#4D6250] dark:text-[#B5CEBC]">
                           <UserCheck className="w-3 h-3 shrink-0" />
-                          <span className="truncate">
+                          <span>
                             {isPartnerCard ? `${profile.partnerName} (Namorada)` : 'Alan (Titular)'}
                           </span>
                         </div>
-                        <h3 className="text-sm font-bold text-[#0B130F] dark:text-[#F2F6F0] mt-0.5 truncate">
+                        <h3 className="text-sm font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] mt-0.5 leading-snug">
                           {card.name}
                         </h3>
-                        <span className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
+                        <span className="text-[11px] font-display-num text-[#4D6250] dark:text-[#B5CEBC] tabular-nums">
                           Vence {card.dueDate} · {card.status}
                         </span>
                       </div>
                     </div>
-                    <CreditCard className="w-4 h-4 text-[#3F8A0E] dark:text-[#8CE02C] shrink-0" />
+                    <CreditCard className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D] shrink-0" />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[#E2D8C2] dark:border-[#1B2820] text-xs">
+                  <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#0E2A12]/8 dark:border-[#FBF6EA]/10 text-xs">
                     <div>
-                      <div className="text-[#5F5D4D] dark:text-[#8B9B8E] text-[11px]">
+                      <div className="text-[#4D6250] dark:text-[#B5CEBC] text-[11px]">
                         Fatura / Saldo
                       </div>
-                      <div className="font-display-num font-bold text-[#0B130F] dark:text-[#F2F6F0] text-base tabular-nums">
+                      <div className="font-display-num font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] text-base tabular-nums">
                         R$ {formatBRL(card.currentInvoice)}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[#5F5D4D] dark:text-[#8B9B8E] text-[11px]">
+                      <div className="text-[#4D6250] dark:text-[#B5CEBC] text-[11px]">
                         Limite Livre
                       </div>
-                      <div className="font-display-num font-bold text-[#0F766E] dark:text-[#2DD4BF] text-base tabular-nums">
+                      <div className="font-display-num font-extrabold text-[#0E4D2A] dark:text-[#79C70D] text-base tabular-nums">
                         R$ {formatBRL(card.availableLimit)}
                       </div>
                     </div>
@@ -919,7 +992,7 @@ export function CardsPluggyView({
                   <button
                     type="button"
                     onClick={() => onOpenInvoiceModal(card)}
-                    className="min-h-[40px] w-full py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#FFFCF5] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] rounded-lg transition-colors cursor-pointer"
+                    className="min-h-[42px] w-full py-2 text-xs font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] bg-[#FFFCF5]/90 dark:bg-[#08331B]/75 hover:bg-[#79C70D] hover:text-[#0E2A12] rounded-2xl transition-colors cursor-pointer"
                   >
                     Ver Lançamentos
                   </button>
@@ -931,13 +1004,13 @@ export function CardsPluggyView({
       </SpotlightBento>
 
       {/* EXTRATO UNIFICADO OPEN FINANCE */}
-      <SpotlightBento as="section" aria-label="Extrato Unificado Open Finance" className="p-4 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+      <SpotlightBento as="section" aria-label="Extrato Unificado Open Finance" className="p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5">
           <div>
-            <h2 className="font-broadsheet text-xl font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-[-0.02em] text-[#0E2A12] dark:text-[#FBF6EA]">
               Extrato Unificado ({filteredTransactions.length})
             </h2>
-            <p className="text-xs font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] tabular-nums">
+            <p className="text-xs font-display-num text-[#4D6250] dark:text-[#B5CEBC] tabular-nums mt-0.5">
               Exibindo {displayedTransactions.length} de {filteredTransactions.length} movimentações
               reais via Pluggy
             </p>
@@ -945,12 +1018,12 @@ export function CardsPluggyView({
 
           <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
             {/* Segmented Owner Filter */}
-            <div className="p-1 bg-[#EDE5D3] dark:bg-[#09110C] border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg grid grid-cols-3 sm:inline-flex items-center gap-1">
+            <div className="p-1 glass-row rounded-2xl grid grid-cols-3 sm:inline-flex items-center gap-1">
               {(
                 [
                   { id: 'all', label: 'Casal' },
-                  { id: 'user', label: 'Alan' },
-                  { id: 'partner', label: 'Larissa' },
+                  { id: 'user', label: profile.displayName.split(' ')[0] || 'Titular' },
+                  { id: 'partner', label: profile.partnerName.split(' ')[0] || 'Parceira' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -960,10 +1033,10 @@ export function CardsPluggyView({
                     setOwnerFilter(tab.id);
                     setVisibleLimit(30);
                   }}
-                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs font-extrabold rounded-xl transition-colors cursor-pointer ${
                     ownerFilter === tab.id
-                      ? 'bg-[#FFFCF5] dark:bg-[#1A291F] text-[#0B130F] dark:text-[#F2F6F0] border border-[#E2D8C2] dark:border-[#24362A]'
-                      : 'text-[#5F5D4D] dark:text-[#8B9B8E] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
+                      ? 'bg-[#79C70D] text-[#0E2A12] shadow-xs'
+                      : 'text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
                   }`}
                 >
                   {tab.label}
@@ -972,7 +1045,7 @@ export function CardsPluggyView({
             </div>
 
             {/* Inflow / Outflow Filter */}
-            <div className="p-1 bg-[#EDE5D3] dark:bg-[#09110C] border border-[#E2D8C2] dark:border-[#1B2820] rounded-lg grid grid-cols-3 sm:inline-flex items-center gap-1">
+            <div className="p-1 glass-row rounded-2xl grid grid-cols-3 sm:inline-flex items-center gap-1">
               {(
                 [
                   { id: 'all', label: 'Tudo' },
@@ -987,10 +1060,10 @@ export function CardsPluggyView({
                     setTxTypeFilter(tab.id);
                     setVisibleLimit(30);
                   }}
-                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs font-extrabold rounded-xl transition-colors cursor-pointer ${
                     txTypeFilter === tab.id
-                      ? 'bg-[#FFFCF5] dark:bg-[#1A291F] text-[#0B130F] dark:text-[#F2F6F0] border border-[#E2D8C2] dark:border-[#24362A]'
-                      : 'text-[#5F5D4D] dark:text-[#8B9B8E] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
+                      ? 'bg-[#79C70D] text-[#0E2A12] shadow-xs'
+                      : 'text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
                   }`}
                 >
                   {tab.label}
@@ -998,16 +1071,16 @@ export function CardsPluggyView({
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 sm:flex-initial">
-                <Search className="w-3.5 h-3.5 text-[#5F5D4D] dark:text-[#8B9B8E] absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <div className="relative flex-1 min-w-[160px] sm:flex-initial">
+                <Search className="w-3.5 h-3.5 text-[#4D6250] dark:text-[#B5CEBC] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar lançamento..."
                   aria-label="Buscar lançamento no extrato Open Finance"
-                  className="w-full min-h-[38px] pl-8 pr-3 py-1.5 text-xs rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] text-[#0B130F] dark:text-[#F2F6F0] sm:w-48"
+                  className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-3.5 py-1.5 text-xs rounded-2xl glass-row text-[#0E2A12] dark:text-[#FBF6EA] sm:w-48"
                 />
               </div>
 
@@ -1018,7 +1091,7 @@ export function CardsPluggyView({
                   setVisibleLimit(30);
                 }}
                 aria-label="Filtrar por instituição"
-                className="min-h-[38px] px-3 py-1.5 text-xs rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] text-[#0B130F] dark:text-[#F2F6F0] max-w-[150px] sm:max-w-none"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-semibold rounded-2xl glass-row text-[#0E2A12] dark:text-[#FBF6EA] max-w-[165px] sm:max-w-none"
               >
                 <option value="all">Todas as instituições</option>
                 {uniqueAccounts.map((acc) => (
@@ -1030,24 +1103,25 @@ export function CardsPluggyView({
 
               <button
                 type="button"
+                disabled={filteredTransactions.length === 0}
                 onClick={handleExportPluggyCsv}
                 title="Exportar extrato filtrado (.csv)"
                 aria-label="Exportar extrato filtrado em CSV"
-                className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/60 dark:bg-[#09110C] text-[#0B130F] dark:text-[#F2F6F0] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-xs font-bold rounded-2xl glass-row hover:bg-[#79C70D] hover:text-[#0E2A12] disabled:opacity-50 text-[#0E2A12] dark:text-[#FBF6EA] flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
-                <span className="hidden xl:inline">.csv</span>
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{csvExported ? 'Baixado ✓' : '.csv'}</span>
               </button>
             </div>
           </div>
         </div>
 
         {displayedTransactions.length === 0 ? (
-          <div className="p-8 rounded-xl bg-[#F5EFE3]/60 dark:bg-[#09110C] border border-dashed border-[#D4C9B1] dark:border-[#24362A] text-center space-y-2">
-            <p className="text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+          <div className="p-8 rounded-2xl glass-row text-center space-y-2">
+            <p className="text-xs font-extrabold text-[#0E2A12] dark:text-[#FBF6EA]">
               Nenhuma movimentação encontrada para este filtro.
             </p>
-            <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
+            <p className="text-xs text-[#4D6250] dark:text-[#B5CEBC]">
               {ownerFilter === 'partner'
                 ? `Conecte a conta Pluggy de ${profile.partnerName} (Namorada) no card acima para ver seus lançamentos aqui.`
                 : 'Tente limpar a busca ou sincronizar as contas conectadas.'}
@@ -1056,35 +1130,35 @@ export function CardsPluggyView({
         ) : (
           <>
             {/* Mobile Tap-Row List */}
-            <div className="md:hidden divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820] text-xs">
+            <div className="md:hidden divide-y divide-[#0E2A12]/8 dark:divide-[#FBF6EA]/10 text-xs">
               {displayedTransactions.map((tx) => {
                 const isPartnerTx = tx.owner === 'partner';
                 const positive = isIncomeTransaction(tx);
                 return (
-                  <div key={tx.id} className="py-3 flex items-center justify-between gap-3">
+                  <div key={tx.id} className="py-3.5 flex items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span
                         className={`w-2 h-2 rounded-xs mt-1.5 shrink-0 ${
                           isPartnerTx
                             ? 'bg-[#C83E2B] dark:bg-[#F9735B]'
-                            : 'bg-[#56AD17] dark:bg-[#8CE02C]'
+                            : 'bg-[#79C70D]'
                         }`}
                       />
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate">
+                        <div className="font-bold text-[#0E2A12] dark:text-[#FBF6EA]">
                           {cleanTxDescription(tx.description)}
                         </div>
-                        <div className="text-[11px] font-display-num text-[#5F5D4D] dark:text-[#8B9B8E] mt-0.5 truncate tabular-nums">
+                        <div className="text-[11px] font-display-num text-[#4D6250] dark:text-[#B5CEBC] mt-0.5 tabular-nums">
                           {tx.date} · {isPartnerTx ? profile.partnerName.split(' ')[0] : 'Alan'} ·{' '}
                           {tx.accountName}
                         </div>
                       </div>
                     </div>
                     <div
-                      className={`font-display-num text-sm font-bold whitespace-nowrap shrink-0 tabular-nums ${
+                      className={`font-display-num text-sm font-extrabold whitespace-nowrap shrink-0 tabular-nums ${
                         positive
-                          ? 'text-[#0F766E] dark:text-[#2DD4BF]'
-                          : 'text-[#0B130F] dark:text-[#F2F6F0]'
+                          ? 'text-[#0E4D2A] dark:text-[#79C70D]'
+                          : 'text-[#0E2A12] dark:text-[#FBF6EA]'
                       }`}
                     >
                       {positive ? '+ ' : '– '}R$ {formatBRL(tx.amount)}
@@ -1098,49 +1172,49 @@ export function CardsPluggyView({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#0B130F]/20 dark:border-[#F2F6F0]/20 text-[11px] uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E] font-semibold">
-                    <th className="py-2.5 pr-4">Data</th>
-                    <th className="py-2.5 pr-4">Titular</th>
-                    <th className="py-2.5 pr-4">Estabelecimento / Descrição</th>
-                    <th className="py-2.5 pr-4">Instituição</th>
-                    <th className="py-2.5 text-right">Valor</th>
+                  <tr className="border-b border-[#0E2A12]/12 dark:border-[#FBF6EA]/15 text-[11px] uppercase tracking-[0.06em] text-[#4D6250] dark:text-[#B5CEBC] font-bold">
+                    <th className="py-3 pr-4">Data</th>
+                    <th className="py-3 pr-4">Titular</th>
+                    <th className="py-3 pr-4">Estabelecimento / Descrição</th>
+                    <th className="py-3 pr-4">Instituição</th>
+                    <th className="py-3 text-right">Valor</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820]">
+                <tbody className="divide-y divide-[#0E2A12]/8 dark:divide-[#FBF6EA]/10">
                   {displayedTransactions.map((tx) => {
                     const isPartnerTx = tx.owner === 'partner';
                     const positive = isIncomeTransaction(tx);
                     return (
                       <tr
                         key={tx.id}
-                        className="hover:bg-[#F5EFE3]/60 dark:hover:bg-[#111A14] transition-colors"
+                        className="hover:bg-[#F2EAD7]/55 dark:hover:bg-[#0E4D2A]/45 transition-colors"
                       >
-                        <td className="py-2.5 pr-4 font-display-num text-xs text-[#5F5D4D] dark:text-[#8B9B8E] whitespace-nowrap tabular-nums">
+                        <td className="py-3 pr-4 font-display-num text-xs text-[#4D6250] dark:text-[#B5CEBC] whitespace-nowrap tabular-nums">
                           {tx.date}
                         </td>
-                        <td className="py-2.5 pr-4 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0B130F] dark:text-[#D5DFD8]">
+                        <td className="py-3 pr-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0E2A12] dark:text-[#FBF6EA]">
                             <span
                               className={`w-2 h-2 rounded-xs ${
                                 isPartnerTx
                                   ? 'bg-[#C83E2B] dark:bg-[#F9735B]'
-                                  : 'bg-[#56AD17] dark:bg-[#8CE02C]'
+                                  : 'bg-[#79C70D]'
                               }`}
                             />
                             {isPartnerTx ? profile.partnerName.split(' ')[0] : 'Alan'}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-4 font-medium text-[#0B130F] dark:text-[#F2F6F0]">
+                        <td className="py-3 pr-4 font-semibold text-[#0E2A12] dark:text-[#FBF6EA]">
                           {cleanTxDescription(tx.description)}
                         </td>
-                        <td className="py-2.5 pr-4 text-[#5F5D4D] dark:text-[#8B9B8E] whitespace-nowrap">
+                        <td className="py-3 pr-4 text-[#4D6250] dark:text-[#B5CEBC] whitespace-nowrap">
                           {tx.accountName}
                         </td>
                         <td
-                          className={`py-2.5 text-right font-display-num text-sm font-bold whitespace-nowrap tabular-nums ${
+                          className={`py-3 text-right font-display-num text-sm font-extrabold whitespace-nowrap tabular-nums ${
                             positive
-                              ? 'text-[#0F766E] dark:text-[#2DD4BF]'
-                              : 'text-[#0B130F] dark:text-[#F2F6F0]'
+                              ? 'text-[#0E4D2A] dark:text-[#79C70D]'
+                              : 'text-[#0E2A12] dark:text-[#FBF6EA]'
                           }`}
                         >
                           {positive ? '+ ' : '– '}R$ {formatBRL(tx.amount)}
@@ -1155,18 +1229,18 @@ export function CardsPluggyView({
         )}
 
         {filteredTransactions.length > visibleLimit && (
-          <div className="mt-4 pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820] flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-4 pt-3 border-t border-[#0E2A12]/8 dark:border-[#FBF6EA]/10 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => setVisibleLimit((prev) => prev + 50)}
-              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] rounded-lg transition-colors cursor-pointer"
+              className="min-h-[40px] px-4 py-2 text-xs font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] glass-row hover:bg-[#79C70D] hover:text-[#0E2A12] rounded-2xl transition-colors cursor-pointer"
             >
               Carregar +50 lançamentos
             </button>
             <button
               type="button"
               onClick={() => setVisibleLimit(filteredTransactions.length)}
-              className="min-h-[40px] px-4 py-2 text-xs font-display-num font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] hover:text-[#3F8A0E] dark:hover:text-[#8CE02C] hover:underline cursor-pointer tabular-nums"
+              className="min-h-[40px] px-4 py-2 text-xs font-display-num font-bold text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E4D2A] dark:hover:text-[#79C70D] hover:underline cursor-pointer tabular-nums"
             >
               Mostrar todos ({filteredTransactions.length})
             </button>

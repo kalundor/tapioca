@@ -130,17 +130,20 @@ export function SpotlightBento({
       whileHover={
         hoverLift
           ? {
-              y: -1,
-              transition: { duration: 0.2, ease: EDITORIAL_EASE },
+              y: -2,
+              transition: { duration: 0.18, ease: EDITORIAL_EASE },
             }
           : undefined
       }
+      whileTap={hoverLift ? { scale: 0.992 } : undefined}
       transition={{
-        duration: 0.28,
+        duration: 0.26,
         delay: cappedDelay,
         ease: EDITORIAL_EASE,
       }}
-      className={`glass-card bg-[#FFFCF5] dark:bg-[#0C3E22] rounded-[24px] border border-[#E3DAC5] dark:border-[#1B5E36] overflow-hidden ${className}`}
+      className={`glass-card rounded-[26px] overflow-hidden ${
+        hoverLift ? 'xbox-tile' : ''
+      } ${className}`}
       {...(rest as any)}
     >
       <div className="relative z-10 h-full">{children}</div>
@@ -164,9 +167,10 @@ export function BentoMotionTile({
     <motion.button
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      whileTap={{ scale: 0.985 }}
-      transition={{ duration: 0.28, delay: Math.min(delay, 0.15), ease: EDITORIAL_EASE }}
-      className={`glass-card ${className}`}
+      whileHover={{ y: -2, transition: { duration: 0.18, ease: EDITORIAL_EASE } }}
+      whileTap={{ scale: 0.97 }}
+      transition={{ duration: 0.26, delay: Math.min(delay, 0.15), ease: EDITORIAL_EASE }}
+      className={`glass-card xbox-tile ${className}`}
       {...(props as any)}
     >
       {children}
@@ -262,7 +266,7 @@ export function EditorialModalShell({
           aria-modal="true"
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
-          className={`fixed inset-0 ${zIndexClass} ${containerClassName}`}
+          className={`fixed inset-0 overflow-y-auto ${zIndexClass} ${containerClassName}`}
         >
           <motion.div
             aria-hidden="true"
@@ -276,7 +280,7 @@ export function EditorialModalShell({
             initial={panelVariants.initial}
             animate={panelVariants.animate}
             exit={panelVariants.exit}
-            className="relative z-10 w-full flex justify-center pointer-events-none"
+            className="relative z-10 w-full flex justify-center pointer-events-none my-auto sm:my-0"
           >
             <div className="pointer-events-auto w-full flex justify-center">{children}</div>
           </motion.div>
@@ -316,16 +320,18 @@ export function AnimatedSegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="p-1 rounded-full inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-0.5 bg-[#F2EAD7] dark:bg-[#08331B] border border-[#E3DAC5] dark:border-[#1B5E36]"
+      className={`p-1 rounded-2xl inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-1 bg-[#F2EAD7]/85 dark:bg-[#08331B]/90 ${className}`}
     >
       {options.map((opt) => {
         const active = opt.id === value;
         return (
-          <button
+          <motion.button
             key={opt.id}
             type="button"
+            aria-pressed={active}
+            whileTap={{ scale: 0.96 }}
             onClick={() => onChange(opt.id)}
-            className={`relative min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`relative min-h-[44px] sm:min-h-[36px] px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer ${
               active
                 ? isHero
                   ? 'text-[#0E2A12]'
@@ -336,15 +342,15 @@ export function AnimatedSegmentedControl<T extends string>({
             {active && (
               <motion.span
                 layoutId={layoutId}
-                transition={EDITORIAL_SPRING}
-                className="absolute inset-0 rounded-full bg-[#79C70D]"
+                transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                className="absolute inset-0 rounded-xl bg-[#79C70D] shadow-[0_6px_14px_-6px_rgba(121,199,13,0.65)]"
               />
             )}
             <span className="relative z-10 flex items-center gap-1.5">
               {opt.icon}
               <span>{opt.label}</span>
             </span>
-          </button>
+          </motion.button>
         );
       })}
     </div>
@@ -358,24 +364,29 @@ interface SlideViewTransitionProps {
 
 export function SlideViewTransition({ viewKey, children }: SlideViewTransitionProps) {
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={viewKey}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.32, ease: EDITORIAL_EASE },
-        }}
-        exit={{
-          opacity: 0,
-          y: -4,
-          transition: { duration: 0.16, ease: EDITORIAL_EXIT_EASE },
-        }}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div className="relative">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div
+          key={viewKey}
+          initial={{ opacity: 0, y: 10, scale: 0.994 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            transition: { type: 'spring', stiffness: 360, damping: 32, mass: 0.85 },
+          }}
+          exit={{
+            opacity: 0,
+            y: -6,
+            scale: 0.996,
+            transition: { duration: 0.14, ease: EDITORIAL_EXIT_EASE },
+          }}
+          className="w-full"
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -396,9 +407,10 @@ export function ShimmerActionButton({
   const isLime = variant === 'lime' || variant === 'cobalt';
   return (
     <motion.button
-      whileTap={{ scale: 0.985 }}
-      transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
-      className={`rounded-full font-bold cursor-pointer ${
+      whileHover={props.disabled ? undefined : { y: -1 }}
+      whileTap={props.disabled ? undefined : { scale: 0.965 }}
+      transition={{ duration: 0.15, ease: EDITORIAL_EASE }}
+      className={`rounded-xl font-bold cursor-pointer xbox-tile disabled:opacity-60 disabled:cursor-not-allowed ${
         isLime
           ? 'bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12]'
           : 'bg-[#0E4D2A] hover:bg-[#0B3D21] dark:bg-[#79C70D] dark:hover:bg-[#6FB70B] text-[#FBF6EA] dark:text-[#0E2A12]'

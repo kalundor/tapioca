@@ -8,16 +8,15 @@
     --card: #FFFCF5;
     --ink: #0E2A12;
     --ink-2: #4D6250;
-    --line: rgba(14, 77, 42, 0.14);
+    --line: rgba(14, 77, 42, 0.1);
     --tapioca: #0E4D2A;
     --tapioca-deep: #08331B;
     --pay: #79C70D;
     --pay-ink: #0E2A12;
     --gold: #FFB81C;
     --danger: #C83E2B;
-    --radius: 24px;
-    --radius-sm: 14px;
-    --radius-pill: 999px;
+    --radius: 26px;
+    --radius-sm: 16px;
     --ease-tapioca: cubic-bezier(0.22, 0.8, 0.24, 1);
   }
 
@@ -27,7 +26,7 @@
     --card: #0C3E22;
     --ink: #FBF6EA;
     --ink-2: #B5CEBC;
-    --line: rgba(121, 199, 13, 0.18);
+    --line: rgba(251, 246, 234, 0.1);
     --tapioca: #79C70D;
     --tapioca-deep: #0E4D2A;
     --pay: #79C70D;
@@ -43,6 +42,7 @@
     font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--paper);
     color: var(--ink);
+    overflow-x: clip;
   }
 
   body {
@@ -52,6 +52,12 @@
     text-wrap: pretty;
     background-color: var(--paper);
     color: var(--ink);
+    overflow-x: clip;
+  }
+
+  img,
+  svg {
+    max-width: 100%;
   }
 
   h1,
@@ -63,7 +69,7 @@
     font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 800;
     letter-spacing: -0.035em;
-    line-height: 1.06;
+    line-height: 1.08;
     text-wrap: balance;
   }
 
@@ -89,7 +95,7 @@
   }
 }
 
-/* Tapioca Pay authentic paper-cream & deep-forest canvas — clean and minimal */
+/* Tapioca Pay Canvas: Apple Paper-Cream & Xbox Deep-Forest */
 .tapioca-backdrop {
   background-color: #FBF6EA;
 }
@@ -98,23 +104,30 @@
   background-color: #08331B;
 }
 
-/* Tapioca Pay Clean Borderless Cards */
+/* Apple Frosted Glass + Tactile Elevation (borderless, subtle specular ring) */
 .bento-card,
 .glass-card {
   position: relative;
-  background-color: #FFFCF5;
+  background-color: rgba(255, 252, 245, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: none !important;
-  box-shadow: 0 4px 16px -8px rgba(14, 42, 18, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 12px 32px -14px rgba(8, 51, 27, 0.09);
   transition:
-    transform 220ms var(--ease-tapioca),
+    transform 200ms var(--ease-tapioca),
+    box-shadow 220ms var(--ease-tapioca),
     background-color 220ms var(--ease-tapioca);
 }
 
 .dark .bento-card,
 .dark .glass-card {
-  background-color: #0C3E22;
+  background-color: rgba(12, 62, 34, 0.86);
   border: none !important;
-  box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 246, 234, 0.08),
+    0 14px 36px -14px rgba(0, 0, 0, 0.45);
 }
 
 .bento-card:hover,
@@ -127,41 +140,110 @@
   border: none !important;
 }
 
+/* Tactile Xbox Tile Surface for interactive blocks & rows */
 .glass-row {
-  background-color: #F2EAD7;
+  background-color: rgba(242, 234, 215, 0.72);
+  border: none !important;
+  box-shadow: none;
+  transition:
+    transform 180ms var(--ease-tapioca),
+    background-color 180ms var(--ease-tapioca);
+}
+
+.dark .glass-row {
+  background-color: rgba(8, 51, 27, 0.78);
   border: none !important;
   box-shadow: none;
 }
 
-.dark .glass-row {
-  background-color: #08331B;
-  border: none !important;
-  box-shadow: none;
+/* Tactile Xbox Tile Lift on Interactive Buttons */
+.xbox-tile {
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms var(--ease-tapioca);
+}
+
+@media (hover: hover) {
+  .xbox-tile:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 16px 34px -14px rgba(8, 51, 27, 0.18),
+      0 0 0 2px rgba(121, 199, 13, 0.55);
+  }
+
+  .dark .xbox-tile:hover:not(:disabled) {
+    box-shadow:
+      0 16px 34px -14px rgba(0, 0, 0, 0.55),
+      0 0 0 2px rgba(121, 199, 13, 0.65);
+  }
+}
+
+.xbox-tile:focus-visible {
+  outline: 2px solid #79C70D;
+  outline-offset: 2px;
+  box-shadow:
+    0 12px 26px -12px rgba(121, 199, 13, 0.45),
+    0 0 0 3px rgba(121, 199, 13, 0.32);
+}
+
+.xbox-tile:active:not(:disabled) {
+  transform: scale(0.972);
+}
+
+/* Apple Frosted Floating Dock */
+.tapioca-dock {
+  background-color: rgba(255, 252, 245, 0.86);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 20px 48px -12px rgba(8, 51, 27, 0.22);
+}
+
+.dark .tapioca-dock {
+  background-color: rgba(10, 48, 26, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 246, 234, 0.1),
+    0 22px 52px -12px rgba(0, 0, 0, 0.65);
 }
 
 /* Tactile controls */
 button,
 [role='button'] {
   transition:
-    transform 160ms var(--ease-tapioca),
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 180ms var(--ease-tapioca),
     border-color 180ms var(--ease-tapioca),
     color 180ms var(--ease-tapioca),
-    opacity 180ms var(--ease-tapioca);
+    opacity 180ms var(--ease-tapioca),
+    box-shadow 180ms var(--ease-tapioca);
 }
 
-button:active:not(:disabled) {
-  transform: scale(0.982);
+button:active:not(:disabled),
+[role='button']:active:not([aria-disabled='true']) {
+  transform: scale(0.972);
 }
 
 @layer base {
   button:focus-visible,
+  [role='button']:focus-visible,
+  [role='tab']:focus-visible,
   a:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:not([tabindex='-1']):focus-visible {
     outline: 2px solid #79C70D;
     outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(121, 199, 13, 0.28);
+  }
+
+  input[type='range'] {
+    min-height: 36px;
+    cursor: pointer;
+    touch-action: pan-y;
   }
 }
 
@@ -169,7 +251,7 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: #79C70D;
-  outline: 2px solid rgba(121, 199, 13, 0.42);
+  outline: 2px solid rgba(121, 199, 13, 0.45);
   outline-offset: 1px;
 }
 
@@ -207,7 +289,7 @@ textarea:focus {
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(14, 77, 42, 0.22);
-  border-radius: 9999px;
+  border-radius: 6px;
 }
 .dark ::-webkit-scrollbar-thumb {
   background: rgba(121, 199, 13, 0.28);
@@ -222,7 +304,11 @@ textarea:focus {
 }
 
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.dock-safe-bottom {
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {

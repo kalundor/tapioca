@@ -62,8 +62,13 @@ interface AtaskiTapiocaDashboardProps {
   savingsGoals: SavingsGoalRecord[];
   allRealTransactions: TransactionRecord[];
   totalConsolidatedBalance: number;
+  totalCheckingBalance: number;
+  totalInvestedBalance: number;
+  hasAnyPartialRead?: boolean;
+  hasRealInvestmentsData?: boolean;
   monthlyCashSummary: { inflows: number; outflows: number };
   syncTimeLabel: string;
+  fullSyncTimestampLabel: string;
   latestSyncIso: string | null;
   pluggyCredentialsActive: boolean;
   pluggyCredentialsInvalid: boolean;
@@ -149,8 +154,13 @@ export function AtaskiTapiocaDashboard({
   savingsGoals,
   allRealTransactions,
   totalConsolidatedBalance,
+  totalCheckingBalance,
+  totalInvestedBalance,
+  hasAnyPartialRead = false,
+  hasRealInvestmentsData = false,
   monthlyCashSummary,
   syncTimeLabel,
+  fullSyncTimestampLabel,
   latestSyncIso,
   pluggyCredentialsActive,
   pluggyCredentialsInvalid,
@@ -360,10 +370,10 @@ export function AtaskiTapiocaDashboard({
           Card Lime Vibrante com Saldo + Curva + 2 Subcards Glass Brancos/Creme
          ===================================================================== */}
       <div className="lg:col-span-5 space-y-5">
-        <div className="flex items-center justify-between px-1">
-          <div className="space-y-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="space-y-1 min-w-0">
             <SectionEyebrow code="01" label="VISÃO GERAL" />
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-[-0.03em] text-[#0E2A12] dark:text-[#FBF6EA]">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#0E2A12] dark:text-[#FBF6EA]">
               Saldo &amp; Fluxo
             </h1>
           </div>
@@ -372,9 +382,9 @@ export function AtaskiTapiocaDashboard({
             <button
               type="button"
               onClick={() => onOpenConnect('user')}
-              className="h-10 px-4 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(121,199,13,0.55)]"
+              className="min-h-[44px] px-4 sm:px-5 rounded-2xl bg-[#79C70D] hover:bg-[#6FB70B] xbox-tile text-[#0E2A12] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer shrink-0"
             >
-              <Link2 className="w-3.5 h-3.5" />
+              <Link2 className="w-4 h-4" strokeWidth={2.2} />
               <span>Conectar Pluggy</span>
             </button>
           ) : (
@@ -384,14 +394,14 @@ export function AtaskiTapiocaDashboard({
               disabled={syncingTarget !== null || Boolean(rateLimited409At)}
               title={
                 rateLimited409At
-                  ? `Já atualizado recentemente — última sincronização às ${rateLimited409At}`
+                  ? `Já atualizado recentemente — último sync em ${rateLimited409At}`
                   : 'Atualizar dados via Open Finance'
               }
-              className="h-10 px-4 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] disabled:opacity-60 text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+              className="min-h-[44px] px-4 sm:px-5 rounded-2xl bg-[#79C70D] hover:bg-[#6FB70B] xbox-tile disabled:opacity-60 text-[#0E2A12] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer shrink-0"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${syncingTarget !== null ? 'animate-spin' : ''}`}
-                strokeWidth={2.2}
+                className={`w-4 h-4 ${syncingTarget !== null ? 'animate-spin' : ''}`}
+                strokeWidth={2.3}
               />
               <span>
                 {syncingTarget !== null
@@ -404,7 +414,7 @@ export function AtaskiTapiocaDashboard({
           )}
         </div>
 
-        {/* HERO LIME CARD (Clean, flat, borderless, no card inside card) */}
+        {/* HERO LIME CARD (Apple bold typography + clean borderless surface) */}
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{
@@ -412,22 +422,48 @@ export function AtaskiTapiocaDashboard({
             y: 0,
             transition: { duration: 0.28, ease: EDITORIAL_EASE },
           }}
-          className="relative overflow-hidden rounded-[28px] bg-[#79C70D] text-[#0E2A12] p-5 sm:p-6 shadow-sm space-y-4"
+          className="relative overflow-hidden rounded-[28px] sm:rounded-[30px] bg-[#79C70D] text-[#0E2A12] p-5 sm:p-7 shadow-[0_18px_40px_-18px_rgba(121,199,13,0.55)] space-y-5"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1 min-w-0">
-              <div className="text-xs font-semibold text-[#0E2A12]/75">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="space-y-1.5 min-w-0">
+              <div className="text-xs font-bold tracking-[-0.01em] text-[#0E2A12]/75">
                 Saldo total consolidado
               </div>
-              <div className="text-[clamp(28px,4.2vw,38px)] font-extrabold tracking-[-0.04em] leading-none font-display-num tabular-nums break-words text-[#0E2A12]">
+              <div className="text-[clamp(28px,7vw,44px)] font-extrabold tracking-[-0.04em] leading-none font-display-num tabular-nums break-words text-[#0E2A12]">
                 <NumberTicker value={totalConsolidatedBalance} prefix="R$" />
               </div>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pt-1 text-xs text-[#0E2A12]/80">
+                <span className="inline-flex items-center gap-1 font-medium">
+                  <span>Em conta:</span>
+                  <strong className="font-extrabold font-mono-num text-[#0E2A12]">
+                    R$ {formatBRL(totalCheckingBalance)}
+                  </strong>
+                </span>
+                <span className="text-[#0E2A12]/35" aria-hidden="true">·</span>
+                {hasRealInvestmentsData || totalInvestedBalance > 0 ? (
+                  <span className="inline-flex items-center gap-1 font-medium">
+                    <span>Investido:</span>
+                    <strong className="font-extrabold font-mono-num text-[#0E2A12]">
+                      R$ {formatBRL(totalInvestedBalance)}
+                    </strong>
+                  </span>
+                ) : (
+                  <span className="font-medium text-[#0E2A12]/70">
+                    Sem investimentos via Open Finance
+                  </span>
+                )}
+              </div>
+              {hasAnyPartialRead && (
+                <div className="text-[11px] font-semibold text-[#0E2A12]/75 pt-0.5">
+                  Leitura parcial da API — último valor conhecido preservado
+                </div>
+              )}
             </div>
 
             <div
               role="group"
               aria-label="Período da curva"
-              className="inline-flex items-center rounded-full bg-[#0E2A12]/10 p-0.5 shrink-0"
+              className="inline-flex items-center self-start rounded-xl bg-[#0E2A12]/10 p-0.5 shrink-0"
             >
               <button
                 type="button"
@@ -435,7 +471,7 @@ export function AtaskiTapiocaDashboard({
                   setWaveRange('7d');
                   setHoveredWaveIdx(null);
                 }}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                className={`min-h-[38px] sm:min-h-[30px] px-3 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                   waveRange === '7d'
                     ? 'bg-[#0E2A12] text-[#FBF6EA]'
                     : 'text-[#0E2A12]/80 hover:text-[#0E2A12]'
@@ -449,7 +485,7 @@ export function AtaskiTapiocaDashboard({
                   setWaveRange('30d');
                   setHoveredWaveIdx(null);
                 }}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                className={`min-h-[38px] sm:min-h-[30px] px-3 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                   waveRange === '30d'
                     ? 'bg-[#0E2A12] text-[#FBF6EA]'
                     : 'text-[#0E2A12]/80 hover:text-[#0E2A12]'
@@ -460,14 +496,70 @@ export function AtaskiTapiocaDashboard({
             </div>
           </div>
 
-          {/* Clean line chart: only the stroke line, no markings, no points, no tooltip pills */}
+          {/* Wave chart with hover/touch interactive tooltip */}
           {waveGeometry && waveData.length > 0 ? (
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-1.5 pt-1 relative">
+              {hoveredWaveIdx !== null && waveGeometry.mainPts[hoveredWaveIdx] && (
+                <div
+                  role="status"
+                  className="absolute pointer-events-none transition-all duration-150 -translate-x-1/2 -top-4 flex flex-col items-center z-10"
+                  style={{
+                    left: `${Math.min(78, Math.max(22, (waveGeometry.mainPts[hoveredWaveIdx].x / waveGeometry.W) * 100))}%`,
+                  }}
+                >
+                  <div className="px-3 py-1.5 rounded-xl bg-[#0E2A12] text-[#FBF6EA] text-[10px] font-bold font-mono-num whitespace-nowrap shadow-lg flex items-center gap-2">
+                    <span>{waveData[hoveredWaveIdx].label}</span>
+                    {waveData[hoveredWaveIdx].inflow > 0 && (
+                      <span className="text-[#79C70D]">
+                        +R$ {formatBRL(waveData[hoveredWaveIdx].inflow)}
+                      </span>
+                    )}
+                    {waveData[hoveredWaveIdx].outflow > 0 && (
+                      <span className="text-[#F9735B]">
+                        −R$ {formatBRL(waveData[hoveredWaveIdx].outflow)}
+                      </span>
+                    )}
+                    {waveData[hoveredWaveIdx].inflow === 0 && waveData[hoveredWaveIdx].outflow === 0 && (
+                      <span className="opacity-75">Sem mov.</span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <svg
                 viewBox={`0 0 ${waveGeometry.W} ${waveGeometry.H}`}
-                className="w-full h-28 overflow-visible"
+                className="w-full h-28 overflow-visible touch-none cursor-crosshair"
                 role="img"
                 aria-label="Curva de movimentação real Pluggy"
+                onPointerDown={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const relX = ((e.clientX - rect.left) / rect.width) * waveGeometry.W;
+                  let closestIdx = 0;
+                  let minDist = Infinity;
+                  waveGeometry.mainPts.forEach((pt, idx) => {
+                    const dist = Math.abs(pt.x - relX);
+                    if (dist < minDist) {
+                      minDist = dist;
+                      closestIdx = idx;
+                    }
+                  });
+                  setHoveredWaveIdx(closestIdx);
+                }}
+                onPointerMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const relX = ((e.clientX - rect.left) / rect.width) * waveGeometry.W;
+                  let closestIdx = 0;
+                  let minDist = Infinity;
+                  waveGeometry.mainPts.forEach((pt, idx) => {
+                    const dist = Math.abs(pt.x - relX);
+                    if (dist < minDist) {
+                      minDist = dist;
+                      closestIdx = idx;
+                    }
+                  });
+                  setHoveredWaveIdx(closestIdx);
+                }}
+                onPointerLeave={() => setHoveredWaveIdx(null)}
               >
                 <path
                   d={waveGeometry.mainPath.line}
@@ -476,11 +568,36 @@ export function AtaskiTapiocaDashboard({
                   strokeWidth="2.5"
                   strokeLinecap="round"
                 />
+                {hoveredWaveIdx !== null && waveGeometry.mainPts[hoveredWaveIdx] && (
+                  <>
+                    <line
+                      x1={waveGeometry.mainPts[hoveredWaveIdx].x}
+                      y1={waveGeometry.mainPts[hoveredWaveIdx].y}
+                      x2={waveGeometry.mainPts[hoveredWaveIdx].x}
+                      y2={waveGeometry.baselineY}
+                      stroke="#0E2A12"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                      opacity="0.35"
+                    />
+                    <circle
+                      cx={waveGeometry.mainPts[hoveredWaveIdx].x}
+                      cy={waveGeometry.mainPts[hoveredWaveIdx].y}
+                      r="4"
+                      fill="#0E2A12"
+                    />
+                  </>
+                )}
               </svg>
 
               <div className="flex items-center justify-between px-1 text-[10px] font-mono-num font-bold text-[#0E2A12]/65">
                 {waveData.map((b, idx) => (
-                  <span key={b.label + idx}>{b.label}</span>
+                  <span
+                    key={b.label + idx}
+                    className={hoveredWaveIdx === idx ? 'text-[#0E2A12] font-black' : ''}
+                  >
+                    {b.label}
+                  </span>
                 ))}
               </div>
             </div>
@@ -491,16 +608,16 @@ export function AtaskiTapiocaDashboard({
           )}
 
           {/* Entradas & Saídas: sem borda, sem ícone em círculo, sem card dentro de card */}
-          <div className="grid grid-cols-2 gap-4 pt-1">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-1">
             <button
               type="button"
               onClick={() => onNavigateSection('ledger')}
-              className="text-left cursor-pointer p-0 bg-transparent border-0"
+              className="text-left cursor-pointer min-h-[44px] py-1 px-1 -mx-1 rounded-xl bg-transparent border-0"
             >
               <div className="text-xs font-semibold text-[#0E2A12]/75">
                 Entradas
               </div>
-              <div className="mt-1 text-lg sm:text-xl font-extrabold font-display-num tabular-nums tracking-[-0.02em] text-[#0E2A12]">
+              <div className="mt-1 text-base sm:text-xl font-extrabold font-display-num tabular-nums tracking-[-0.02em] text-[#0E2A12]">
                 R$ {formatBRL(monthlyCashSummary.inflows)}
               </div>
             </button>
@@ -508,23 +625,25 @@ export function AtaskiTapiocaDashboard({
             <button
               type="button"
               onClick={() => onNavigateSection('cashflow')}
-              className="text-left cursor-pointer p-0 bg-transparent border-0"
+              className="text-left cursor-pointer min-h-[44px] py-1 px-1 -mx-1 rounded-xl bg-transparent border-0"
             >
               <div className="text-xs font-semibold text-[#0E2A12]/75">
                 Saídas
               </div>
-              <div className="mt-1 text-lg sm:text-xl font-extrabold font-display-num tabular-nums tracking-[-0.02em] text-[#0E2A12]">
+              <div className="mt-1 text-base sm:text-xl font-extrabold font-display-num tabular-nums tracking-[-0.02em] text-[#0E2A12]">
                 R$ {formatBRL(monthlyCashSummary.outflows)}
               </div>
             </button>
           </div>
 
-          {/* Último sync e Open Finance em texto pequeno e discreto */}
-          <div className="flex items-center justify-between text-[11px] font-medium text-[#0E2A12]/70 px-0.5 pt-1">
+          {/* Último sync completo (dd/mm/aaaa às HH:MM) e Open Finance */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-medium text-[#0E2A12]/70 px-0.5 pt-1">
             <span>
-              {syncTimeLabel
-                ? `Último sync às ${syncTimeLabel}`
-                : 'Último sync às 03:00'}
+              {latestSyncIso && fullSyncTimestampLabel
+                ? `Último sync em ${fullSyncTimestampLabel}`
+                : syncTimeLabel
+                  ? `Último sync (${syncTimeLabel})`
+                  : 'Aguardando primeira sincronização'}
             </span>
             <span>Open Finance · 24h</span>
           </div>
@@ -571,7 +690,7 @@ export function AtaskiTapiocaDashboard({
             <button
               type="button"
               onClick={() => onOpenConnect('user')}
-              className="h-10 px-4 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>Conectar</span>
@@ -600,21 +719,24 @@ export function AtaskiTapiocaDashboard({
               const isOpeningThis = openingConnectSlot === slot.slot;
               const needsReconnect = Boolean(slot.needsReconnect);
               const isManageOpen = expandedManageSlot === slot.slot;
-              const slotSyncTime = formatPtBrTimeOnly(slot.lastUpdatedAt || slot.lastSyncAt);
+              const slotSyncFull =
+                slot.lastUpdatedAt || slot.lastSyncAt
+                  ? formatPtBrTimestamp(slot.lastUpdatedAt || slot.lastSyncAt)
+                  : '';
 
               return (
                 <article
                   key={slot.slot}
-                  className="glass-card rounded-[24px] p-4 flex flex-col justify-between gap-3.5"
+                  className="glass-card xbox-tile rounded-[26px] p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <BankEmblem institution={slot.institutionName || slot.ownerName} />
                       <div className="min-w-0">
-                        <div className="text-[11px] font-medium text-[#4D6250] dark:text-[#B5CEBC] truncate">
+                        <div className="text-[11px] font-semibold text-[#4D6250] dark:text-[#B5CEBC]">
                           {isConnected ? slot.institutionName : 'Open Finance'}
                         </div>
-                        <h3 className="text-sm font-bold text-[#0E2A12] dark:text-[#FBF6EA] truncate">
+                        <h3 className="text-sm font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] leading-tight">
                           {slot.ownerName}
                         </h3>
                       </div>
@@ -649,15 +771,28 @@ export function AtaskiTapiocaDashboard({
                     </div>
                   )}
 
+                  {isConnected && !needsReconnect && (slot.statusMessage || slotSyncFull) && (
+                    <div className="rounded-xl bg-[#0E4D2A]/6 dark:bg-[#79C70D]/10 p-2.5 text-[11px] text-[#0E4D2A] dark:text-[#79C70D] leading-snug space-y-0.5">
+                      <div>
+                        {slot.statusMessage || `Último sync em ${slotSyncFull}.`}
+                      </div>
+                      {slot.partialRead && (
+                        <div className="text-[10px] font-semibold text-[#8A5A00] dark:text-[#FFB81C]">
+                          {slot.partialReadMessage || 'Leitura parcial — último valor conhecido preservado.'}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
                     {!isConnected ? (
                       <button
                         type="button"
                         onClick={() => onOpenConnect(slot.slot)}
                         disabled={isOpeningThis}
-                        className="min-h-[34px] px-3.5 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        className="min-h-[44px] sm:min-h-[36px] px-4 sm:px-3.5 rounded-xl bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
-                        <Link2 className="w-3 h-3" />
+                        <Link2 className="w-3.5 h-3.5" />
                         <span>{isOpeningThis ? 'Abrindo…' : 'Conectar'}</span>
                       </button>
                     ) : needsReconnect ? (
@@ -665,9 +800,9 @@ export function AtaskiTapiocaDashboard({
                         type="button"
                         onClick={() => onOpenConnect(slot.slot, slot.itemId)}
                         disabled={isOpeningThis}
-                        className="min-h-[34px] px-3.5 rounded-full bg-[#FFB81C] hover:bg-[#F2AA10] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        className="min-h-[44px] sm:min-h-[36px] px-4 sm:px-3.5 rounded-xl bg-[#FFB81C] hover:bg-[#F2AA10] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
-                        <RefreshCw className="w-3 h-3" />
+                        <RefreshCw className="w-3.5 h-3.5" />
                         <span>{isOpeningThis ? 'Abrindo…' : 'Reconectar'}</span>
                       </button>
                     ) : (
@@ -675,16 +810,11 @@ export function AtaskiTapiocaDashboard({
                         type="button"
                         onClick={() => onManualSync(slot.slot)}
                         disabled={syncingTarget !== null}
-                        className="min-h-[32px] px-3 rounded-full bg-[#0E4D2A] hover:bg-[#0B3D21] dark:bg-[#79C70D] dark:hover:bg-[#6FB70B] text-[#FBF6EA] dark:text-[#0E2A12] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        title={slotSyncFull ? `Último sync em ${slotSyncFull}` : 'Atualizar conta'}
+                        className="min-h-[44px] sm:min-h-[36px] px-3.5 sm:px-3 rounded-xl bg-[#0E4D2A] hover:bg-[#0B3D21] dark:bg-[#79C70D] dark:hover:bg-[#6FB70B] text-[#FBF6EA] dark:text-[#0E2A12] text-xs sm:text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
-                        <RefreshCw className={`w-3 h-3 ${isThisSyncing ? 'animate-spin' : ''}`} />
-                        <span>
-                          {isThisSyncing
-                            ? 'Sincronizando…'
-                            : slotSyncTime
-                              ? `Sync ${slotSyncTime}`
-                              : 'Atualizar'}
-                        </span>
+                        <RefreshCw className={`w-3.5 h-3.5 ${isThisSyncing ? 'animate-spin' : ''}`} />
+                        <span>{isThisSyncing ? 'Sincronizando…' : 'Atualizar'}</span>
                       </button>
                     )}
 
@@ -694,13 +824,13 @@ export function AtaskiTapiocaDashboard({
                         onToggleManageSlot(isManageOpen ? null : slot.slot);
                         onUuidInputChange('');
                       }}
-                      className="min-h-[32px] px-2.5 rounded-full bg-[#F2EAD7]/70 dark:bg-[#08331B]/70 text-[11px] font-semibold text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA] inline-flex items-center gap-1 cursor-pointer ml-auto"
+                      className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl bg-[#F2EAD7]/70 dark:bg-[#08331B]/70 text-xs sm:text-[11px] font-semibold text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA] inline-flex items-center gap-1 cursor-pointer ml-auto"
                     >
                       <span>Gerenciar</span>
                       {isManageOpen ? (
-                        <ChevronUp className="w-3 h-3" />
+                        <ChevronUp className="w-3.5 h-3.5" />
                       ) : (
-                        <ChevronDown className="w-3 h-3" />
+                        <ChevronDown className="w-3.5 h-3.5" />
                       )}
                     </button>
                   </div>
@@ -723,18 +853,18 @@ export function AtaskiTapiocaDashboard({
                               value={uuidInput}
                               onChange={(e) => onUuidInputChange(e.target.value)}
                               placeholder="Item ID (UUID)"
-                              className="flex-1 min-w-0 h-8 px-2.5 rounded-xl bg-[#F2EAD7] dark:bg-[#08331B] text-[11px] font-mono-num text-[#0E2A12] dark:text-[#FBF6EA]"
+                              className="flex-1 min-w-0 h-11 sm:h-9 px-3 rounded-xl bg-[#F2EAD7] dark:bg-[#08331B] text-xs sm:text-[11px] font-mono-num text-[#0E2A12] dark:text-[#FBF6EA]"
                             />
                             <button
                               type="submit"
                               disabled={syncingTarget !== null}
-                              className="h-8 px-3 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
+                              className="h-11 sm:h-9 px-3.5 rounded-xl bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs sm:text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
                             >
                               Salvar
                             </button>
                           </form>
                           {isConnected && (
-                            <div className="flex items-center justify-between text-[10px] text-[#4D6250] dark:text-[#B5CEBC]">
+                            <div className="flex items-center justify-between text-[11px] text-[#4D6250] dark:text-[#B5CEBC]">
                               <span className="font-mono-num truncate pr-2">
                                 {slot.itemId}
                               </span>
@@ -742,9 +872,9 @@ export function AtaskiTapiocaDashboard({
                                 type="button"
                                 onClick={() => onDisconnectSlot(slot.slot)}
                                 disabled={disconnectingSlot === slot.slot}
-                                className="text-[#C83E2B] dark:text-[#F9735B] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer font-semibold"
+                                className="min-h-[38px] px-2 text-[#C83E2B] dark:text-[#F9735B] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer font-semibold"
                               >
-                                <Unlink className="w-3 h-3" />
+                                <Unlink className="w-3.5 h-3.5" />
                                 <span>
                                   {disconnectingSlot === slot.slot ? 'Removendo…' : 'Desconectar'}
                                 </span>
@@ -787,7 +917,7 @@ export function AtaskiTapiocaDashboard({
             </span>
             <div className="min-w-0">
               <SectionEyebrow code="03" label="MÓDULOS" />
-              <div className="text-lg font-extrabold tracking-[-0.02em] text-[#0E2A12] dark:text-[#FBF6EA] truncate">
+              <div className="text-xl font-extrabold tracking-[-0.02em] text-[#0E2A12] dark:text-[#FBF6EA]">
                 Oi, {firstName}
               </div>
             </div>
@@ -796,30 +926,30 @@ export function AtaskiTapiocaDashboard({
           <button
             type="button"
             onClick={() => onNavigateSection('couple')}
-            className="h-9 px-3.5 rounded-full glass-card text-xs font-bold text-[#0E4D2A] dark:text-[#79C70D] cursor-pointer shrink-0"
+            className="min-h-[44px] sm:min-h-[40px] px-4 rounded-2xl glass-card xbox-tile text-xs font-extrabold text-[#0E4D2A] dark:text-[#79C70D] cursor-pointer shrink-0"
           >
             Casal 50/50
           </button>
         </div>
 
-        {/* ASYMMETRIC STAGGERED 2-COLUMN MASONRY BENTO (Clean, borderless) */}
-        <div className="grid grid-cols-2 gap-3.5 items-start">
+        {/* ASYMMETRIC STAGGERED 2-COLUMN MASONRY BENTO (Xbox Tactile Tiles + Apple Frosted Surfaces) */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 items-start">
           {/* Left Masonry Stack: Tall Lime Card (Alan) + Compact Card (Contas) */}
-          <div className="space-y-3.5">
+          <div className="space-y-3 sm:space-y-4">
             <button
               type="button"
               onClick={() => onNavigateSection('cards')}
-              className="w-full text-left min-h-[172px] rounded-[26px] bg-[#79C70D] text-[#0E2A12] p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4 cursor-pointer"
+              className="w-full text-left min-h-[164px] sm:min-h-[178px] rounded-[24px] sm:rounded-[28px] bg-[#79C70D] xbox-tile text-[#0E2A12] p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3 sm:gap-4 cursor-pointer"
             >
-              <div className="space-y-2.5">
-                <span className="w-9 h-9 rounded-full bg-[#0E2A12] text-[#79C70D] flex items-center justify-center">
-                  <CreditCard className="w-4 h-4" />
+              <div className="space-y-2.5 sm:space-y-3">
+                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#0E2A12] text-[#79C70D] flex items-center justify-center">
+                  <CreditCard className="w-5 h-5" strokeWidth={2.2} />
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-[#0E2A12]/80">
+                  <div className="text-xs font-extrabold text-[#0E2A12]/85 leading-snug">
                     {alanSlot?.ownerName || 'Alan Pires'}
                   </div>
-                  <div className="text-[11px] font-medium text-[#0E2A12]/65 truncate">
+                  <div className="text-[11px] font-semibold text-[#0E2A12]/70">
                     {alanSlot?.status === 'connected'
                       ? alanSlot.institutionName
                       : 'Aguardando Pluggy'}
@@ -827,7 +957,7 @@ export function AtaskiTapiocaDashboard({
                 </div>
               </div>
 
-              <div className="text-2xl font-extrabold font-display-num tabular-nums tracking-[-0.03em]">
+              <div className="text-lg sm:text-2xl font-extrabold font-display-num tabular-nums tracking-[-0.03em] leading-tight">
                 {alanSlot?.status === 'connected'
                   ? `R$ ${formatBRL(alanSlot.totalBalance)}`
                   : 'R$ —'}
@@ -837,22 +967,22 @@ export function AtaskiTapiocaDashboard({
             <button
               type="button"
               onClick={() => onNavigateSection('house')}
-              className="w-full text-left min-h-[138px] rounded-[26px] glass-card p-4 sm:p-5 flex flex-col justify-between gap-3 cursor-pointer"
+              className="w-full text-left min-h-[136px] sm:min-h-[144px] rounded-[24px] sm:rounded-[28px] glass-card xbox-tile p-4 sm:p-5 flex flex-col justify-between gap-3 cursor-pointer"
             >
-              <div className="space-y-2">
-                <span className="w-9 h-9 rounded-full bg-[#0E4D2A]/12 dark:bg-[#79C70D]/18 text-[#0E4D2A] dark:text-[#79C70D] flex items-center justify-center">
-                  <Building2 className="w-4 h-4" />
+              <div className="space-y-2.5">
+                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#0E4D2A]/12 dark:bg-[#79C70D]/18 text-[#0E4D2A] dark:text-[#79C70D] flex items-center justify-center">
+                  <Building2 className="w-5 h-5" strokeWidth={2.1} />
                 </span>
-                <div className="text-xs font-semibold text-[#4D6250] dark:text-[#B5CEBC]">
+                <div className="text-xs font-bold text-[#4D6250] dark:text-[#B5CEBC]">
                   Contas da Casa
                 </div>
               </div>
 
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-2xl font-extrabold font-display-num tabular-nums text-[#0E2A12] dark:text-[#FBF6EA]">
+                <span className="text-xl sm:text-2xl font-extrabold font-display-num tabular-nums text-[#0E2A12] dark:text-[#FBF6EA]">
                   {progressMetrics.paidBills}/{progressMetrics.totalBills}
                 </span>
-                <span className="text-xs font-mono-num font-bold text-[#0E4D2A] dark:text-[#79C70D]">
+                <span className="text-xs font-mono-num font-extrabold text-[#0E4D2A] dark:text-[#79C70D]">
                   {progressMetrics.paidPct}%
                 </span>
               </div>
@@ -860,22 +990,22 @@ export function AtaskiTapiocaDashboard({
           </div>
 
           {/* Right Masonry Stack: Compact Card (Fluxo) + Forest Card (Larissa) */}
-          <div className="space-y-3.5">
+          <div className="space-y-3 sm:space-y-4">
             <button
               type="button"
               onClick={() => onNavigateSection('cashflow')}
-              className="w-full text-left min-h-[138px] rounded-[26px] glass-card p-4 sm:p-5 flex flex-col justify-between gap-3 cursor-pointer"
+              className="w-full text-left min-h-[136px] sm:min-h-[144px] rounded-[24px] sm:rounded-[28px] glass-card xbox-tile p-4 sm:p-5 flex flex-col justify-between gap-3 cursor-pointer"
             >
-              <div className="space-y-2">
-                <span className="w-9 h-9 rounded-full bg-[#0E4D2A]/12 dark:bg-[#79C70D]/18 text-[#0E4D2A] dark:text-[#79C70D] flex items-center justify-center">
-                  <BarChart3 className="w-4 h-4" />
+              <div className="space-y-2.5">
+                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#0E4D2A]/12 dark:bg-[#79C70D]/18 text-[#0E4D2A] dark:text-[#79C70D] flex items-center justify-center">
+                  <BarChart3 className="w-5 h-5" strokeWidth={2.1} />
                 </span>
-                <div className="text-xs font-semibold text-[#4D6250] dark:text-[#B5CEBC]">
+                <div className="text-xs font-bold text-[#4D6250] dark:text-[#B5CEBC]">
                   Lançamentos Reais
                 </div>
               </div>
 
-              <div className="text-2xl font-extrabold font-display-num tabular-nums text-[#0E2A12] dark:text-[#FBF6EA]">
+              <div className="text-xl sm:text-2xl font-extrabold font-display-num tabular-nums text-[#0E2A12] dark:text-[#FBF6EA]">
                 {allRealTransactions.length}
               </div>
             </button>
@@ -883,17 +1013,17 @@ export function AtaskiTapiocaDashboard({
             <button
               type="button"
               onClick={() => onNavigateSection('cards')}
-              className="w-full text-left min-h-[172px] rounded-[26px] bg-[#0E4D2A] dark:bg-[#0D4225] text-[#FBF6EA] p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4 cursor-pointer"
+              className="w-full text-left min-h-[164px] sm:min-h-[178px] rounded-[24px] sm:rounded-[28px] bg-[#0E4D2A] dark:bg-[#0D4225] xbox-tile text-[#FBF6EA] p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3 sm:gap-4 cursor-pointer"
             >
-              <div className="space-y-2.5">
-                <span className="w-9 h-9 rounded-full bg-[#FFB81C] text-[#0E2A12] flex items-center justify-center">
-                  <Users className="w-4 h-4" />
+              <div className="space-y-2.5 sm:space-y-3">
+                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFB81C] text-[#0E2A12] flex items-center justify-center">
+                  <Users className="w-5 h-5" strokeWidth={2.2} />
                 </span>
                 <div>
-                  <div className="text-xs font-bold opacity-90">
+                  <div className="text-xs font-extrabold opacity-95 leading-snug">
                     {larissaSlot?.ownerName || 'Larissa Ferraz'}
                   </div>
-                  <div className="text-[11px] font-medium opacity-70 truncate">
+                  <div className="text-[11px] font-semibold opacity-75">
                     {larissaSlot?.status === 'connected'
                       ? larissaSlot.institutionName
                       : 'Aguardando Pluggy'}
@@ -901,7 +1031,7 @@ export function AtaskiTapiocaDashboard({
                 </div>
               </div>
 
-              <div className="text-2xl font-extrabold font-display-num tabular-nums tracking-[-0.03em]">
+              <div className="text-lg sm:text-2xl font-extrabold font-display-num tabular-nums tracking-[-0.03em] leading-tight">
                 {larissaSlot?.status === 'connected'
                   ? `R$ ${formatBRL(larissaSlot.totalBalance)}`
                   : 'R$ —'}
@@ -910,16 +1040,16 @@ export function AtaskiTapiocaDashboard({
           </div>
         </div>
 
-        {/* All 12 Tools Clean Dock Grid */}
+        {/* All 12 Tools Xbox Tactile Launcher Grid */}
         <section
           aria-label="Todas as ferramentas do Tapioca Pay"
-          className="glass-card rounded-[26px] p-4 sm:p-5"
+          className="glass-card rounded-[28px] p-4 sm:p-5"
         >
-          <div className="flex items-center justify-between mb-3 px-1">
-            <span className="text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA]">
+          <div className="flex items-center justify-between mb-3.5 px-1">
+            <span className="text-xs font-extrabold text-[#0E2A12] dark:text-[#FBF6EA]">
               Todas as ferramentas
             </span>
-            <span className="text-[11px] font-mono-num text-[#4D6250] dark:text-[#B5CEBC]">
+            <span className="text-[11px] font-mono-num font-bold text-[#4D6250] dark:text-[#B5CEBC]">
               12 funções
             </span>
           </div>
@@ -937,12 +1067,12 @@ export function AtaskiTapiocaDashboard({
                       onNavigateSection(tool.id);
                     }
                   }}
-                  className="group flex flex-col items-center gap-1.5 py-1.5 px-1 rounded-2xl cursor-pointer"
+                  className="group min-h-[44px] flex flex-col items-center gap-1.5 py-1.5 px-1 rounded-2xl cursor-pointer transition-transform active:scale-95"
                 >
-                  <span className="w-10 h-10 rounded-2xl glass-row text-[#0E4D2A] dark:text-[#FBF6EA] group-hover:bg-[#79C70D] group-hover:text-[#0E2A12] flex items-center justify-center transition-colors">
-                    <Icon className="w-4 h-4" strokeWidth={1.9} />
+                  <span className="w-11 h-11 rounded-2xl glass-row text-[#0E4D2A] dark:text-[#FBF6EA] group-hover:bg-[#79C70D] group-hover:text-[#0E2A12] group-focus-visible:bg-[#79C70D] group-focus-visible:text-[#0E2A12] group-hover:shadow-[0_8px_18px_-6px_rgba(121,199,13,0.65)] flex items-center justify-center transition-all">
+                    <Icon className="w-[18px] h-[18px]" strokeWidth={2} />
                   </span>
-                  <span className="text-[11px] font-semibold text-[#0E2A12] dark:text-[#FBF6EA] leading-tight text-center truncate w-full">
+                  <span className="text-[11px] font-bold text-[#0E2A12] dark:text-[#FBF6EA] leading-tight text-center">
                     {tool.label}
                   </span>
                 </button>
@@ -969,24 +1099,24 @@ export function AtaskiTapiocaDashboard({
             type="button"
             onClick={() => onNavigateSection('ledger')}
             aria-label="Ver extrato completo"
-            className="text-xs font-bold text-[#0E4D2A] dark:text-[#79C70D] hover:underline cursor-pointer"
+            className="min-h-[44px] sm:min-h-0 px-2 -mr-2 text-xs font-bold text-[#0E4D2A] dark:text-[#79C70D] hover:underline cursor-pointer inline-flex items-center"
           >
             Ver tudo →
           </button>
         </div>
 
-        {/* Segmented Pill Toggle */}
+        {/* Segmented Toggle */}
         <div
           role="tablist"
           aria-label="Alternar entre extrato e agenda"
-          className="grid grid-cols-2 p-1 rounded-full glass-card"
+          className="grid grid-cols-2 p-1 rounded-2xl glass-card"
         >
           <button
             type="button"
             role="tab"
             aria-selected={rightTab === 'extrato'}
             onClick={() => setRightTab('extrato')}
-            className={`h-9 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition-colors ${
               rightTab === 'extrato'
                 ? 'bg-[#79C70D] text-[#0E2A12]'
                 : 'text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
@@ -999,7 +1129,7 @@ export function AtaskiTapiocaDashboard({
             role="tab"
             aria-selected={rightTab === 'agenda'}
             onClick={() => setRightTab('agenda')}
-            className={`h-9 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition-colors ${
               rightTab === 'agenda'
                 ? 'bg-[#79C70D] text-[#0E2A12]'
                 : 'text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
@@ -1009,27 +1139,27 @@ export function AtaskiTapiocaDashboard({
           </button>
         </div>
 
-        {/* LIME COUPLE SPOTLIGHT CARD (Clean flat lime, no crown, no double borders) */}
+        {/* LIME COUPLE SPOTLIGHT CARD (Xbox tactile tile, borderless) */}
         <button
           type="button"
           onClick={() => onNavigateSection('savings')}
-          className="w-full text-left rounded-[26px] bg-[#79C70D] text-[#0E2A12] p-4 shadow-sm cursor-pointer"
+          className="w-full text-left rounded-[28px] bg-[#79C70D] xbox-tile text-[#0E2A12] p-4 sm:p-5 shadow-sm cursor-pointer"
         >
-          <div className="grid grid-cols-3 items-end gap-2 text-center pt-1">
+          <div className="grid grid-cols-3 items-end gap-1.5 sm:gap-2 text-center pt-1">
             {/* Alan */}
-            <div className="flex flex-col items-center gap-1.5">
-              <div className="w-11 h-11 rounded-full bg-[#0E2A12] text-[#FBF6EA] text-xs font-extrabold flex items-center justify-center">
+            <div className="flex flex-col items-center gap-1 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#0E2A12] text-[#FBF6EA] text-xs font-extrabold flex items-center justify-center">
                 {firstName.slice(0, 2).toUpperCase()}
               </div>
-              <div className="text-[11px] font-bold truncate w-full">{firstName}</div>
-              <span className="px-2 py-0.5 rounded-lg bg-[#FFFCF5]/85 text-[#0E2A12] text-[10px] font-mono-num font-bold truncate max-w-full">
+              <div className="text-[11px] font-extrabold">{firstName}</div>
+              <span className="text-[10px] sm:text-[11px] font-mono-num font-extrabold text-[#0E2A12] tabular-nums whitespace-nowrap">
                 {alanSlot?.status === 'connected' ? `R$ ${formatBRL(alanSlot.totalBalance)}` : '—'}
               </span>
             </div>
 
-            {/* Center Mascote Tapioca (No crown) */}
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-13 h-13 rounded-full bg-[#FFFCF5]/92 p-1 flex items-center justify-center">
+            {/* Center Mascote Tapioca */}
+            <div className="flex flex-col items-center gap-1 min-w-0">
+              <div className="w-12 h-12 flex items-center justify-center">
                 <img
                   src="/assets/aistudio/Mascote_Tapioca_Fofinho_Saltitante_0e9d3113.png"
                   alt="Mascote Tapioca Pay"
@@ -1037,18 +1167,18 @@ export function AtaskiTapiocaDashboard({
                 />
               </div>
               <div className="text-[11px] font-extrabold">Metas</div>
-              <span className="px-2 py-0.5 rounded-lg bg-[#0E2A12] text-[#79C70D] text-[10px] font-mono-num font-bold">
+              <span className="text-[10px] sm:text-[11px] font-mono-num font-extrabold text-[#0E2A12] tabular-nums">
                 {progressMetrics.goalPct}%
               </span>
             </div>
 
             {/* Larissa */}
-            <div className="flex flex-col items-center gap-1.5">
-              <div className="w-11 h-11 rounded-full bg-[#0E4D2A] text-[#FBF6EA] text-xs font-extrabold flex items-center justify-center">
+            <div className="flex flex-col items-center gap-1 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#0E4D2A] text-[#FBF6EA] text-xs font-extrabold flex items-center justify-center">
                 {partnerFirstName.slice(0, 2).toUpperCase()}
               </div>
-              <div className="text-[11px] font-bold truncate w-full">{partnerFirstName}</div>
-              <span className="px-2 py-0.5 rounded-lg bg-[#FFFCF5]/85 text-[#0E2A12] text-[10px] font-mono-num font-bold truncate max-w-full">
+              <div className="text-[11px] font-extrabold">{partnerFirstName}</div>
+              <span className="text-[10px] sm:text-[11px] font-mono-num font-extrabold text-[#0E2A12] tabular-nums whitespace-nowrap">
                 {larissaSlot?.status === 'connected'
                   ? `R$ ${formatBRL(larissaSlot.totalBalance)}`
                   : '—'}
@@ -1061,9 +1191,9 @@ export function AtaskiTapiocaDashboard({
         {rightTab === 'extrato' ? (
           <div className="space-y-2.5">
             {dashboardTopTransactions.length === 0 ? (
-              <div className="glass-card rounded-[24px] px-5 py-7 text-center flex flex-col items-center gap-2.5">
+              <div className="glass-card rounded-[26px] px-5 py-7 text-center flex flex-col items-center gap-2.5">
                 <EmptyStateVaultIllustration className="w-14 h-14" />
-                <p className="text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA]">
+                <p className="text-xs font-extrabold text-[#0E2A12] dark:text-[#FBF6EA]">
                   Nada por aqui ainda
                 </p>
                 <p className="text-[11px] text-[#4D6250] dark:text-[#B5CEBC]">
@@ -1075,7 +1205,7 @@ export function AtaskiTapiocaDashboard({
                   <button
                     type="button"
                     onClick={() => onOpenConnect('user')}
-                    className="mt-1 h-9 px-4 rounded-full bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="mt-1 h-10 px-4 rounded-2xl bg-[#79C70D] hover:bg-[#6FB70B] xbox-tile text-[#0E2A12] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Link2 className="w-3.5 h-3.5" />
                     <span>Conectar Pluggy</span>
@@ -1101,12 +1231,12 @@ export function AtaskiTapiocaDashboard({
                         ease: EDITORIAL_EASE,
                       },
                     }}
-                    className="glass-card rounded-[20px] px-3.5 py-3 flex items-center justify-between gap-2.5"
+                    className="glass-card xbox-tile rounded-[22px] px-4 py-3 flex items-center justify-between gap-2.5"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <span
                         aria-hidden="true"
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                        className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                           isCredit
                             ? 'bg-[#79C70D]/22 text-[#0E4D2A] dark:text-[#79C70D]'
                             : 'bg-[#FFB81C]/20 text-[#8A5A00] dark:text-[#FFB81C]'
@@ -1119,10 +1249,10 @@ export function AtaskiTapiocaDashboard({
                         )}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA] truncate">
+                        <div className="text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA] leading-snug">
                           {cleanTxDescription(tx.description)}
                         </div>
-                        <div className="text-[11px] text-[#4D6250] dark:text-[#B5CEBC] truncate">
+                        <div className="text-[11px] text-[#4D6250] dark:text-[#B5CEBC]">
                           {tx.accountName} · {ownerShort}
                         </div>
                       </div>
@@ -1130,7 +1260,7 @@ export function AtaskiTapiocaDashboard({
 
                     <div className="text-right shrink-0">
                       <div
-                        className={`text-xs font-bold font-display-num tabular-nums ${
+                        className={`text-xs font-extrabold font-display-num tabular-nums ${
                           isCredit
                             ? 'text-[#0E4D2A] dark:text-[#79C70D]'
                             : 'text-[#0E2A12] dark:text-[#FBF6EA]'
@@ -1148,12 +1278,12 @@ export function AtaskiTapiocaDashboard({
             )}
           </div>
         ) : (
-          <div className="glass-card rounded-[24px] p-4 space-y-3.5">
+          <div className="glass-card rounded-[26px] p-4 space-y-3.5">
             <div className="text-center text-[10px] font-mono-num font-bold tracking-[0.12em] text-[#4D6250] dark:text-[#B5CEBC]">
               {scheduleStrip.monthLabel}
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center">
+            <div className="grid grid-cols-7 gap-0.5 sm:gap-1 text-center">
               {scheduleStrip.days.map((d) => {
                 const isSelected = selectedDayNum === d.dayNum;
                 return (
@@ -1161,15 +1291,15 @@ export function AtaskiTapiocaDashboard({
                     key={d.key}
                     type="button"
                     onClick={() => setSelectedDayNum(d.dayNum)}
-                    className="flex flex-col items-center gap-1 py-1 rounded-xl cursor-pointer"
+                    className="min-h-[44px] flex flex-col items-center justify-center gap-1 py-1 rounded-xl cursor-pointer"
                   >
                     <span className="text-[10px] font-medium text-[#4D6250] dark:text-[#B5CEBC]">
                       {d.letter}
                     </span>
                     <span
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-display-num tabular-nums font-bold transition-colors ${
+                      className={`w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-xs font-display-num tabular-nums font-extrabold transition-colors ${
                         isSelected
-                          ? 'bg-[#79C70D] text-[#0E2A12]'
+                          ? 'bg-[#79C70D] text-[#0E2A12] shadow-xs'
                           : d.isToday
                             ? 'glass-row text-[#0E2A12] dark:text-[#FBF6EA]'
                             : 'text-[#0E2A12] dark:text-[#FBF6EA] hover:bg-[#F2EAD7]/70 dark:hover:bg-[#08331B]/70'
@@ -1178,8 +1308,8 @@ export function AtaskiTapiocaDashboard({
                       {d.dayNum}
                     </span>
                     <span className="h-1 flex items-center gap-0.5" aria-hidden="true">
-                      {d.hasTx && <span className="w-1 h-1 rounded-full bg-[#79C70D]" />}
-                      {d.hasBill && <span className="w-1 h-1 rounded-full bg-[#FFB81C]" />}
+                      {d.hasTx && <span className="w-1.5 h-1 rounded-xs bg-[#79C70D]" />}
+                      {d.hasBill && <span className="w-1.5 h-1 rounded-xs bg-[#FFB81C]" />}
                     </span>
                   </button>
                 );
@@ -1197,19 +1327,19 @@ export function AtaskiTapiocaDashboard({
                     key={bill.id}
                     className="glass-row rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
                           bill.isPaid
                             ? 'bg-[#79C70D] text-[#0E2A12]'
-                            : 'border border-[#4D6250]/45 dark:border-[#B5CEBC]/45 text-transparent'
+                            : 'bg-[#0E2A12]/10 dark:bg-[#FBF6EA]/14 text-transparent'
                         }`}
                         aria-hidden="true"
                       >
                         <Check className="w-3.5 h-3.5" strokeWidth={2.6} />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA] truncate">
+                        <div className="text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA]">
                           {bill.title}
                         </div>
                         <div className="text-[10px] font-mono-num text-[#4D6250] dark:text-[#B5CEBC]">
@@ -1217,7 +1347,7 @@ export function AtaskiTapiocaDashboard({
                         </div>
                       </div>
                     </div>
-                    <span className="text-xs font-bold font-display-num tabular-nums text-[#0E2A12] dark:text-[#FBF6EA] shrink-0">
+                    <span className="text-xs font-extrabold font-display-num tabular-nums text-[#0E2A12] dark:text-[#FBF6EA] shrink-0">
                       R$ {formatBRL(bill.amount)}
                     </span>
                   </div>
@@ -1229,17 +1359,17 @@ export function AtaskiTapiocaDashboard({
 
         {/* Fechamento 1-linha (Marco dourado #FFB81C) */}
         {closingSummary && (
-          <footer className="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 min-w-0 text-[#4D6250] dark:text-[#B5CEBC]">
-              <span className="w-2 h-2 rounded-full bg-[#FFB81C] shrink-0" aria-hidden="true" />
-              <span className="font-bold text-[#0E2A12] dark:text-[#FBF6EA] truncate">
+          <footer className="glass-card xbox-tile rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2.5 min-w-0 text-[#4D6250] dark:text-[#B5CEBC]">
+              <span className="w-2 h-2 rounded-xs bg-[#FFB81C] shrink-0" aria-hidden="true" />
+              <span className="font-bold text-[#0E2A12] dark:text-[#FBF6EA]">
                 {closingSummary.text}
               </span>
             </div>
             <button
               type="button"
               onClick={() => onNavigateSection(closingSummary.targetSection)}
-              className="text-xs font-bold text-[#0E4D2A] dark:text-[#79C70D] hover:underline cursor-pointer shrink-0"
+              className="text-xs font-extrabold text-[#0E4D2A] dark:text-[#79C70D] hover:underline cursor-pointer shrink-0"
             >
               {closingSummary.actionLabel} →
             </button>

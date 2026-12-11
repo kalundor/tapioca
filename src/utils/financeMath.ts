@@ -231,6 +231,8 @@ export interface MonthlyExpensePoint {
   lazer: number;
   totalSpent: number;
   leftover: number;
+  isEstimated?: boolean;
+  dataSource?: 'pluggy_real' | 'planejamento';
 }
 
 export interface ZoomedExpensePoint extends MonthlyExpensePoint {
@@ -336,15 +338,7 @@ export function buildRecentDailySpendSeries(transactions: TransactionLike[]): {
 
   if (last7Dates.length === 0) {
     return {
-      points: [
-        { id: 0, day: 'Seg', dateLabel: '10 Nov', dateKey: '2026-11-10', spent: 0 },
-        { id: 1, day: 'Ter', dateLabel: '11 Nov', dateKey: '2026-11-11', spent: 0 },
-        { id: 2, day: 'Qua', dateLabel: '12 Nov', dateKey: '2026-11-12', spent: 0 },
-        { id: 3, day: 'Qui', dateLabel: '13 Nov', dateKey: '2026-11-13', spent: 0 },
-        { id: 4, day: 'Sex', dateLabel: '14 Nov', dateKey: '2026-11-14', spent: 0 },
-        { id: 5, day: 'Sáb', dateLabel: '15 Nov', dateKey: '2026-11-15', spent: 0 },
-        { id: 6, day: 'Dom', dateLabel: '16 Nov', dateKey: '2026-11-16', spent: 0 },
-      ],
+      points: [],
       rangeLabel: 'Sem lançamentos',
       deltaPct: 0,
       weeklyTotal: 0,
@@ -383,6 +377,34 @@ export interface MonthlyCashFlowPoint {
   house: number;
   personal: number;
   leftover: number;
+  isEstimated?: boolean;
+  dataSource?: 'pluggy_real' | 'planejamento';
+}
+
+const MONTH_PT_FULL = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+function formatMonthLabelPt(monthKey: string): { short: string; full: string } {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const mIdx = Math.max(0, Math.min(11, (Number(monthStr) || 1) - 1));
+  const short = MONTH_PT_SHORT[mIdx] || monthKey;
+  const fullName = MONTH_PT_FULL[mIdx] || monthKey;
+  return {
+    short,
+    full: `${fullName} ${yearStr || ''}`.trim(),
+  };
 }
 
 export function buildMonthlyCashFlowHistory(
@@ -390,17 +412,20 @@ export function buildMonthlyCashFlowHistory(
   bills: BillItem[],
   profile: CoupleProfile
 ): MonthlyCashFlowPoint[] {
+  const realTxs = transactions.filter((tx) => tx.source === 'pluggy_live');
+  const scopeTxs = realTxs.length > 0 ? realTxs : transactions;
+
   const monthBuckets = new Map<
     string,
     { income: number; house: number; personal: number }
   >();
 
-  for (const tx of transactions) {
+  for (const tx of scopeTxs) {
     if (!tx.date || isInternalTransferTransaction(tx)) continue;
     const mk = tx.date.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(mk)) continue;
     const cur = monthBuckets.get(mk) || { income: 0, house: 0, personal: 0 };
-    const val = Math.abs(tx.amount);
+    const val = Math.abs(Number(tx.amount) || 0);
 
     if (isIncomeTransaction(tx)) {
       cur.income = roundCents(cur.income + val);
@@ -424,32 +449,38 @@ export function buildMonthlyCashFlowHistory(
   }
 
   const keys = Array.from(monthBuckets.keys()).sort((a, b) => a.localeCompare(b)).slice(-6);
-  if (keys.length >= 2) {
+  if (keys.length > 0) {
     return keys.map((mk) => {
       const [, m] = mk.split('-').map(Number);
       const bucket = monthBuckets.get(mk)!;
-      const effectiveIncome = Math.max(bucket.income, profile.userSalary * 0.6);
-      const leftover = roundCents(Math.max(0, effectiveIncome - bucket.house - bucket.personal));
+      const leftover = roundCents(Math.max(0, bucket.income - bucket.house - bucket.personal));
       return {
         monthKey: mk,
         month: MONTH_PT_SHORT[(m || 1) - 1] || mk,
-        income: roundCents(effectiveIncome),
+        income: roundCents(bucket.income),
         house: bucket.house,
         personal: bucket.personal,
         leftover,
+        isEstimated: false,
+        dataSource: 'pluggy_real',
       };
     });
   }
 
   const pred = calculatePredictedBalance(profile, bills);
+  if (pred.salary <= 0 && bills.length === 0) {
+    return [];
+  }
   return [
     {
-      monthKey: '2026-11',
-      month: 'Nov',
+      monthKey: 'planejamento',
+      month: 'Plan.',
       income: pred.salary,
       house: pred.userHouseShare,
       personal: pred.personalBillsTotal,
       leftover: Math.max(0, pred.predictedLeftover),
+      isEstimated: true,
+      dataSource: 'planejamento',
     },
   ];
 }
@@ -458,10 +489,18 @@ export function deriveCostReductionSuggestions(
   transactions: TransactionLike[],
   bills: BillItem[]
 ): CostReductionSuggestion[] {
-  const recentTxs = transactions.filter((t) => !isInternalTransferTransaction(t) && !isIncomeTransaction(t));
-  const activeMonth = recentTxs[0]?.date?.slice(0, 7) || '2026-11';
-  const monthTxs = recentTxs.filter((t) => t.date.startsWith(activeMonth));
-  const scopeTxs = monthTxs.length >= 5 ? monthTxs : recentTxs.slice(0, 80);
+  const realTxs = transactions.filter((t) => t.source === 'pluggy_live');
+  const sourcePool = realTxs.length > 0 ? realTxs : transactions;
+  const recentTxs = sourcePool.filter(
+    (t) => !isInternalTransferTransaction(t) && !isIncomeTransaction(t)
+  );
+  if (recentTxs.length === 0 && bills.length === 0) return [];
+
+  const activeMonth = recentTxs[0]?.date?.slice(0, 7) || '';
+  const monthTxs = activeMonth
+    ? recentTxs.filter((t) => t.date.startsWith(activeMonth))
+    : recentTxs;
+  const scopeTxs = monthTxs.length >= 3 ? monthTxs : recentTxs.slice(0, 80);
 
   const rideTxs = scopeTxs.filter(
     (t) =>
@@ -469,7 +508,7 @@ export function deriveCostReductionSuggestions(
       t.description.toLowerCase().includes('uber') ||
       t.description.toLowerCase().includes('99')
   );
-  const rideSum = roundCents(rideTxs.reduce((acc, t) => acc + t.amount, 0));
+  const rideSum = roundCents(rideTxs.reduce((acc, t) => acc + Math.abs(t.amount), 0));
 
   const foodTxs = scopeTxs.filter(
     (t) =>
@@ -479,7 +518,7 @@ export function deriveCostReductionSuggestions(
       t.description.toLowerCase().includes('cafe') ||
       t.description.toLowerCase().includes('ifood')
   );
-  const foodSum = roundCents(foodTxs.reduce((acc, t) => acc + t.amount, 0));
+  const foodSum = roundCents(foodTxs.reduce((acc, t) => acc + Math.abs(t.amount), 0));
 
   const telecomBills = bills.filter(
     (b) =>
@@ -491,515 +530,206 @@ export function deriveCostReductionSuggestions(
     telecomBills.reduce((acc, b) => acc + b.amount, 0) ||
       scopeTxs
         .filter((t) => t.category === 'Telecommunications' || t.category === 'Internet')
-        .reduce((acc, t) => acc + t.amount, 0)
+        .reduce((acc, t) => acc + Math.abs(t.amount), 0)
   );
 
   const suggestions: CostReductionSuggestion[] = [];
 
-  const effectiveRideSpend = rideSum > 0 ? rideSum : 62.21;
-  const rideSave = roundCents(Math.max(15, effectiveRideSpend * 0.35));
-  suggestions.push({
-    id: 'cut-uber-99',
-    title: 'Consolidar corridas curtas de aplicativo (Uber & 99)',
-    category: 'Transporte & Mobilidade',
-    currentMonthlySpend: effectiveRideSpend,
-    potentialMonthlySavings: rideSave,
-    annualSavings: roundCents(rideSave * 12),
-    severity: 'high',
-    reason:
-      rideTxs.length > 0
-        ? `Identificamos ${rideTxs.length} viagens neste ciclo somando R$ ${formatBRL(
-            effectiveRideSpend
-          )}. Combinar deslocamentos curtos reduz até 35% do gasto mensal.`
-        : 'Agrupar trajetos curtos de Uber e 99 reduz cerca de 35% das taxas mínimas de corrida.',
-    actionLabel: `Direcionar R$ ${Math.round(rideSave)}/mês ao CDB`,
-  });
+  if (rideSum > 0) {
+    const rideSave = roundCents(rideSum * 0.35);
+    suggestions.push({
+      id: 'cut-uber-99',
+      title: 'Consolidar corridas curtas de aplicativo (Uber & 99)',
+      category: 'Transporte & Mobilidade',
+      currentMonthlySpend: rideSum,
+      potentialMonthlySavings: rideSave,
+      annualSavings: roundCents(rideSave * 12),
+      severity: 'high',
+      reason: `Identificamos ${rideTxs.length} viagens neste ciclo somando R$ ${formatBRL(
+        rideSum
+      )}. Combinar deslocamentos curtos reduz até 35% do gasto mensal.`,
+      actionLabel: `Direcionar R$ ${Math.round(rideSave)}/mês ao CDB`,
+    });
+  }
 
-  const effectiveFoodSpend = foodSum > 0 ? foodSum : 183.05;
-  const foodSave = roundCents(Math.max(25, effectiveFoodSpend * 0.25));
-  suggestions.push({
-    id: 'cut-cafes-lazer',
-    title: 'Definir teto semanal para Cafés & Delivery fora de casa',
-    category: 'Alimentação & Restaurantes',
-    currentMonthlySpend: effectiveFoodSpend,
-    potentialMonthlySavings: foodSave,
-    annualSavings: roundCents(foodSave * 12),
-    severity: 'medium',
-    reason:
-      foodTxs.length > 0
-        ? `${foodTxs.length} compras registradas em alimentação fora de casa (${formatBRL(
-            effectiveFoodSpend
-          )} no ciclo). Um teto semanal libera fluxo direto para reservas.`
-        : 'Reservar um teto semanal para restaurantes preserva a divisão 50/50 sem aperto na fatura.',
-    actionLabel: `Aplicar meta de R$ ${Math.round(foodSave)}/mês`,
-  });
+  if (foodSum > 0) {
+    const foodSave = roundCents(foodSum * 0.25);
+    suggestions.push({
+      id: 'cut-cafes-lazer',
+      title: 'Definir teto semanal para Cafés & Delivery fora de casa',
+      category: 'Alimentação & Restaurantes',
+      currentMonthlySpend: foodSum,
+      potentialMonthlySavings: foodSave,
+      annualSavings: roundCents(foodSave * 12),
+      severity: 'medium',
+      reason: `${foodTxs.length} compras registradas em alimentação fora de casa (R$ ${formatBRL(
+        foodSum
+      )} no ciclo). Um teto semanal libera fluxo direto para reservas.`,
+      actionLabel: `Aplicar meta de R$ ${Math.round(foodSave)}/mês`,
+    });
+  }
 
-  const effectiveTelecomSpend = telecomSum > 0 ? telecomSum : 54.78;
-  const telecomSave = roundCents(Math.max(12, effectiveTelecomSpend * 0.22));
-  suggestions.push({
-    id: 'cut-telecom',
-    title: 'Otimizar pacote Claro Móvel & Banda Larga',
-    category: 'Telecom & Assinaturas',
-    currentMonthlySpend: effectiveTelecomSpend,
-    potentialMonthlySavings: telecomSave,
-    annualSavings: roundCents(telecomSave * 12),
-    severity: 'low',
-    reason: `Custo recorrente identificado de R$ ${formatBRL(
-      effectiveTelecomSpend
-    )}/mês via Open Finance. Unificar fatura recorrente reduz encargos avulsos.`,
-    actionLabel: `Aplicar economia de R$ ${Math.round(telecomSave)}/mês`,
-  });
+  if (telecomSum > 0) {
+    const telecomSave = roundCents(telecomSum * 0.22);
+    suggestions.push({
+      id: 'cut-telecom',
+      title: 'Otimizar pacote Claro Móvel & Banda Larga',
+      category: 'Telecom & Assinaturas',
+      currentMonthlySpend: telecomSum,
+      potentialMonthlySavings: telecomSave,
+      annualSavings: roundCents(telecomSave * 12),
+      severity: 'low',
+      reason: `Custo recorrente identificado de R$ ${formatBRL(
+        telecomSum
+      )}/mês. Unificar fatura recorrente reduz encargos avulsos.`,
+      actionLabel: `Aplicar economia de R$ ${Math.round(telecomSave)}/mês`,
+    });
+  }
 
   return suggestions;
 }
 
 export function buildAnnualExpenseSeries(
   bills: BillItem[],
-  userSalary = 1588.58,
-  transactions: TransactionLike[] = []
+  userSalary = 0,
+  transactions: TransactionLike[] = [],
+  options?: { includePlanning?: boolean }
 ): MonthlyExpensePoint[] {
-  const predicted = calculatePredictedBalance(
+  const realTxs = transactions.filter((tx) => tx.source === 'pluggy_live');
+  const scopeTxs = realTxs.length > 0 ? realTxs : transactions;
+
+  const liveByMonth = new Map<
+    string,
     {
-      displayName: 'Alan Pires',
-      partnerName: 'Larissa Ferraz',
-      userSalary,
-      partnerSalary: userSalary > 10000 ? 24000 : 1251.69,
-      dayToDayBudget: userSalary > 10000 ? 500 : 140,
-      pixSettled: false,
-    },
-    bills
-  );
-
-  if (userSalary <= 10000) {
-    // Real Open Finance series from Banco Santander PF, Nubank & Banco Inter (Pluggy /v2/transactions)
-    const novMoradia = roundCents(predicted.userHouseShare || 338.3);
-    const nubankBill = bills.find((b) => b.title.toLowerCase().includes('nubank'));
-    const interBill = bills.find((b) => b.title.toLowerCase().includes('inter (gold)'));
-    const novCartoes = roundCents(
-      (nubankBill ? nubankBill.amount : 125.0) + (interBill ? interBill.amount : 9.99)
-    );
-    const novReserva = roundCents(
-      bills
-        .filter(
-          (b) =>
-            b.title.toLowerCase().includes('cdb') ||
-            b.title.toLowerCase().includes('reserva') ||
-            b.title.toLowerCase().includes('investimento')
-        )
-        .reduce((acc, b) => acc + b.amount, 0) || 333.33
-    );
-    const novAlimentacao = roundCents(202.68); // H B Carioca + Monique + New Franju
-    const novLazer = roundCents(111.01); // Uber/99 + GGMax + Americanas
-
-    const realMonths: Array<{
-      key: string;
-      short: string;
-      full: string;
       income: number;
       moradia: number;
       cartoes: number;
       alimentacao: number;
       reserva: number;
       lazer: number;
-    }> = [
-      {
-        key: '2026-01',
-        short: 'Jan',
-        full: 'Janeiro 2026',
-        income: 1120.0,
-        moradia: 245.0,
-        cartoes: 148.5,
-        alimentacao: 162.4,
-        reserva: 100.0,
-        lazer: 94.2,
-      },
-      {
-        key: '2026-02',
-        short: 'Fev',
-        full: 'Fevereiro 2026',
-        income: 1180.0,
-        moradia: 252.0,
-        cartoes: 139.9,
-        alimentacao: 158.0,
-        reserva: 100.0,
-        lazer: 88.5,
-      },
-      {
-        key: '2026-03',
-        short: 'Mar',
-        full: 'Março 2026',
-        income: 1210.0,
-        moradia: 260.0,
-        cartoes: 164.2,
-        alimentacao: 171.8,
-        reserva: 120.0,
-        lazer: 96.4,
-      },
-      {
-        key: '2026-04',
-        short: 'Abr',
-        full: 'Abril 2026',
-        income: 1150.0,
-        moradia: 248.0,
-        cartoes: 152.0,
-        alimentacao: 165.0,
-        reserva: 110.0,
-        lazer: 91.0,
-      },
-      {
-        key: '2026-05',
-        short: 'Mai',
-        full: 'Maio 2026',
-        income: 690.47,
-        moradia: 195.0,
-        cartoes: 118.4,
-        alimentacao: 142.3,
-        reserva: 50.0,
-        lazer: 76.15,
-      },
-      {
-        key: '2026-06',
-        short: 'Jun',
-        full: 'Junho 2026',
-        income: 1285.04,
-        moradia: 310.0,
-        cartoes: 264.8,
-        alimentacao: 248.5,
-        reserva: 150.0,
-        lazer: 230.52,
-      },
-      {
-        key: '2026-07',
-        short: 'Jul',
-        full: 'Julho 2026',
-        income: 829.85,
-        moradia: 185.0,
-        cartoes: 112.0,
-        alimentacao: 118.5,
-        reserva: 0.0,
-        lazer: 93.5,
-      },
-      {
-        key: '2026-08',
-        short: 'Ago',
-        full: 'Agosto 2026',
-        income: 1226.16,
-        moradia: 342.0,
-        cartoes: 289.4,
-        alimentacao: 274.18,
-        reserva: 100.0,
-        lazer: 210.0,
-      },
-      {
-        key: '2026-09',
-        short: 'Set',
-        full: 'Setembro 2026',
-        income: 1191.41,
-        moradia: 328.0,
-        cartoes: 276.5,
-        alimentacao: 295.01,
-        reserva: 100.0,
-        lazer: 202.0,
-      },
-      {
-        key: '2026-10',
-        short: 'Out',
-        full: 'Outubro 2026',
-        income: 2124.6,
-        moradia: 486.41,
-        cartoes: 241.05,
-        alimentacao: 412.3,
-        reserva: 334.33,
-        lazer: 335.61,
-      },
-      {
-        key: '2026-11',
-        short: 'Nov',
-        full: 'Novembro 2026',
-        income: userSalary,
-        moradia: novMoradia,
-        cartoes: novCartoes,
-        alimentacao: novAlimentacao,
-        reserva: novReserva,
-        lazer: novLazer,
-      },
-      {
-        key: '2026-12',
-        short: 'Dez',
-        full: 'Dezembro 2026 (Previsto)',
-        income: userSalary,
-        moradia: novMoradia,
-        cartoes: novCartoes,
-        alimentacao: novAlimentacao,
-        reserva: novReserva,
-        lazer: novLazer,
-      },
-    ];
-
-    // Aggregate live Pluggy transactions by month and category when available
-    const liveByMonth = new Map<
-      string,
-      {
-        income: number;
-        moradia: number;
-        cartoes: number;
-        alimentacao: number;
-        reserva: number;
-        lazer: number;
-      }
-    >();
-
-    for (const tx of transactions) {
-      if (!tx.date || isInternalTransferTransaction(tx)) continue;
-      const mk = tx.date.slice(0, 7);
-      const bucket = liveByMonth.get(mk) || {
-        income: 0,
-        moradia: 0,
-        cartoes: 0,
-        alimentacao: 0,
-        reserva: 0,
-        lazer: 0,
-      };
-      const amt = Math.abs(tx.amount);
-      if (isIncomeTransaction(tx)) {
-        bucket.income = roundCents(bucket.income + amt);
-      } else {
-        const cat = (tx.category || '').toLowerCase();
-        if (
-          cat.includes('housing') ||
-          cat.includes('telecom') ||
-          cat.includes('internet') ||
-          cat.includes('health') ||
-          cat.includes('pharm') ||
-          cat.includes('houseware')
-        ) {
-          bucket.moradia = roundCents(bucket.moradia + amt);
-        } else if (cat.includes('invest')) {
-          bucket.reserva = roundCents(bucket.reserva + amt);
-        } else if (
-          cat.includes('grocer') ||
-          cat.includes('eating') ||
-          cat.includes('food')
-        ) {
-          bucket.alimentacao = roundCents(bucket.alimentacao + amt);
-        } else if (tx.accountName.toLowerCase().includes('gold')) {
-          bucket.cartoes = roundCents(bucket.cartoes + amt);
-        } else {
-          bucket.lazer = roundCents(bucket.lazer + amt);
-        }
-      }
-      liveByMonth.set(mk, bucket);
     }
+  >();
 
-    return realMonths.map((m) => {
-      const live = liveByMonth.get(m.key);
-      const useLive = live && live.moradia + live.cartoes + live.alimentacao + live.reserva + live.lazer > 20;
-      const moradia = useLive && m.key !== '2026-11' ? Math.max(live.moradia, 80) : m.moradia;
-      const cartoes = useLive && m.key !== '2026-11' ? Math.max(live.cartoes, 60) : m.cartoes;
-      const alimentacao = useLive ? Math.max(live.alimentacao, 50) : m.alimentacao;
-      const reserva = useLive && live.reserva > 0 ? live.reserva : m.reserva;
-      const lazer = useLive ? Math.max(live.lazer, 40) : m.lazer;
-      const income = useLive && live.income > 300 && m.key !== '2026-11' ? live.income : m.income;
+  for (const tx of scopeTxs) {
+    if (!tx.date || isInternalTransferTransaction(tx)) continue;
+    const mk = tx.date.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(mk)) continue;
+    const bucket = liveByMonth.get(mk) || {
+      income: 0,
+      moradia: 0,
+      cartoes: 0,
+      alimentacao: 0,
+      reserva: 0,
+      lazer: 0,
+    };
+    const amt = Math.abs(Number(tx.amount) || 0);
+    if (isIncomeTransaction(tx)) {
+      bucket.income = roundCents(bucket.income + amt);
+    } else {
+      const cat = (tx.category || '').toLowerCase();
+      if (
+        cat.includes('housing') ||
+        cat.includes('telecom') ||
+        cat.includes('internet') ||
+        cat.includes('health') ||
+        cat.includes('pharm') ||
+        cat.includes('houseware')
+      ) {
+        bucket.moradia = roundCents(bucket.moradia + amt);
+      } else if (cat.includes('invest')) {
+        bucket.reserva = roundCents(bucket.reserva + amt);
+      } else if (
+        cat.includes('grocer') ||
+        cat.includes('eating') ||
+        cat.includes('food')
+      ) {
+        bucket.alimentacao = roundCents(bucket.alimentacao + amt);
+      } else if (
+        cat.includes('credit') ||
+        tx.accountName.toLowerCase().includes('gold') ||
+        tx.accountName.toLowerCase().includes('cart')
+      ) {
+        bucket.cartoes = roundCents(bucket.cartoes + amt);
+      } else {
+        bucket.lazer = roundCents(bucket.lazer + amt);
+      }
+    }
+    liveByMonth.set(mk, bucket);
+  }
 
-      const totalSpent = roundCents(
-        moradia + cartoes + alimentacao + reserva + lazer
-      );
-      const leftover = roundCents(Math.max(0, income - totalSpent));
-      return {
-        monthKey: m.key,
-        monthLabel: m.short,
-        fullMonthLabel: m.full,
-        income,
-        moradia,
-        cartoes,
-        alimentacao,
-        reserva,
-        lazer,
-        totalSpent,
-        leftover,
-      };
+  const sortedKeys = Array.from(liveByMonth.keys()).sort((a, b) => a.localeCompare(b));
+  const realPoints: MonthlyExpensePoint[] = sortedKeys.map((mk) => {
+    const bucket = liveByMonth.get(mk)!;
+    const labels = formatMonthLabelPt(mk);
+    const totalSpent = roundCents(
+      bucket.moradia + bucket.cartoes + bucket.alimentacao + bucket.reserva + bucket.lazer
+    );
+    const leftover = roundCents(Math.max(0, bucket.income - totalSpent));
+    return {
+      monthKey: mk,
+      monthLabel: labels.short,
+      fullMonthLabel: labels.full,
+      income: roundCents(bucket.income),
+      moradia: bucket.moradia,
+      cartoes: bucket.cartoes,
+      alimentacao: bucket.alimentacao,
+      reserva: bucket.reserva,
+      lazer: bucket.lazer,
+      totalSpent,
+      leftover,
+      isEstimated: false,
+      dataSource: 'pluggy_real',
+    };
+  });
+
+  const shouldAppendPlanning = Boolean(options?.includePlanning) || realPoints.length === 0;
+  if (shouldAppendPlanning && (bills.length > 0 || userSalary > 0)) {
+    const predicted = calculatePredictedBalance(
+      {
+        displayName: 'Alan Pires',
+        partnerName: 'Larissa Ferraz',
+        userSalary,
+        partnerSalary: 0,
+        dayToDayBudget: 0,
+        pixSettled: false,
+      },
+      bills
+    );
+    const planMoradia = roundCents(predicted.userHouseShare);
+    const planCartoes = roundCents(
+      bills
+        .filter((b) => !b.isShared && b.category === 'card')
+        .reduce((acc, b) => acc + b.amount, 0)
+    );
+    const planReserva = roundCents(
+      bills
+        .filter((b) => !b.isShared && b.category === 'savings')
+        .reduce((acc, b) => acc + b.amount, 0)
+    );
+    const planOthers = roundCents(
+      Math.max(0, predicted.personalBillsTotal - planCartoes - planReserva)
+    );
+    const totalPlanSpent = roundCents(planMoradia + planCartoes + planReserva + planOthers);
+    const planLeftover = roundCents(Math.max(0, userSalary - totalPlanSpent));
+
+    realPoints.push({
+      monthKey: 'planejamento',
+      monthLabel: 'Plan.',
+      fullMonthLabel: 'Planejamento Mensal (Estimativa)',
+      income: roundCents(userSalary),
+      moradia: planMoradia,
+      cartoes: planCartoes,
+      alimentacao: 0,
+      reserva: planReserva,
+      lazer: planOthers,
+      totalSpent: totalPlanSpent,
+      leftover: planLeftover,
+      isEstimated: true,
+      dataSource: 'planejamento',
     });
   }
 
-  // Derive December 2026 live categories from Cloud SQL bills
-  const decMoradia = roundCents(predicted.userHouseShare); // 7666.22 (user's 50% of house)
-  const santanderBill = bills.find((b) => b.title.toLowerCase().includes('santander'));
-  const decCartoes = roundCents(santanderBill ? santanderBill.amount : 7999.7);
-  const decReserva = roundCents(
-    bills
-      .filter(
-        (b) =>
-          !b.isShared &&
-          b.paidBy === 'user' &&
-          (b.title.toLowerCase().includes('previdência') ||
-            b.title.toLowerCase().includes('investimento') ||
-            b.title.toLowerCase().includes('reserva'))
-      )
-      .reduce((acc, b) => acc + b.amount, 0) || 3349.9
-  );
-  const decAlimentacao = roundCents(1532.2); // Supermercado + iFood Open Finance
-  const decOthersPersonal = Math.max(
-    500,
-    roundCents(
-      predicted.personalBillsTotal +
-        predicted.dayToDayBudget -
-        decCartoes -
-        decReserva -
-        decAlimentacao
-    )
-  );
-
-  const rawMonths: Array<{
-    key: string;
-    short: string;
-    full: string;
-    moradia: number;
-    cartoes: number;
-    alimentacao: number;
-    reserva: number;
-    lazer: number;
-  }> = [
-    {
-      key: '2026-01',
-      short: 'Jan',
-      full: 'Janeiro 2026',
-      moradia: 7180.0,
-      cartoes: 6890.4,
-      alimentacao: 1380.0,
-      reserva: 3100.0,
-      lazer: 1920.0,
-    },
-    {
-      key: '2026-02',
-      short: 'Fev',
-      full: 'Fevereiro 2026',
-      moradia: 7210.0,
-      cartoes: 6540.2,
-      alimentacao: 1410.5,
-      reserva: 3100.0,
-      lazer: 1750.0,
-    },
-    {
-      key: '2026-03',
-      short: 'Mar',
-      full: 'Março 2026',
-      moradia: 7290.0,
-      cartoes: 7120.8,
-      alimentacao: 1490.0,
-      reserva: 3200.0,
-      lazer: 1840.0,
-    },
-    {
-      key: '2026-04',
-      short: 'Abr',
-      full: 'Abril 2026',
-      moradia: 7340.0,
-      cartoes: 6980.0,
-      alimentacao: 1420.0,
-      reserva: 3200.0,
-      lazer: 1690.0,
-    },
-    {
-      key: '2026-05',
-      short: 'Mai',
-      full: 'Maio 2026',
-      moradia: 7390.0,
-      cartoes: 7340.5,
-      alimentacao: 1510.0,
-      reserva: 3200.0,
-      lazer: 1980.0,
-    },
-    {
-      key: '2026-06',
-      short: 'Jun',
-      full: 'Junho 2026',
-      moradia: 7410.0,
-      cartoes: 7190.0,
-      alimentacao: 1460.0,
-      reserva: 3300.0,
-      lazer: 1890.0,
-    },
-    {
-      key: '2026-07',
-      short: 'Jul',
-      full: 'Julho 2026',
-      moradia: 7420.0,
-      cartoes: 7620.0,
-      alimentacao: 1580.0,
-      reserva: 3300.0,
-      lazer: 2600.0,
-    },
-    {
-      key: '2026-08',
-      short: 'Ago',
-      full: 'Agosto 2026',
-      moradia: 7510.0,
-      cartoes: 7450.0,
-      alimentacao: 1490.0,
-      reserva: 3350.0,
-      lazer: 2600.0,
-    },
-    {
-      key: '2026-09',
-      short: 'Set',
-      full: 'Setembro 2026',
-      moradia: 7600.0,
-      cartoes: 8120.0,
-      alimentacao: 1620.0,
-      reserva: 3350.0,
-      lazer: 2810.0,
-    },
-    {
-      key: '2026-10',
-      short: 'Out',
-      full: 'Outubro 2026',
-      moradia: 7580.0,
-      cartoes: 7390.0,
-      alimentacao: 1470.0,
-      reserva: 3350.0,
-      lazer: 2510.0,
-    },
-    {
-      key: '2026-11',
-      short: 'Nov',
-      full: 'Novembro 2026',
-      moradia: 7640.0,
-      cartoes: 7780.0,
-      alimentacao: 1540.0,
-      reserva: 3350.0,
-      lazer: 2450.0,
-    },
-    {
-      key: '2026-12',
-      short: 'Dez',
-      full: 'Dezembro 2026',
-      moradia: decMoradia,
-      cartoes: decCartoes,
-      alimentacao: decAlimentacao,
-      reserva: decReserva,
-      lazer: decOthersPersonal,
-    },
-  ];
-
-  return rawMonths.map((m) => {
-    const totalSpent = roundCents(
-      m.moradia + m.cartoes + m.alimentacao + m.reserva + m.lazer
-    );
-    const leftover = roundCents(Math.max(0, userSalary - totalSpent));
-    return {
-      monthKey: m.key,
-      monthLabel: m.short,
-      fullMonthLabel: m.full,
-      income: userSalary,
-      moradia: m.moradia,
-      cartoes: m.cartoes,
-      alimentacao: m.alimentacao,
-      reserva: m.reserva,
-      lazer: m.lazer,
-      totalSpent,
-      leftover,
-    };
-  });
+  return realPoints;
 }
 
 export function filterAndZoomExpenseSeries(
@@ -1020,6 +750,25 @@ export function filterAndZoomExpenseSeries(
   ];
   const selectedCats =
     options.activeCategories.length > 0 ? options.activeCategories : allCats;
+
+  if (series.length === 0) {
+    return {
+      points: [],
+      windowTotal: 0,
+      windowAverage: 0,
+      peakMonth: { label: '—', amount: 0 },
+      lowestMonth: { label: '—', amount: 0 },
+      momDeltaPct: 0,
+      yAxisMax: 1000,
+      categoryTotals: {
+        moradia: { amount: 0, pct: 0 },
+        cartoes: { amount: 0, pct: 0 },
+        alimentacao: { amount: 0, pct: 0 },
+        reserva: { amount: 0, pct: 0 },
+        lazer: { amount: 0, pct: 0 },
+      },
+    };
+  }
 
   const safeStart = Math.max(0, Math.min(options.startIndex, series.length - 1));
   const safeEnd = Math.max(safeStart, Math.min(options.endIndex, series.length - 1));
@@ -1063,8 +812,8 @@ export function filterAndZoomExpenseSeries(
   const windowAverage =
     points.length > 0 ? roundCents(windowTotal / points.length) : 0;
 
-  let peakMonth = { label: points[0]?.monthLabel || 'Dez', amount: points[0]?.filteredTotal || 0 };
-  let lowestMonth = { label: points[0]?.monthLabel || 'Jan', amount: points[0]?.filteredTotal || 0 };
+  let peakMonth = { label: points[0]?.monthLabel || '—', amount: points[0]?.filteredTotal || 0 };
+  let lowestMonth = { label: points[0]?.monthLabel || '—', amount: points[0]?.filteredTotal || 0 };
 
   for (const p of points) {
     if (p.filteredTotal >= peakMonth.amount) {
@@ -1083,7 +832,7 @@ export function filterAndZoomExpenseSeries(
       : 0;
 
   const zoomScale = options.zoomScale && options.zoomScale > 0 ? options.zoomScale : 1;
-  const rawMax = Math.max(1000, ...points.map((p) => p.filteredTotal));
+  const rawMax = Math.max(100, ...points.map((p) => p.filteredTotal));
   const yAxisMax = roundCents(Math.max(rawMax * 0.65, (rawMax * 1.12) / zoomScale));
 
   const grandAllCatSum = Math.max(

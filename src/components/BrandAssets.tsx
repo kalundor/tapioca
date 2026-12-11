@@ -11,10 +11,15 @@ export function SectionEyebrow({
 }) {
   return (
     <div className="inline-flex items-center gap-2 font-eyebrow">
+      <span className={light ? 'text-[#0E2A12]' : 'text-[#0E4D2A] dark:text-[#79C70D]'}>
+        {code}
+      </span>
       <span
         aria-hidden="true"
-        className="w-2 h-2 rounded-full bg-[#79C70D] shrink-0"
-      />
+        className={light ? 'text-[#0E2A12]/40' : 'text-[#4D6250]/40 dark:text-[#B5CEBC]/40'}
+      >
+        /
+      </span>
       <span
         className={
           light
@@ -22,7 +27,7 @@ export function SectionEyebrow({
             : 'text-[#4D6250] dark:text-[#B5CEBC]'
         }
       >
-        {code} · {label}
+        {label}
       </span>
     </div>
   );
@@ -195,7 +200,7 @@ export function EmptyStateVaultIllustration({
 }) {
   return (
     <div
-      className={`inline-flex items-center justify-center rounded-3xl bg-[#FFFCF5] dark:bg-[#0E4D2A] border border-[#FFB81C]/45 dark:border-[#FFB81C]/40 p-2 shrink-0 ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 ${className}`}
     >
       <img
         src={
@@ -204,7 +209,7 @@ export function EmptyStateVaultIllustration({
             : '/assets/aistudio/Mascote_Tapioca_Sorridente_e049c6ad.png'
         }
         alt="Mascote Tapioca Pay"
-        className="w-full h-full object-contain"
+        className="w-full h-full object-contain drop-shadow-sm"
       />
     </div>
   );

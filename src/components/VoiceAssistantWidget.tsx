@@ -14,6 +14,7 @@ import {
   AudioLines,
   ArrowRight,
   Loader2,
+  RotateCcw,
 } from 'lucide-react';
 import {
   formatBRL,
@@ -55,12 +56,14 @@ interface VoiceAssistantWidgetProps {
   ) => void;
 }
 
-const QUICK_AI_PROMPTS = [
-  'Resuma todo o meu mês, o saldo livre e o Pix da Larissa',
-  'Adicione uma despesa Mercado de R$ 145 hoje dividida 50/50',
-  'Crie uma meta Viagem 2027 de R$ 4.000 com aporte R$ 300/mês',
-  'Abra o estúdio de gráficos e fluxo para eu analisar os custos',
-];
+function buildQuickPrompts(partnerFirstName: string) {
+  return [
+    `Resuma todo o meu mês, o saldo livre e o Pix de ${partnerFirstName}`,
+    'Adicione uma despesa Mercado de R$ 145 hoje dividida 50/50',
+    'Crie uma meta Viagem 2027 de R$ 4.000 com aporte R$ 300/mês',
+    'Abra o estúdio de gráficos e fluxo para eu analisar os custos',
+  ];
+}
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -118,17 +121,44 @@ export function VoiceAssistantWidget({
     totalPayable: initialPredicted.userHouseShare + initialPredicted.personalBillsTotal,
   });
 
-  const [messages, setMessages] = useState<ConversationMessage[]>([
-    {
+  const userFirstName = (profile.displayName || 'Titular').trim().split(' ')[0] || 'Titular';
+  const partnerFirstName = (profile.partnerName || 'Parceira').trim().split(' ')[0] || 'Parceira';
+  const quickAiPrompts = buildQuickPrompts(partnerFirstName);
+
+  const makeWelcomeMessage = useCallback(
+    (pred: ReturnType<typeof calculatePredictedBalance>): ConversationMessage => ({
       id: 'welcome-copilot',
       role: 'assistant',
-      text: `Olá, ${profile.displayName.split(' ')[0]}! Sou o Copiloto AI do Tapioca Pay. Posso resumir suas contas Pluggy, simular cortes, criar lançamentos e metas ou navegar pelo app. Hoje sua sobra prevista é R$ ${formatBRL(
-        initialPredicted.predictedLeftover
-      )} (${initialPredicted.predictedLeftoverPct}% livre). Digite, escolha um atalho ou use o microfone!`,
+      text: `Olá, ${userFirstName}! Sou o Copiloto AI do Tapioca Pay. Posso resumir suas contas Pluggy, simular cortes, criar lançamentos e metas ou navegar pelo app. Hoje sua sobra prevista é R$ ${formatBRL(
+        pred.predictedLeftover
+      )} (${pred.predictedLeftoverPct}% livre). Digite, escolha um atalho ou use o microfone!`,
       timestamp: 'Agora',
       mode: 'chat_ai',
-    },
+    }),
+    [userFirstName]
+  );
+
+  const [messages, setMessages] = useState<ConversationMessage[]>(() => [
+    makeWelcomeMessage(initialPredicted),
   ]);
+
+  useEffect(() => {
+    const nextPred = calculatePredictedBalance(profile, bills);
+    const nextSplit = calculateHouseSplit(bills);
+    setSqlSnapshot({
+      predictedLeftover: nextPred.predictedLeftover,
+      totalHouseBills: nextSplit.totalHouseBills,
+      pixSettlementAmount: nextSplit.pixSettlementAmount,
+      housingCostSolo: nextSplit.eachShare50,
+      totalPayable: nextPred.userHouseShare + nextPred.personalBillsTotal,
+    });
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === 'welcome-copilot') {
+        return [makeWelcomeMessage(nextPred)];
+      }
+      return prev;
+    });
+  }, [profile, bills, makeWelcomeMessage]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -627,28 +657,43 @@ export function VoiceAssistantWidget({
       variant="dialog"
       containerClassName="flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="bento-card bg-[#FFFCF5] dark:bg-[#0B120E] w-full max-w-2xl rounded-t-2xl sm:rounded-2xl border border-[#E2D8C2] dark:border-[#1B2820] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="glass-card w-full max-w-2xl rounded-t-[28px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
         {/* TOP COPILOT HEADER */}
-        <div className="p-4 sm:p-5 bg-[#0B130F] border-b border-[#1B2820] text-[#F2F6F0] flex items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 bg-[#08331B] text-[#FBF6EA] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                 isMicStreaming || isModelSpeaking || isRecordingNote
-                  ? 'bg-[#8CE02C] text-[#0B130F]'
-                  : 'bg-white/[0.08] text-[#8CE02C]'
+                  ? 'bg-[#79C70D] text-[#0E2A12]'
+                  : 'bg-[#0E4D2A] text-[#79C70D]'
               }`}
             >
               <Bot className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-editorial text-base sm:text-lg font-bold tracking-tight truncate">
-                Copiloto Tapioca <span className="text-[#8CE02C] font-extrabold">AI</span>
+              <h2 className="font-editorial text-base sm:text-lg font-extrabold tracking-tight leading-snug">
+                Copiloto Tapioca <span className="text-[#79C70D]">AI</span>
               </h2>
-              <p className="text-[11px] text-[#8B9B8E] mt-0.5 truncate">{statusMessage}</p>
+              <p className="text-[11px] text-[#B5CEBC] mt-0.5 leading-snug">{statusMessage}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {messages.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const freshPred = calculatePredictedBalance(profile, bills);
+                  setMessages([makeWelcomeMessage(freshPred)]);
+                  setStatusMessage('Conversa reiniciada · Pronto para novo comando');
+                }}
+                aria-label="Limpar histórico da conversa"
+                title="Limpar conversa"
+                className="w-11 h-11 sm:w-10 sm:h-10 rounded-2xl bg-[#0C3E22] hover:bg-[#0E4D2A] text-[#FBF6EA] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -657,15 +702,15 @@ export function VoiceAssistantWidget({
               }}
               aria-label={isMuted ? 'Ativar leitura em voz' : 'Silenciar leitura em voz'}
               title={isMuted ? 'Ativar leitura em áudio' : 'Áudio silenciado'}
-              className="w-9 h-9 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-11 h-11 sm:w-10 sm:h-10 rounded-2xl bg-[#0C3E22] hover:bg-[#0E4D2A] text-[#FBF6EA] flex items-center justify-center transition-colors cursor-pointer"
             >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#8CE02C]" />}
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#79C70D]" />}
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Fechar copiloto AI"
-              className="w-9 h-9 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-11 h-11 sm:w-10 sm:h-10 rounded-2xl bg-[#0C3E22] hover:bg-[#0E4D2A] text-[#FBF6EA] flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -673,7 +718,7 @@ export function VoiceAssistantWidget({
         </div>
 
         {/* LIVE METRIC STRIP + MODE SWITCH */}
-        <div className="px-4 py-2.5 bg-[#F1F3F2] dark:bg-[#090C0B] border-b border-[#E4E7E5] dark:border-[#1B231F] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="px-4 py-3 bg-[#F2EAD7]/75 dark:bg-[#0C3E22]/85 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <AnimatedSegmentedControl
             options={[
               { id: 'chat', label: 'Chat & Ações AI', icon: <Bot className="w-3.5 h-3.5" /> },
@@ -685,10 +730,10 @@ export function VoiceAssistantWidget({
             ariaLabel="Modo do copiloto"
           />
 
-          <div className="flex flex-wrap items-center gap-3 font-display-num tabular-nums text-[#0B130F] dark:text-[#F2F6F0]">
+          <div className="flex flex-wrap items-center gap-3 font-display-num tabular-nums text-[#0E2A12] dark:text-[#FBF6EA]">
             <span>
               Sobra:{' '}
-              <strong className="text-[#3F8A0E] dark:text-[#8CE02C]">
+              <strong className="text-[#0E4D2A] dark:text-[#79C70D]">
                 R$ {formatBRL(sqlSnapshot.predictedLeftover)}
               </strong>
             </span>
@@ -702,14 +747,14 @@ export function VoiceAssistantWidget({
         </div>
 
         {copilotTab === 'live' && (
-          <div className="p-3.5 sm:p-4 border-b border-[#E4E7E5] dark:border-[#1B231F] flex items-center justify-between gap-3 bg-white dark:bg-[#0D1210]">
+          <div className="p-4 flex flex-wrap items-center justify-between gap-3 bg-[#FFFCF5]/90 dark:bg-[#08331B]/90">
             <button
               type="button"
               onClick={toggleMicrophoneLive}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 xbox-tile cursor-pointer ${
                 isMicStreaming
-                  ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                  : 'bg-[#0B130F] dark:bg-[#8CE02C] hover:opacity-90 text-white dark:text-[#060807]'
+                  ? 'bg-[#C83E2B] text-white'
+                  : 'bg-[#79C70D] text-[#0E2A12]'
               }`}
             >
               {isMicStreaming ? (
@@ -719,13 +764,13 @@ export function VoiceAssistantWidget({
                 </>
               ) : (
                 <>
-                  <Mic className="w-4 h-4 text-[#8CE02C] dark:text-[#060807]" />
+                  <Mic className="w-4 h-4 text-[#0E2A12]" />
                   <span>Iniciar Conversa por Voz (PT-BR)</span>
                 </>
               )}
             </button>
 
-            <div className="text-[11px] text-[#5C6660] dark:text-[#8C9891]">
+            <div className="text-[11px] text-[#4D6250] dark:text-[#B5CEBC]">
               {isMicStreaming
                 ? 'Capturando áudio 16kHz ao vivo'
                 : isLiveConnected
@@ -736,7 +781,7 @@ export function VoiceAssistantWidget({
         )}
 
         {/* CONVERSATION TRANSCRIPT & ACTION CARDS */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F7F8F7] dark:bg-[#080B09] min-h-[210px] max-h-[340px]">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FBF6EA]/75 dark:bg-[#08331B]/80 min-h-[160px] sm:max-h-[360px]">
           {messages.map((m) => (
             <motion.div
               key={m.id}
@@ -746,12 +791,12 @@ export function VoiceAssistantWidget({
               className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
             >
               <div
-                className={`max-w-[88%] rounded-xl px-4 py-3 text-xs leading-relaxed ${
+                className={`max-w-[88%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-[#0B130F] dark:bg-[#19221D] text-white rounded-br-xs'
+                    ? 'bg-[#0E4D2A] text-[#FBF6EA] rounded-br-sm'
                     : m.isError
-                      ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-900 rounded-bl-xs'
-                      : 'bg-white dark:bg-[#0D1210] text-[#0B110E] dark:text-[#F3F5F4] border border-[#E4E7E5] dark:border-[#1B231F] rounded-bl-xs'
+                      ? 'bg-[#C83E2B]/12 dark:bg-[#F9735B]/15 text-[#C83E2B] dark:text-[#F9735B] rounded-bl-sm'
+                      : 'glass-card text-[#0E2A12] dark:text-[#FBF6EA] rounded-bl-sm'
                 }`}
               >
                 <div className="flex items-center justify-between gap-3 mb-1 text-[10px] opacity-75">
@@ -763,15 +808,15 @@ export function VoiceAssistantWidget({
                 <p className="whitespace-pre-line">{m.text}</p>
 
                 {m.actions && m.actions.length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-[#E4E7E5] dark:border-[#1B231F] space-y-1.5">
+                  <div className="mt-2.5 pt-2 border-t border-[#0E4D2A]/10 dark:border-[#FBF6EA]/10 space-y-1.5">
                     {m.actions.map((act, idx) => (
                       <div
                         key={`${act.tool}-${idx}`}
-                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EAF5D8] dark:bg-[#16271D] text-[#0B110E] dark:text-[#8CE02C] text-[11px]"
+                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#79C70D]/20 text-[#0E4D2A] dark:text-[#79C70D] text-[11px]"
                       >
-                        <span className="flex items-center gap-1.5 font-semibold truncate">
+                        <span className="flex items-center gap-1.5 font-bold">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{act.label}</span>
+                          <span>{act.label}</span>
                         </span>
                         <span className="font-display-num tabular-nums text-[10px] shrink-0 opacity-85">
                           {act.detail}
@@ -786,15 +831,15 @@ export function VoiceAssistantWidget({
 
           {isLoadingTurn && (
             <div className="flex items-start">
-              <div className="px-4 py-2.5 rounded-xl bg-white dark:bg-[#0D1210] border border-[#E4E7E5] dark:border-[#1B231F] text-xs text-[#5C6660] dark:text-[#8C9891] flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#56AD17] dark:text-[#8CE02C]" />
+              <div className="px-4 py-2.5 rounded-2xl glass-card text-xs text-[#4D6250] dark:text-[#B5CEBC] flex items-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0E4D2A] dark:text-[#79C70D]" />
                 <span>Consultando Open Finance &amp; executando com Gemini...</span>
               </div>
             </div>
           )}
 
           {(liveInputTranscript || liveOutputTranscript) && (
-            <div className="p-3 rounded-xl bg-[#EAF5D8] dark:bg-[#16271D] border border-[#8CE02C]/30 text-xs text-[#0B110E] dark:text-[#F3F5F4]">
+            <div className="p-3.5 rounded-2xl bg-[#79C70D]/15 text-xs text-[#0E2A12] dark:text-[#FBF6EA]">
               {liveInputTranscript && (
                 <div>
                   <strong>Ouvindo:</strong> {liveInputTranscript}
@@ -811,18 +856,18 @@ export function VoiceAssistantWidget({
         </div>
 
         {/* QUICK ACTIONS & INPUT + VOICE NOTE RECORDER */}
-        <div className="p-4 pb-safe bg-white dark:bg-[#0D1210] border-t border-[#E4E7E5] dark:border-[#1B231F] space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            {QUICK_AI_PROMPTS.map((q) => (
+        <div className="p-4 pb-safe bg-[#FFFCF5]/90 dark:bg-[#0C3E22]/90 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {quickAiPrompts.map((q) => (
               <button
                 key={q}
                 type="button"
                 disabled={isLoadingTurn}
                 onClick={() => handleSendChatPrompt(q)}
-                className="min-h-[36px] text-left px-3 py-1.5 rounded-lg border border-[#E4E7E5] dark:border-[#1B231F] bg-[#F7F8F7] dark:bg-[#111714] hover:border-[#0B130F]/30 dark:hover:border-[#8CE02C]/40 text-[11px] font-medium text-[#0B110E] dark:text-[#F3F5F4] transition-colors flex items-center justify-between gap-2 truncate cursor-pointer"
+                className="min-h-[44px] sm:min-h-[38px] text-left px-3 py-2 rounded-xl glass-row xbox-tile text-[11px] font-semibold text-[#0E2A12] dark:text-[#FBF6EA] flex items-center justify-between gap-2 cursor-pointer"
               >
-                <span className="truncate">{q}</span>
-                <ArrowRight className="w-3 h-3 text-[#56AD17] dark:text-[#8CE02C] shrink-0" />
+                <span className="leading-snug">{q}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#0E4D2A] dark:text-[#79C70D] shrink-0" />
               </button>
             ))}
           </div>
@@ -845,10 +890,10 @@ export function VoiceAssistantWidget({
                   ? 'Clique para finalizar e transcrever'
                   : 'Ditar comando ou anotação pelo microfone'
               }
-              className={`min-h-[44px] px-3 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+              className={`min-h-[44px] px-3.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer xbox-tile ${
                 isRecordingNote
-                  ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                  : 'bg-[#F1F3F2] dark:bg-[#111714] border border-[#E4E7E5] dark:border-[#1B231F] text-[#0B110E] dark:text-[#8CE02C] hover:bg-[#E4E7E5]'
+                  ? 'bg-[#C83E2B] text-white'
+                  : 'glass-row text-[#0E4D2A] dark:text-[#79C70D]'
               }`}
             >
               {isTranscribingNote ? (
@@ -868,15 +913,15 @@ export function VoiceAssistantWidget({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Peça um resumo, crie despesa/meta ou diga o que fazer..."
-              className="flex-1 min-h-[44px] px-3.5 py-2 text-xs rounded-lg border border-[#E4E7E5] dark:border-[#1B231F] bg-[#F7F8F7] dark:bg-[#111714] text-[#0B110E] dark:text-white"
+              className="flex-1 min-h-[44px] px-3.5 py-2 text-xs rounded-2xl glass-row text-[#0E2A12] dark:text-[#FBF6EA] placeholder:text-[#4D6250]/75 dark:placeholder:text-[#B5CEBC]/65 focus:outline-none"
             />
 
             <button
               type="submit"
               disabled={isLoadingTurn || !inputText.trim()}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-[#0B130F] dark:bg-[#8CE02C] hover:opacity-90 disabled:opacity-50 text-white dark:text-[#060807] text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-2xl bg-[#79C70D] hover:bg-[#6FB70B] disabled:opacity-50 text-[#0E2A12] text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer xbox-tile"
             >
-              <Send className="w-3.5 h-3.5 text-[#8CE02C] dark:text-[#060807]" />
+              <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Enviar</span>
             </button>
           </form>

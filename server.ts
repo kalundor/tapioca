@@ -547,6 +547,18 @@ async function startServer() {
       executionStatus === 'USER_AUTHORIZATION_NOT_GRANTED' ||
       errorCode.includes('INVALID_CREDENTIALS');
 
+    if (errorCode.includes('MEU_PLUGGY')) {
+      return {
+        needsReconnect: false,
+        actionType: null,
+        isUpdating: false,
+        status: status || 'UPDATED',
+        executionStatus: executionStatus || 'SUCCESS',
+        lastUpdatedAt,
+        message: null,
+      };
+    }
+
     if (isMfa) {
       return {
         needsReconnect: true,
@@ -773,8 +785,18 @@ async function startServer() {
       };
     }
 
-    // Manual update via PATCH /items/{id}
-    if (options.forcePatch) {
+    // Identify connector 200 / MeuPluggy to never call PATCH /items/{id}
+    const connectorId = Number(itemData?.connector?.id ?? itemData?.connectorId ?? 0);
+    const connectorName = String(itemData?.connector?.name || '').toLowerCase().trim();
+    let isMeuPluggy =
+      connectorId === 200 ||
+      connectorName === 'meupluggy' ||
+      connectorName === 'meu pluggy' ||
+      connectorName.includes('meupluggy') ||
+      cleanId.toLowerCase() === '33115539-9017-4732-b3d2-4d23c9caa164';
+
+    // Manual update via PATCH /items/{id} (NEVER for connectorId 200 / MeuPluggy)
+    if (options.forcePatch && !isMeuPluggy) {
       if (!initialState.isUpdating) {
         const patchRes = await fetch(`https://api.pluggy.ai/items/${encodeURIComponent(cleanId)}`, {
           method: 'PATCH',
@@ -802,6 +824,13 @@ async function startServer() {
           ) {
             rateLimited409 = true;
             itemData = await fetchItem();
+          } else if (
+            patchErrText.includes('MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED') ||
+            (patchRes.status === 400 && patchErrText.includes('MEU_PLUGGY'))
+          ) {
+            // Expected: MeuPluggy items are updated via app and daily schedule
+            isMeuPluggy = true;
+            itemData = await fetchItem();
           } else {
             throw new Error(
               `Falha ao solicitar atualização na Pluggy (${patchRes.status}): ${patchErrText}`
@@ -810,8 +839,8 @@ async function startServer() {
         }
       }
 
-      // Poll GET /items/{id} until status leaves UPDATING (only when not 409 rate-limited)
-      if (!rateLimited409) {
+      // Poll GET /items/{id} until status leaves UPDATING (only when not 409 rate-limited and not MeuPluggy)
+      if (!rateLimited409 && !isMeuPluggy) {
         let attempts = 0;
         const maxAttempts = 12; // ~21s cap so UI remains responsive
         while (String(itemData?.status || '').toUpperCase() === 'UPDATING' && attempts < maxAttempts) {
@@ -841,6 +870,7 @@ async function startServer() {
           needsReconnect: true,
           actionType: postPatchState.actionType,
           rateLimited409: false,
+          isMeuPluggy: false,
           itemStatus: postPatchState.status,
           executionStatus: postPatchState.executionStatus,
           lastUpdatedAt: postPatchState.lastUpdatedAt,
@@ -856,14 +886,51 @@ async function startServer() {
     const realLastUpdatedAt =
       itemData?.lastUpdatedAt || itemData?.updatedAt || new Date().toISOString();
 
-    const accRes = await fetch(
-      `https://api.pluggy.ai/accounts?itemId=${encodeURIComponent(cleanId)}`,
-      { headers }
-    );
+    const formatPtBrFullTimestamp = (iso: string | null | undefined): string => {
+      if (!iso) return 'data indisponível';
+      try {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return 'data indisponível';
+        const dStr = d.toLocaleDateString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          timeZone: 'America/Sao_Paulo',
+        });
+        const tStr = d.toLocaleTimeString('pt-BR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'America/Sao_Paulo',
+        });
+        return `${dStr} às ${tStr}`;
+      } catch {
+        const d = new Date(iso);
+        return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+      }
+    };
+
+    let accountsFetchOk = false;
     let accounts: any[] = [];
-    if (accRes.ok) {
-      const accJson = (await accRes.json()) as any;
-      accounts = accJson?.results || [];
+    try {
+      const accRes = await fetch(
+        `https://api.pluggy.ai/accounts?itemId=${encodeURIComponent(cleanId)}`,
+        { headers }
+      );
+      if (accRes.ok) {
+        const accJson = (await accRes.json()) as any;
+        if (Array.isArray(accJson?.results)) {
+          const seenAccIds = new Set<string>();
+          accounts = accJson.results.filter((a: any) => {
+            const key = String(a?.id || '');
+            if (!key || seenAccIds.has(key)) return false;
+            seenAccIds.add(key);
+            return true;
+          });
+          accountsFetchOk = true;
+        }
+      }
+    } catch {
+      accountsFetchOk = false;
     }
 
     // Derive real bank name when connector is MeuPluggy
@@ -884,7 +951,8 @@ async function startServer() {
       }
     }
 
-    // Fetch real investments (CDBs / RDBs)
+    // Fetch real investments (CDBs / RDBs / fundos) with partial-read protection
+    let investmentsFetchOk = false;
     let investments: any[] = [];
     try {
       const invRes = await fetch(
@@ -893,12 +961,22 @@ async function startServer() {
       );
       if (invRes.ok) {
         const invJson = (await invRes.json()) as any;
-        investments = invJson?.results || [];
+        if (Array.isArray(invJson?.results)) {
+          const seenInvIds = new Set<string>();
+          investments = invJson.results.filter((inv: any) => {
+            const key = String(inv?.id || '');
+            if (!key || seenInvIds.has(key)) return false;
+            seenInvIds.add(key);
+            return true;
+          });
+          investmentsFetchOk = true;
+        }
       }
     } catch {
-      // Continue if no investments
+      investmentsFetchOk = false;
     }
 
+    let transactionsPartialFail = false;
     const allTransactions: Array<{
       id: string;
       description: string;
@@ -936,11 +1014,19 @@ async function startServer() {
               accountName: accLabel,
             });
           }
+        } else {
+          transactionsPartialFail = true;
         }
       } catch {
-        // Continue if an account has no transactions yet
+        transactionsPartialFail = true;
       }
     }
+
+    const partialRead = !accountsFetchOk || !investmentsFetchOk || transactionsPartialFail;
+    const syncFullStr = formatPtBrFullTimestamp(realLastUpdatedAt);
+    const meuPluggyMessage = isMeuPluggy
+      ? `Item MeuPluggy: atualização diária pelo app MeuPluggy. Último sync em ${syncFullStr}.`
+      : null;
 
     const savedSummary = await saveRealPluggyItemData(uid, {
       itemId: cleanId,
@@ -951,7 +1037,17 @@ async function startServer() {
       executionStatus: itemData?.executionStatus || 'SUCCESS',
       needsReconnect: false,
       needsActionType: null,
-      statusMessage: rateLimited409 ? 'Já atualizado recentemente' : null,
+      statusMessage: isMeuPluggy
+        ? meuPluggyMessage
+        : rateLimited409
+          ? 'Já atualizado recentemente'
+          : null,
+      accountsFetchOk,
+      investmentsFetchOk,
+      partialRead,
+      partialReadMessage: partialRead
+        ? 'Leitura parcial na Pluggy — último valor conhecido mantido.'
+        : null,
       accounts: accounts.map((a: any) => ({
         id: a.id,
         name: a.name,
@@ -963,7 +1059,7 @@ async function startServer() {
       investments: investments.map((inv: any) => ({
         id: inv.id,
         name: inv.name,
-        balance: Number(inv.balance || 0),
+        balance: Number(inv.balance ?? inv.amount ?? 0),
         type: inv.type,
         subtype: inv.subtype,
         rate: inv.rate ?? null,
@@ -977,9 +1073,22 @@ async function startServer() {
     return {
       ...savedSummary,
       itemId: cleanId,
+      isMeuPluggy,
+      connectorId,
       rateLimited409,
-      code: rateLimited409 ? 'CLIENT_IS_UPDATING_BEFORE_ALLOWED_FREQUENCY' : undefined,
-      message: rateLimited409 ? 'Já atualizado recentemente' : 'Sincronizado com sucesso',
+      partialRead,
+      code: isMeuPluggy
+        ? 'MEU_PLUGGY_DAILY_UPDATE'
+        : rateLimited409
+          ? 'CLIENT_IS_UPDATING_BEFORE_ALLOWED_FREQUENCY'
+          : undefined,
+      message: isMeuPluggy
+        ? meuPluggyMessage
+        : rateLimited409
+          ? 'Já atualizado recentemente'
+          : partialRead
+            ? 'Leitura parcial — mantendo último valor conhecido'
+            : 'Sincronizado com sucesso',
       needsReconnect: false,
       actionType: null,
       itemStatus: itemData?.status || 'UPDATED',
@@ -1105,7 +1214,9 @@ async function startServer() {
         if (summary.institutionName) institutions.push(summary.institutionName);
       }
 
+      const anyMeuPluggy = itemResults.some((r) => r.isMeuPluggy);
       const anyRateLimited409 = itemResults.some((r) => r.rateLimited409);
+      const anyPartialRead = itemResults.some((r) => Boolean(r.partialRead));
       const reconnectItem = itemResults.find((r) => r.needsReconnect) || null;
       const latestUpdatedAt =
         itemResults
@@ -1114,18 +1225,53 @@ async function startServer() {
           .sort()
           .pop() || new Date().toISOString();
 
+      const meuPluggyItem = itemResults.find((r) => r.isMeuPluggy);
+      const formatFullPtBr = (iso: string): string => {
+        try {
+          const d = new Date(iso);
+          const dStr = d.toLocaleDateString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'America/Sao_Paulo',
+          });
+          const tStr = d.toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: 'America/Sao_Paulo',
+          });
+          return `${dStr} às ${tStr}`;
+        } catch {
+          const d = new Date(iso);
+          return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+        }
+      };
+      const formattedSyncFull = formatFullPtBr(latestUpdatedAt);
+      const defaultMeuPluggyMsg = `Item MeuPluggy: atualização diária pelo app MeuPluggy. Último sync em ${formattedSyncFull}.`;
+
       return res.json({
         status: reconnectItem
           ? 'needs_reconnect'
-          : anyRateLimited409
-            ? 'rate_limited_409'
-            : 'connected_live_api',
+          : anyMeuPluggy
+            ? 'meu_pluggy_daily'
+            : anyRateLimited409
+              ? 'rate_limited_409'
+              : 'connected_live_api',
         importedItems: listToSync.length,
         importedAccounts: totalAccounts,
         importedInvestments: totalInvestments,
         importedTransactions: totalTransactions,
         institutionName: institutions.join(', '),
         owner: slotOwner,
+        isMeuPluggy: anyMeuPluggy,
+        partialRead: anyPartialRead,
+        message: anyMeuPluggy
+          ? (meuPluggyItem?.message || defaultMeuPluggyMsg)
+          : anyRateLimited409
+            ? 'Já atualizado recentemente'
+            : anyPartialRead
+              ? 'Leitura parcial — mantendo último valor conhecido'
+              : 'Sincronizado com sucesso',
         rateLimited409: anyRateLimited409,
         needsReconnect: Boolean(reconnectItem),
         reconnectItem,

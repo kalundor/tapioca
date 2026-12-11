@@ -16,24 +16,56 @@ import {
   X,
   ArrowRight,
   Receipt,
+  Tag,
+  Landmark,
 } from 'lucide-react';
-import { formatBRL, type BillItem } from '../utils/financeMath';
+import { formatBRL, cleanTxDescription, type BillItem } from '../utils/financeMath';
 import type { TransactionRecord } from './CashFlowReportsView';
+import type { CreditCardRecord } from './OverviewView';
+import type { PluggyConnectionSlot } from './CardsPluggyView';
 import { EditorialModalShell } from './MotionPrimitives';
 
-type AppSection = 'overview' | 'cashflow' | 'cards' | 'house' | 'savings' | 'income' | 'workspace';
+type AppSection =
+  | 'overview'
+  | 'ledger'
+  | 'cashflow'
+  | 'flow'
+  | 'simulate'
+  | 'alerts'
+  | 'couple'
+  | 'cards'
+  | 'house'
+  | 'savings'
+  | 'income'
+  | 'workspace';
 
 interface CommandPaletteModalProps {
   isOpen: boolean;
   onClose: () => void;
   bills: BillItem[];
   transactions: TransactionRecord[];
+  accountSlots?: PluggyConnectionSlot[];
+  creditCards?: CreditCardRecord[];
   darkMode: boolean;
   onToggleTheme: () => void;
   onNavigate: (sec: AppSection) => void;
   onOpenNewBill: () => void;
   onOpenCopilot: () => void;
   onQuickSyncPluggy: () => void;
+  onOpenLedgerWithSearch?: (query: string) => void;
+  onOpenCardInvoice?: (card: CreditCardRecord) => void;
+}
+
+interface SearchResultItem {
+  id: string;
+  group: 'actions' | 'accounts' | 'categories' | 'bills' | 'transactions';
+  label: string;
+  sublabel?: string;
+  hint?: string;
+  kbd?: string;
+  rightText?: string;
+  icon: React.ReactNode;
+  run: () => void;
 }
 
 export function CommandPaletteModal({
@@ -41,31 +73,38 @@ export function CommandPaletteModal({
   onClose,
   bills,
   transactions,
+  accountSlots = [],
+  creditCards = [],
   darkMode,
   onToggleTheme,
   onNavigate,
   onOpenNewBill,
   onOpenCopilot,
   onQuickSyncPluggy,
+  onOpenLedgerWithSearch,
+  onOpenCardInvoice,
 }: CommandPaletteModalProps) {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<Record<number, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     if (isOpen) {
       setQuery('');
+      setActiveIndex(0);
       setTimeout(() => inputRef.current?.focus(), 40);
     }
   }, [isOpen]);
 
-  const actions = useMemo(
+  const actions = useMemo<SearchResultItem[]>(
     () => [
       {
         id: 'act-copilot',
-        label: 'Abrir Copiloto Tapioca AI (Gemini & Microfone)',
+        group: 'actions',
+        label: 'Abrir Copiloto Tapioca AI (Gemini & Voz)',
         hint: 'Chat & Voz',
-        kbd: '',
-        icon: <Bot className="w-4 h-4 text-[#3F8A0E] dark:text-[#8CE02C]" />,
+        icon: <Bot className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D]" />,
         run: () => {
           onClose();
           onOpenCopilot();
@@ -73,10 +112,11 @@ export function CommandPaletteModal({
       },
       {
         id: 'act-bill',
+        group: 'actions',
         label: 'Adicionar Nova Despesa ou Conta',
         hint: 'Lançamento',
         kbd: 'N',
-        icon: <Plus className="w-4 h-4 text-[#3F8A0E] dark:text-[#8CE02C]" />,
+        icon: <Plus className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D]" />,
         run: () => {
           onClose();
           onOpenNewBill();
@@ -84,10 +124,10 @@ export function CommandPaletteModal({
       },
       {
         id: 'act-sync',
+        group: 'actions',
         label: 'Sincronizar Contas Pluggy (Alan & Larissa)',
         hint: 'Open Finance',
-        kbd: '',
-        icon: <RefreshCw className="w-4 h-4 text-[#3F8A0E] dark:text-[#8CE02C]" />,
+        icon: <RefreshCw className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D]" />,
         run: () => {
           onClose();
           onQuickSyncPluggy();
@@ -95,12 +135,16 @@ export function CommandPaletteModal({
       },
       {
         id: 'act-theme',
+        group: 'actions',
         label: darkMode
-          ? 'Mudar para Tema Claro (Pérola de Tapioca)'
-          : 'Mudar para Tema Escuro (Floresta Profunda)',
+          ? 'Mudar para Tema Claro (Creme #FBF6EA)'
+          : 'Mudar para Tema Escuro (Floresta #08331B)',
         hint: 'Aparência',
-        kbd: '',
-        icon: darkMode ? <Sun className="w-4 h-4 text-[#8CE02C]" /> : <Moon className="w-4 h-4 text-[#3F8A0E]" />,
+        icon: darkMode ? (
+          <Sun className="w-4 h-4 text-[#79C70D]" />
+        ) : (
+          <Moon className="w-4 h-4 text-[#0E4D2A]" />
+        ),
         run: () => {
           onToggleTheme();
           onClose();
@@ -108,8 +152,9 @@ export function CommandPaletteModal({
       },
       {
         id: 'nav-overview',
-        label: 'Ir para Visão Geral & Saldos',
-        hint: 'Geral',
+        group: 'actions',
+        label: 'Visão Geral & Saldo Consolidado',
+        hint: '01 / Geral',
         kbd: '1',
         icon: <LayoutGrid className="w-4 h-4" />,
         run: () => {
@@ -118,9 +163,38 @@ export function CommandPaletteModal({
         },
       },
       {
+        id: 'nav-ledger',
+        group: 'actions',
+        label: 'Extrato Completo Open Finance',
+        hint: '02 / Extrato',
+        kbd: 'E',
+        icon: <Receipt className="w-4 h-4" />,
+        run: () => {
+          if (onOpenLedgerWithSearch) {
+            onOpenLedgerWithSearch(query.trim());
+          } else {
+            onNavigate('ledger');
+          }
+          onClose();
+        },
+      },
+      {
+        id: 'nav-couple',
+        group: 'actions',
+        label: 'Divisão do Casal 50/50 & Acerto Pix',
+        hint: '03 / Casal',
+        kbd: 'C',
+        icon: <Building2 className="w-4 h-4" />,
+        run: () => {
+          onNavigate('couple');
+          onClose();
+        },
+      },
+      {
         id: 'nav-cashflow',
-        label: 'Abrir Fluxo de Caixa, Mapa D3, Planilha & Simulador CDI',
-        hint: 'Geral',
+        group: 'actions',
+        label: 'Gráficos de Gastos & Mapa D3 de Categorias',
+        hint: '04 / Gráficos',
         kbd: '2',
         icon: <BarChart3 className="w-4 h-4" />,
         run: () => {
@@ -129,9 +203,22 @@ export function CommandPaletteModal({
         },
       },
       {
+        id: 'nav-flow',
+        group: 'actions',
+        label: 'Fluxo Mensal & Matriz Orçamentária',
+        hint: '05 / Fluxo',
+        kbd: 'F',
+        icon: <BarChart3 className="w-4 h-4" />,
+        run: () => {
+          onNavigate('flow');
+          onClose();
+        },
+      },
+      {
         id: 'nav-cards',
-        label: 'Gerenciar Conexões Pluggy (2 Contas) & Cartões',
-        hint: 'Geral',
+        group: 'actions',
+        label: 'Cartões & Conexões Open Finance',
+        hint: '06 / Cartões',
         kbd: '3',
         icon: <CreditCard className="w-4 h-4" />,
         run: () => {
@@ -141,8 +228,9 @@ export function CommandPaletteModal({
       },
       {
         id: 'nav-house',
-        label: 'Abrir Casa & Contas 50/50',
-        hint: 'Casal',
+        group: 'actions',
+        label: 'Contas da Casa & Vencimentos',
+        hint: '07 / Contas',
         kbd: '4',
         icon: <Building2 className="w-4 h-4" />,
         run: () => {
@@ -152,8 +240,9 @@ export function CommandPaletteModal({
       },
       {
         id: 'nav-savings',
-        label: 'Ver Reservas CDB & Metas',
-        hint: 'Patrimônio',
+        group: 'actions',
+        label: 'Metas do Casal & Investimentos CDB',
+        hint: '08 / Metas',
         kbd: '5',
         icon: <PiggyBank className="w-4 h-4" />,
         run: () => {
@@ -162,9 +251,34 @@ export function CommandPaletteModal({
         },
       },
       {
+        id: 'nav-simulate',
+        group: 'actions',
+        label: 'Simulador What-If & Rendimento CDI',
+        hint: '09 / Simular',
+        kbd: 'S',
+        icon: <BarChart3 className="w-4 h-4" />,
+        run: () => {
+          onNavigate('simulate');
+          onClose();
+        },
+      },
+      {
+        id: 'nav-alerts',
+        group: 'actions',
+        label: 'Alertas & Tetos de Gastos por Categoria',
+        hint: '10 / Alertas',
+        kbd: 'A',
+        icon: <BarChart3 className="w-4 h-4" />,
+        run: () => {
+          onNavigate('alerts');
+          onClose();
+        },
+      },
+      {
         id: 'nav-income',
-        label: 'Ajustar Renda & Divisão do Casal',
-        hint: 'Casal',
+        group: 'actions',
+        label: 'Ajustes de Renda & Regras de Rateio',
+        hint: '11 / Ajustes',
         kbd: '6',
         icon: <Wallet className="w-4 h-4" />,
         run: () => {
@@ -174,8 +288,9 @@ export function CommandPaletteModal({
       },
       {
         id: 'nav-workspace',
-        label: 'Abrir Integrações Google Workspace (Sheets, Calendar, Drive)',
-        hint: 'Ecossistema',
+        group: 'actions',
+        label: 'Google Workspace Hub (Sheets, Drive, Calendar)',
+        hint: '12 / Workspace',
         kbd: '7',
         icon: <Share2 className="w-4 h-4" />,
         run: () => {
@@ -184,25 +299,301 @@ export function CommandPaletteModal({
         },
       },
     ],
-    [darkMode, onClose, onNavigate, onOpenCopilot, onOpenNewBill, onQuickSyncPluggy, onToggleTheme]
+    [
+      darkMode,
+      onClose,
+      onNavigate,
+      onOpenCopilot,
+      onOpenLedgerWithSearch,
+      onOpenNewBill,
+      onQuickSyncPluggy,
+      onToggleTheme,
+      query,
+    ]
   );
 
   const q = query.trim().toLowerCase();
-  const filteredActions = actions.filter(
-    (a) => !q || a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q)
+
+  // Dynamic accounts & credit cards search
+  const accountItems = useMemo<SearchResultItem[]>(() => {
+    const items: SearchResultItem[] = [];
+    for (const slot of accountSlots) {
+      if (slot.status !== 'connected') continue;
+      const text = `${slot.ownerName} ${slot.institutionName} ${slot.roleLabel}`.toLowerCase();
+      if (q && !text.includes(q)) continue;
+      items.push({
+        id: `slot-${slot.slot}`,
+        group: 'accounts',
+        label: `${slot.institutionName} (${slot.ownerName})`,
+        sublabel: `${slot.accountsCount} conta(s) · Open Finance`,
+        rightText: `R$ ${formatBRL(slot.totalBalance)}`,
+        icon: <Landmark className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D]" />,
+        run: () => {
+          onNavigate('cards');
+          onClose();
+        },
+      });
+    }
+    for (const card of creditCards) {
+      const text = `${card.name} ${card.owner === 'partner' ? 'larissa' : 'alan'} cartao fatura`.toLowerCase();
+      if (q && !text.includes(q)) continue;
+      items.push({
+        id: `card-${card.id}`,
+        group: 'accounts',
+        label: card.name,
+        sublabel: `Fatura · Venc. ${card.dueDate}`,
+        rightText: `R$ ${formatBRL(card.currentInvoice)}`,
+        icon: <CreditCard className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D]" />,
+        run: () => {
+          onClose();
+          if (onOpenCardInvoice) {
+            onOpenCardInvoice(card);
+          } else {
+            onNavigate('cards');
+          }
+        },
+      });
+    }
+    return items.slice(0, q ? 6 : 3);
+  }, [accountSlots, creditCards, onClose, onNavigate, onOpenCardInvoice, q]);
+
+  // Dynamic categories from real transactions
+  const categoryItems = useMemo<SearchResultItem[]>(() => {
+    if (!q) return [];
+    const map = new Map<string, { total: number; count: number }>();
+    for (const tx of transactions) {
+      const cat = (tx.category || 'Outros').trim();
+      if (!cat.toLowerCase().includes(q)) continue;
+      const cur = map.get(cat) || { total: 0, count: 0 };
+      cur.total += Math.abs(tx.amount);
+      cur.count += 1;
+      map.set(cat, cur);
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[1].total - a[1].total)
+      .slice(0, 4)
+      .map(([cat, info]) => ({
+        id: `cat-${cat}`,
+        group: 'categories',
+        label: `Categoria: ${cat}`,
+        sublabel: `${info.count} lançamento(s) — abrir no extrato`,
+        rightText: `R$ ${formatBRL(info.total)}`,
+        icon: <Tag className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D]" />,
+        run: () => {
+          if (onOpenLedgerWithSearch) {
+            onOpenLedgerWithSearch(cat);
+          } else {
+            onNavigate('cashflow');
+          }
+          onClose();
+        },
+      }));
+  }, [onClose, onNavigate, onOpenLedgerWithSearch, q, transactions]);
+
+  const filteredActions = useMemo(
+    () =>
+      actions.filter(
+        (a) =>
+          !q ||
+          a.label.toLowerCase().includes(q) ||
+          (a.hint || '').toLowerCase().includes(q)
+      ),
+    [actions, q]
   );
-  const filteredBills = q
-    ? bills.filter((b) => b.title.toLowerCase().includes(q)).slice(0, 4)
-    : [];
-  const filteredTxs = q
-    ? transactions
-        .filter(
-          (t) =>
-            t.description.toLowerCase().includes(q) ||
-            t.accountName.toLowerCase().includes(q)
-        )
-        .slice(0, 4)
-    : [];
+
+  const filteredBills = useMemo<SearchResultItem[]>(() => {
+    if (!q) return [];
+    return bills
+      .filter((b) => b.title.toLowerCase().includes(q))
+      .slice(0, 5)
+      .map((b) => ({
+        id: `bill-${b.id}`,
+        group: 'bills',
+        label: b.title,
+        sublabel: `${b.isShared ? '50/50 Casal' : 'Individual'} · Dia ${b.dueDay}`,
+        rightText: `R$ ${formatBRL(b.amount)}`,
+        icon: <Receipt className="w-3.5 h-3.5 text-[#0E4D2A] dark:text-[#79C70D]" />,
+        run: () => {
+          onNavigate('house');
+          onClose();
+        },
+      }));
+  }, [bills, onClose, onNavigate, q]);
+
+  const filteredTxs = useMemo<SearchResultItem[]>(() => {
+    if (!q) return [];
+    return transactions
+      .filter((t) => {
+        const clean = cleanTxDescription(t.description).toLowerCase();
+        return (
+          clean.includes(q) ||
+          t.description.toLowerCase().includes(q) ||
+          t.accountName.toLowerCase().includes(q) ||
+          t.category.toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 6)
+      .map((tx) => {
+        const clean = cleanTxDescription(tx.description);
+        return {
+          id: `tx-${tx.id}`,
+          group: 'transactions',
+          label: clean,
+          sublabel: `${tx.accountName} · ${tx.category} · ${tx.date}`,
+          rightText: `R$ ${formatBRL(Math.abs(tx.amount))}`,
+          icon: <Receipt className="w-3.5 h-3.5 text-[#0E4D2A] dark:text-[#79C70D]" />,
+          run: () => {
+            if (onOpenLedgerWithSearch) {
+              onOpenLedgerWithSearch(clean);
+            } else {
+              onNavigate('ledger');
+            }
+            onClose();
+          },
+        };
+      });
+  }, [onClose, onNavigate, onOpenLedgerWithSearch, q, transactions]);
+
+  const flatItems = useMemo(
+    () => [
+      ...filteredActions,
+      ...accountItems,
+      ...categoryItems,
+      ...filteredBills,
+      ...filteredTxs,
+    ],
+    [accountItems, categoryItems, filteredActions, filteredBills, filteredTxs]
+  );
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [q]);
+
+  useEffect(() => {
+    if (activeIndex >= flatItems.length && flatItems.length > 0) {
+      setActiveIndex(flatItems.length - 1);
+    }
+  }, [activeIndex, flatItems.length]);
+
+  useEffect(() => {
+    const el = itemRefs.current[activeIndex];
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex]);
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+      return;
+    }
+    if (flatItems.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % flatItems.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + flatItems.length) % flatItems.length);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setActiveIndex(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setActiveIndex(flatItems.length - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = flatItems[activeIndex] || flatItems[0];
+      target?.run();
+    }
+  };
+
+  let runningIndex = 0;
+
+  const renderGroup = (title: string, items: SearchResultItem[], bordered: boolean) => {
+    if (items.length === 0) return null;
+    return (
+      <div
+        className={`space-y-1 ${
+          bordered ? 'pt-2 border-t border-[#0E4D2A]/10 dark:border-[#FBF6EA]/10' : ''
+        }`}
+      >
+        <div className="px-2.5 py-1 font-eyebrow text-[10px] text-[#4D6250] dark:text-[#B5CEBC]">
+          {title}
+        </div>
+        {items.map((item) => {
+          const idx = runningIndex++;
+          const isSelected = idx === activeIndex;
+          return (
+            <button
+              key={item.id}
+              ref={(node) => {
+                itemRefs.current[idx] = node;
+              }}
+              type="button"
+              onMouseEnter={() => setActiveIndex(idx)}
+              onClick={item.run}
+              className={`w-full min-h-[44px] px-3 py-2 rounded-2xl flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-[#79C70D] text-[#0E2A12] shadow-sm'
+                  : 'hover:bg-[#F2EAD7]/85 dark:hover:bg-[#08331B]/85 text-[#0E2A12] dark:text-[#FBF6EA]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className={isSelected ? 'text-[#0E2A12]' : ''}>{item.icon}</span>
+                <span className="min-w-0">
+                  <span className="block font-bold leading-snug">{item.label}</span>
+                  {item.sublabel && (
+                    <span
+                      className={`block text-[11px] ${
+                        isSelected
+                          ? 'text-[#0E2A12]/80'
+                          : 'text-[#4D6250] dark:text-[#B5CEBC]'
+                      }`}
+                    >
+                      {item.sublabel}
+                    </span>
+                  )}
+                </span>
+              </span>
+
+              <span className="text-[11px] shrink-0 flex items-center gap-2">
+                {item.rightText ? (
+                  <span
+                    className={`font-display-num tabular-nums font-extrabold ${
+                      isSelected ? 'text-[#0E2A12]' : 'text-[#0E4D2A] dark:text-[#79C70D]'
+                    }`}
+                  >
+                    {item.rightText}
+                  </span>
+                ) : (
+                  <>
+                    <span className={isSelected ? 'text-[#0E2A12]/80 font-semibold' : 'text-[#4D6250] dark:text-[#B5CEBC]'}>
+                      {item.hint}
+                    </span>
+                    {item.kbd ? (
+                      <kbd
+                        className={`font-code text-[10px] px-2 py-0.5 rounded-lg font-bold ${
+                          isSelected
+                            ? 'bg-[#0E2A12] text-[#79C70D]'
+                            : 'glass-row text-[#0E4D2A] dark:text-[#79C70D]'
+                        }`}
+                      >
+                        {item.kbd}
+                      </kbd>
+                    ) : (
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    )}
+                  </>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
     <EditorialModalShell
@@ -210,130 +601,70 @@ export function CommandPaletteModal({
       onClose={onClose}
       ariaLabel="Busca rápida e paleta de comandos"
       variant="palette"
-      containerClassName="flex items-start justify-center p-4 pt-16 sm:pt-24"
+      containerClassName="flex items-start justify-center p-2.5 pt-4 sm:p-4 sm:pt-20 overflow-y-auto"
     >
-      <div className="bento-card w-full max-w-xl bg-[#FFFCF5] dark:bg-[#0B120E] rounded-2xl border border-[#E2D8C2] dark:border-[#1B2820] shadow-2xl overflow-hidden">
-        <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3] dark:bg-[#080E0B]">
-          <Search className="w-4 h-4 text-[#3F8A0E] dark:text-[#8CE02C] shrink-0" />
+      <div className="glass-card w-full max-w-xl rounded-[26px] shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col">
+        <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-[#F2EAD7]/75 dark:bg-[#08331B]/75 shrink-0">
+          <Search className="w-4 h-4 text-[#0E4D2A] dark:text-[#79C70D] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
-              if (e.key === 'Enter' && filteredActions.length > 0) {
-                filteredActions[0].run();
-              }
-            }}
-            placeholder="Buscar lançamento, saltar para tela (1–7), chamar Copiloto AI..."
-            className="flex-1 bg-transparent text-sm text-[#0B130F] dark:text-[#F2F6F0] placeholder:text-[#787462] dark:placeholder:text-[#6B7B6E] focus:outline-none"
+            onKeyDown={handleInputKeyDown}
+            placeholder="Buscar contas, lançamentos ou telas..."
+            aria-label="Buscar em todo o Tapioca Pay"
+            className="flex-1 min-w-0 min-h-[40px] bg-transparent text-sm text-[#0E2A12] dark:text-[#FBF6EA] placeholder:text-[#4D6250] dark:placeholder:text-[#B5CEBC]/70 focus:outline-none"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              aria-label="Limpar busca"
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-[11px] font-bold text-[#4D6250] hover:text-[#0E2A12] dark:text-[#B5CEBC] dark:hover:text-[#FBF6EA] cursor-pointer shrink-0"
+            >
+              Limpar
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar busca"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5F5D4D] hover:text-[#0B130F] dark:text-[#8B9B8E] dark:hover:text-white cursor-pointer"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-[#4D6250] hover:text-[#0E2A12] dark:text-[#B5CEBC] dark:hover:text-[#FBF6EA] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2.5 space-y-3 text-xs">
-          {filteredActions.length > 0 && (
-            <div className="space-y-1">
-              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#787462] dark:text-[#6B7B6E]">
-                Ações &amp; Navegação Direta
-              </div>
-              {filteredActions.map((act) => (
-                <button
-                  key={act.id}
-                  type="button"
-                  onClick={act.run}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl hover:bg-[#EDE5D3]/80 dark:hover:bg-[#111A14] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5 font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate">
-                    {act.icon}
-                    <span className="truncate">{act.label}</span>
-                  </span>
-                  <span className="text-[11px] text-[#5F5D4D] dark:text-[#8B9B8E] shrink-0 flex items-center gap-2">
-                    <span>{act.hint}</span>
-                    {act.kbd ? (
-                      <kbd className="font-code text-[10px] px-1.5 py-0.5 rounded-md bg-[#F5EFE3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1F2E24] text-[#0B130F] dark:text-[#8CE02C]">
-                        {act.kbd}
-                      </kbd>
-                    ) : (
-                      <ArrowRight className="w-3 h-3" />
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3 space-y-3 text-xs">
+          {renderGroup('Módulos & Ações', filteredActions, false)}
+          {renderGroup('Contas & Cartões Conectados', accountItems, filteredActions.length > 0)}
+          {renderGroup('Categorias', categoryItems, filteredActions.length + accountItems.length > 0)}
+          {renderGroup(
+            'Contas da Casa',
+            filteredBills,
+            filteredActions.length + accountItems.length + categoryItems.length > 0
+          )}
+          {renderGroup(
+            'Lançamentos Open Finance',
+            filteredTxs,
+            filteredActions.length + accountItems.length + categoryItems.length + filteredBills.length > 0
           )}
 
-          {filteredBills.length > 0 && (
-            <div className="space-y-1 pt-2 border-t border-[#E2D8C2] dark:border-[#1B2820]">
-              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#787462] dark:text-[#6B7B6E]">
-                Contas Encontradas
-              </div>
-              {filteredBills.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => {
-                    onNavigate('house');
-                    onClose();
-                  }}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-[#EDE5D3]/80 dark:hover:bg-[#111A14] flex items-center justify-between gap-2 text-left cursor-pointer"
-                >
-                  <span className="flex items-center gap-2 font-medium text-[#0B130F] dark:text-[#F2F6F0] truncate">
-                    <Receipt className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
-                    <span className="truncate">{b.title}</span>
-                  </span>
-                  <span className="font-display-num tabular-nums font-bold text-[#0B130F] dark:text-[#8CE02C] shrink-0">
-                    R$ {formatBRL(b.amount)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {filteredTxs.length > 0 && (
-            <div className="space-y-1 pt-2 border-t border-[#E2D8C2] dark:border-[#1B2820]">
-              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#787462] dark:text-[#6B7B6E]">
-                Movimentações Open Finance
-              </div>
-              {filteredTxs.map((tx) => (
-                <button
-                  key={tx.id}
-                  type="button"
-                  onClick={() => {
-                    onNavigate('cards');
-                    onClose();
-                  }}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-[#EDE5D3]/80 dark:hover:bg-[#111A14] flex items-center justify-between gap-2 text-left cursor-pointer"
-                >
-                  <span className="truncate font-medium text-[#0B130F] dark:text-[#F2F6F0]">
-                    {tx.description} · <span className="text-[#5F5D4D] dark:text-[#8B9B8E]">{tx.accountName}</span>
-                  </span>
-                  <span className="font-display-num tabular-nums font-bold text-[#0B130F] dark:text-[#F2F6F0] shrink-0">
-                    R$ {formatBRL(tx.amount)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {filteredActions.length === 0 && filteredBills.length === 0 && filteredTxs.length === 0 && (
-            <div className="py-8 text-center text-[#5F5D4D] dark:text-[#8B9B8E]">
+          {flatItems.length === 0 && (
+            <div className="py-8 text-center text-[#4D6250] dark:text-[#B5CEBC]">
               Nenhum resultado encontrado para &ldquo;{query}&rdquo;.
             </div>
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/70 dark:bg-[#080E0B] flex items-center justify-between text-[10px] text-[#5F5D4D] dark:text-[#8B9B8E]">
-          <span>Atalhos: 1–7 telas · N novo lançamento · [ retrair menu</span>
-          <span>ESC fechar</span>
+        <div className="px-4 py-2.5 pb-safe bg-[#F2EAD7]/70 dark:bg-[#08331B]/70 flex items-center justify-between gap-2 text-[10px] text-[#4D6250] dark:text-[#B5CEBC] shrink-0">
+          <span className="hidden sm:inline">↑↓ navegar · Enter abrir · 1–7 telas · N nova conta</span>
+          <span className="sm:hidden">Toque em um resultado para abrir</span>
+          <span className="font-bold">ESC fechar</span>
         </div>
       </div>
     </EditorialModalShell>

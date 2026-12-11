@@ -54,10 +54,10 @@ const CATEGORY_CATALOG: Record<SpendingCategoryKey, CategoryMeta> = {
     id: 'alimentacao',
     label: 'Mercado & Padaria',
     shortLabel: 'Mercado',
-    fill: '#0F766E',
-    fillDark: '#14B8A6',
-    surfaceTint: 'rgba(15, 118, 110, 0.08)',
-    surfaceTintDark: 'rgba(20, 184, 166, 0.14)',
+    fill: '#0E4D2A',
+    fillDark: '#79C70D',
+    surfaceTint: 'rgba(14, 77, 42, 0.08)',
+    surfaceTintDark: 'rgba(121, 199, 13, 0.14)',
     textOnFill: '#FFFCF5',
     textOnFillDark: '#050906',
   },
@@ -109,10 +109,10 @@ const CATEGORY_CATALOG: Record<SpendingCategoryKey, CategoryMeta> = {
     id: 'reserva',
     label: 'Reservas & CDB',
     shortLabel: 'Reservas',
-    fill: '#115E59',
-    fillDark: '#2DD4BF',
-    surfaceTint: 'rgba(17, 94, 89, 0.08)',
-    surfaceTintDark: 'rgba(45, 212, 191, 0.16)',
+    fill: '#14532D',
+    fillDark: '#A3E635',
+    surfaceTint: 'rgba(20, 83, 45, 0.08)',
+    surfaceTintDark: 'rgba(163, 230, 53, 0.16)',
     textOnFill: '#FFFCF5',
     textOnFillDark: '#050906',
   },
@@ -295,6 +295,7 @@ export function CategorySpendingD3Map({
   const [selectedCategory, setSelectedCategory] = useState<SpendingCategoryKey | 'all'>('all');
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
 
   const canvasContainerRef = useRef<HTMLDivElement>(null);
@@ -382,7 +383,7 @@ export function CategorySpendingD3Map({
         : bill.category === 'savings'
           ? 'Investments'
           : 'Shopping',
-      date: `${bill.monthKey || '2026-11'}-${String(Math.min(28, Math.max(1, bill.dueDay))).padStart(2, '0')}`,
+      date: `${bill.monthKey || new Date().toISOString().slice(0, 7)}-${String(Math.min(28, Math.max(1, bill.dueDay))).padStart(2, '0')}`,
       accountName: bill.paidBy === 'partner' ? partnerName : 'Contas da Casa',
       source: 'bills',
       isRecurring: true,
@@ -661,11 +662,28 @@ export function CategorySpendingD3Map({
 
   const hasActiveFilter = selectedMonth !== 'all' || selectedCategory !== 'all' || activeNodeId !== null;
 
+  const activePeriodLabel =
+    selectedMonth === 'all'
+      ? 'Todos os meses'
+      : availableMonths.find((m) => m.monthKey === selectedMonth)?.label || selectedMonth;
+
+  const updateTooltipFromEvent = (clientX: number, clientY: number) => {
+    const el = canvasContainerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const maxX = Math.max(8, rect.width - 216);
+    const maxY = Math.max(8, rect.height - 96);
+    const x = Math.max(8, Math.min(maxX, clientX - rect.left + 12));
+    const y = Math.max(8, Math.min(maxY, clientY - rect.top - 12));
+    setTooltipPos({ x, y });
+  };
+
   const handleResetFilters = () => {
     setSelectedMonth('all');
     setSelectedCategory('all');
     setActiveNodeId(null);
     setHoveredNodeId(null);
+    setTooltipPos(null);
   };
 
   return (
@@ -679,18 +697,18 @@ export function CategorySpendingD3Map({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="font-broadsheet text-xl sm:text-2xl font-semibold text-[#0B130F] dark:text-[#F2F6F0] tracking-[-0.02em]">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] tracking-[-0.02em]">
               Mapa de Gastos por Categoria{' '}
-              <span className="font-accent-serif text-[#3F8A0E] dark:text-[#8CE02C] font-normal">
+              <span className="text-[#0E4D2A] dark:text-[#79C70D]">
                 {layoutMode === 'treemap' ? 'Treemap' : 'Círculos'}
               </span>
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-display-num tabular-nums text-[#5F5D4D] dark:text-[#8B9B8E]">
-              <Layers className="w-3 h-3 text-[#3F8A0E] dark:text-[#8CE02C]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-display-num tabular-nums text-[#4D6250] dark:text-[#B5CEBC]">
+              <Layers className="w-3 h-3 text-[#0E4D2A] dark:text-[#79C70D]" />
               D3.js · {filteredTxs.length} lançamentos
             </span>
           </div>
-          <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] mt-1">
+          <p className="text-xs text-[#4D6250] dark:text-[#B5CEBC] mt-1">
             Hierarquia interativa por categoria e estabelecimento com filtros dinâmicos de mês e grupo
           </p>
         </div>
@@ -722,9 +740,9 @@ export function CategorySpendingD3Map({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EDE5D3] dark:bg-[#111A14] border border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E] dark:hover:border-[#8CE02C] text-xs font-semibold text-[#0B130F] dark:text-[#F2F6F0] flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-2xl glass-row hover:bg-[#79C70D] hover:text-[#0E2A12] text-xs font-bold text-[#0E2A12] dark:text-[#FBF6EA] flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Limpar</span>
             </button>
           )}
@@ -732,11 +750,11 @@ export function CategorySpendingD3Map({
       </div>
 
       {/* DYNAMIC FILTER CONTROLS: MONTH & CATEGORY */}
-      <div className="mt-5 pt-4 border-t border-[#E2D8C2] dark:border-[#1B2820] space-y-2.5">
+      <div className="mt-5 pt-4 border-t border-[#0E2A12]/8 dark:border-[#FBF6EA]/10 space-y-2.5">
         {/* Month filter row */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E] shrink-0 mr-1">
-            <Calendar className="w-3.5 h-3.5 text-[#3F8A0E] dark:text-[#8CE02C]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#4D6250] dark:text-[#B5CEBC] shrink-0 mr-1">
+            <Calendar className="w-3.5 h-3.5 text-[#0E4D2A] dark:text-[#79C70D]" />
             Mês
           </span>
 
@@ -748,10 +766,10 @@ export function CategorySpendingD3Map({
               setHoveredNodeId(null);
             }}
             aria-pressed={selectedMonth === 'all'}
-            className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold font-display-num tabular-nums whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl text-xs font-extrabold font-display-num tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               selectedMonth === 'all'
-                ? 'bg-[#0B130F] dark:bg-[#8CE02C] text-[#FFFCF5] dark:text-[#0B130F] border-[#0B130F] dark:border-[#8CE02C]'
-                : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
+                ? 'bg-[#79C70D] text-[#0E2A12]'
+                : 'glass-row text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
             }`}
           >
             Todos ({outflowTransactions.length})
@@ -769,10 +787,10 @@ export function CategorySpendingD3Map({
                   setHoveredNodeId(null);
                 }}
                 aria-pressed={active}
-                className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold font-display-num tabular-nums whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl text-xs font-extrabold font-display-num tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#8CE02C] text-[#0B130F] border-[#56AD17]'
-                    : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
+                    ? 'bg-[#79C70D] text-[#0E2A12]'
+                    : 'glass-row text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
                 }`}
               >
                 {m.label}
@@ -783,8 +801,8 @@ export function CategorySpendingD3Map({
 
         {/* Category filter row */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E] shrink-0 mr-1">
-            <Filter className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#4D6250] dark:text-[#B5CEBC] shrink-0 mr-1">
+            <Filter className="w-3.5 h-3.5 text-[#0E4D2A] dark:text-[#79C70D]" />
             Grupo
           </span>
 
@@ -796,10 +814,10 @@ export function CategorySpendingD3Map({
               setHoveredNodeId(null);
             }}
             aria-pressed={selectedCategory === 'all'}
-            className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               selectedCategory === 'all'
-                ? 'bg-[#0B130F] dark:bg-[#8CE02C] text-[#FFFCF5] dark:text-[#0B130F] border-[#0B130F] dark:border-[#8CE02C]'
-                : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#5F5D4D] dark:text-[#8B9B8E] border-[#E2D8C2] dark:border-[#1B2820] hover:text-[#0B130F] dark:hover:text-[#F2F6F0]'
+                ? 'bg-[#79C70D] text-[#0E2A12]'
+                : 'glass-row text-[#4D6250] dark:text-[#B5CEBC] hover:text-[#0E2A12] dark:hover:text-[#FBF6EA]'
             }`}
           >
             Todas
@@ -817,17 +835,17 @@ export function CategorySpendingD3Map({
                   setHoveredNodeId(null);
                 }}
                 aria-pressed={active}
-                className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#8CE02C] text-[#0B130F] border-[#56AD17]'
-                    : 'bg-[#F5EFE3] dark:bg-[#111A14] text-[#0B130F] dark:text-[#D5E0D7] border-[#E2D8C2] dark:border-[#1B2820] hover:border-[#3F8A0E]/50 dark:hover:border-[#8CE02C]/50'
+                    ? 'bg-[#79C70D] text-[#0E2A12]'
+                    : 'glass-row text-[#0E2A12] dark:text-[#FBF6EA]'
                 }`}
               >
                 <span
                   className="w-2 h-2 rounded-xs shrink-0"
                   style={{
                     backgroundColor: active
-                      ? '#0B130F'
+                      ? '#0E2A12'
                       : isDark
                         ? cat.meta.fillDark
                         : cat.meta.fill,
@@ -836,7 +854,7 @@ export function CategorySpendingD3Map({
                 <span>{cat.meta.shortLabel}</span>
                 <span
                   className={`font-display-num tabular-nums text-[10px] font-bold ${
-                    active ? 'text-[#0B130F]' : 'text-[#5F5D4D] dark:text-[#8B9B8E]'
+                    active ? 'text-[#0E2A12]' : 'text-[#4D6250] dark:text-[#B5CEBC]'
                   }`}
                 >
                   {cat.pct.toFixed(0)}%
@@ -852,20 +870,20 @@ export function CategorySpendingD3Map({
         {/* LEFT 8 COLS: RESPONSIVE D3 SVG CANVAS */}
         <div
           ref={canvasContainerRef}
-          className="xl:col-span-8 relative rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/85 dark:bg-[#080E0A] p-3 flex flex-col justify-between overflow-hidden min-h-[360px]"
+          className="xl:col-span-8 relative rounded-2xl glass-row p-3 sm:p-4 flex flex-col justify-between overflow-hidden min-h-[300px] sm:min-h-[360px]"
         >
           {filteredTxs.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4 space-y-3">
-              <p className="font-broadsheet text-lg font-semibold text-[#0B130F] dark:text-[#F2F6F0]">
+              <p className="text-lg font-extrabold text-[#0E2A12] dark:text-[#FBF6EA]">
                 Nenhum gasto encontrado neste filtro
               </p>
-              <p className="text-xs text-[#5F5D4D] dark:text-[#8B9B8E] max-w-sm">
+              <p className="text-xs text-[#4D6250] dark:text-[#B5CEBC] max-w-sm">
                 Ajuste o mês ou restaure todas as categorias para visualizar o mapa D3 completo.
               </p>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="min-h-[38px] px-4 py-2 rounded-xl bg-[#8CE02C] text-[#0B130F] text-xs font-bold cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-2xl bg-[#79C70D] hover:bg-[#6FB70B] text-[#0E2A12] text-xs font-extrabold cursor-pointer"
               >
                 Restaurar filtros
               </button>
@@ -901,13 +919,22 @@ export function CategorySpendingD3Map({
                     return (
                       <g
                         key={group.data.id}
-                        onClick={() =>
+                        onClick={(e) => {
                           setActiveNodeId((prev) =>
                             prev === group.data.id ? null : group.data.id
-                          )
-                        }
-                        onMouseEnter={() => setHoveredNodeId(group.data.id)}
-                        onMouseLeave={() => setHoveredNodeId(null)}
+                          );
+                          setHoveredNodeId(group.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
+                        }}
+                        onMouseEnter={(e) => {
+                          setHoveredNodeId(group.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
+                        }}
+                        onMouseMove={(e) => updateTooltipFromEvent(e.clientX, e.clientY)}
+                        onMouseLeave={() => {
+                          setHoveredNodeId(null);
+                          setTooltipPos(null);
+                        }}
                         className="cursor-pointer"
                       >
                         <rect
@@ -972,9 +999,18 @@ export function CategorySpendingD3Map({
                           setActiveNodeId((prev) =>
                             prev === leaf.data.id ? null : leaf.data.id
                           );
+                          setHoveredNodeId(leaf.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
                         }}
-                        onMouseEnter={() => setHoveredNodeId(leaf.data.id)}
-                        onMouseLeave={() => setHoveredNodeId(null)}
+                        onMouseEnter={(e) => {
+                          setHoveredNodeId(leaf.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
+                        }}
+                        onMouseMove={(e) => updateTooltipFromEvent(e.clientX, e.clientY)}
+                        onMouseLeave={() => {
+                          setHoveredNodeId(null);
+                          setTooltipPos(null);
+                        }}
                         className="cursor-pointer"
                       >
                         <rect
@@ -985,8 +1021,8 @@ export function CategorySpendingD3Map({
                           rx={6}
                           fill={fillBase}
                           fillOpacity={isFocused ? 1 : 0.92}
-                          stroke={isDark ? '#080E0A' : '#F5EFE3'}
-                          strokeWidth={isFocused ? 2.2 : 1.2}
+                          stroke={isFocused ? '#79C70D' : isDark ? '#080E0A' : '#F5EFE3'}
+                          strokeWidth={isFocused ? 2.4 : 1.2}
                         />
                         {showName && (
                           <text
@@ -1031,13 +1067,22 @@ export function CategorySpendingD3Map({
                     return (
                       <g
                         key={group.data.id}
-                        onClick={() =>
+                        onClick={(e) => {
                           setActiveNodeId((prev) =>
                             prev === group.data.id ? null : group.data.id
-                          )
-                        }
-                        onMouseEnter={() => setHoveredNodeId(group.data.id)}
-                        onMouseLeave={() => setHoveredNodeId(null)}
+                          );
+                          setHoveredNodeId(group.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
+                        }}
+                        onMouseEnter={(e) => {
+                          setHoveredNodeId(group.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
+                        }}
+                        onMouseMove={(e) => updateTooltipFromEvent(e.clientX, e.clientY)}
+                        onMouseLeave={() => {
+                          setHoveredNodeId(null);
+                          setTooltipPos(null);
+                        }}
                         className="cursor-pointer"
                       >
                         <circle
@@ -1089,9 +1134,18 @@ export function CategorySpendingD3Map({
                           setActiveNodeId((prev) =>
                             prev === leaf.data.id ? null : leaf.data.id
                           );
+                          setHoveredNodeId(leaf.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
                         }}
-                        onMouseEnter={() => setHoveredNodeId(leaf.data.id)}
-                        onMouseLeave={() => setHoveredNodeId(null)}
+                        onMouseEnter={(e) => {
+                          setHoveredNodeId(leaf.data.id);
+                          updateTooltipFromEvent(e.clientX, e.clientY);
+                        }}
+                        onMouseMove={(e) => updateTooltipFromEvent(e.clientX, e.clientY)}
+                        onMouseLeave={() => {
+                          setHoveredNodeId(null);
+                          setTooltipPos(null);
+                        }}
                         className="cursor-pointer"
                       >
                         <circle
@@ -1100,8 +1154,8 @@ export function CategorySpendingD3Map({
                           r={Math.max(2, leaf.r)}
                           fill={fillColor}
                           fillOpacity={isFocused ? 1 : 0.92}
-                          stroke={isDark ? '#080E0A' : '#F5EFE3'}
-                          strokeWidth={isFocused ? 2.2 : 1.2}
+                          stroke={isFocused ? '#79C70D' : isDark ? '#080E0A' : '#F5EFE3'}
+                          strokeWidth={isFocused ? 2.5 : 1.2}
                         />
                         {showLabel && (
                           <text
@@ -1137,20 +1191,45 @@ export function CategorySpendingD3Map({
               )}
             </motion.svg>
           )}
+
+          {hoveredNodeId && tooltipPos && inspectedInfo && (
+            <div
+              role="status"
+              style={{ left: tooltipPos.x, top: tooltipPos.y }}
+              className="absolute z-20 pointer-events-none max-w-[225px] px-3.5 py-2.5 rounded-2xl bg-[#08331B]/95 dark:bg-[#FFFCF5]/95 text-[#FBF6EA] dark:text-[#0E2A12] shadow-xl backdrop-blur-md space-y-1 text-xs"
+            >
+              <div className="flex items-center gap-1.5 font-extrabold leading-tight">
+                <span
+                  className="w-2.5 h-2.5 rounded-xs shrink-0"
+                  style={{ backgroundColor: isDark ? inspectedInfo.catMeta.fillDark : inspectedInfo.catMeta.fill }}
+                />
+                <span>{inspectedInfo.title}</span>
+              </div>
+              <div className="text-[11px] opacity-80">
+                {inspectedInfo.catMeta.shortLabel} · {activePeriodLabel}
+              </div>
+              <div className="font-display-num font-extrabold text-sm text-[#79C70D] dark:text-[#0E4D2A] tabular-nums">
+                R$ {formatBRL(inspectedInfo.value)}{' '}
+                <span className="text-[11px] font-semibold opacity-85">
+                  ({inspectedInfo.sharePct}% · {inspectedInfo.txCount}x)
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* RIGHT 4 COLS: LIVE INSPECTOR & TOP LAUNCHES */}
         <aside
           aria-label="Detalhes do filtro e categoria selecionada"
-          className="xl:col-span-4 rounded-xl border border-[#E2D8C2] dark:border-[#1B2820] bg-[#F5EFE3]/85 dark:bg-[#080E0A] p-4 sm:p-5 flex flex-col justify-between gap-4"
+          className="xl:col-span-4 rounded-2xl glass-row p-5 flex flex-col justify-between gap-4"
         >
           <div>
-            <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-[#E2D8C2] dark:border-[#1B2820]">
+            <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-[#0E2A12]/8 dark:border-[#FBF6EA]/10">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F5D4D] dark:text-[#8B9B8E]">
+                <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#4D6250] dark:text-[#B5CEBC]">
                   Total no recorte ativo
                 </div>
-                <div className="mt-1.5 font-display-num text-2xl sm:text-3xl font-extrabold text-[#0B130F] dark:text-[#F2F6F0] leading-none tabular-nums">
+                <div className="mt-1.5 font-display-num text-2xl sm:text-3xl font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] leading-none tabular-nums">
                   <NumberTicker
                     value={filteredTotal}
                     prefix="R$ "
@@ -1158,7 +1237,7 @@ export function CategorySpendingD3Map({
                   />
                 </div>
               </div>
-              <span className="text-[11px] font-display-num tabular-nums font-bold text-[#5F5D4D] dark:text-[#8B9B8E] shrink-0">
+              <span className="text-[11px] font-display-num tabular-nums font-bold text-[#4D6250] dark:text-[#B5CEBC] shrink-0">
                 {selectedMonth === 'all' ? 'Histórico' : formatMonthChip(selectedMonth)}
               </span>
             </div>
@@ -1167,7 +1246,7 @@ export function CategorySpendingD3Map({
               <div className="mt-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E]">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#4D6250] dark:text-[#B5CEBC]">
                       <span
                         className="w-2.5 h-2.5 rounded-xs shrink-0"
                         style={{
@@ -1176,30 +1255,30 @@ export function CategorySpendingD3Map({
                             : inspectedInfo.catMeta.fill,
                         }}
                       />
-                      <span className="truncate">
+                      <span>
                         {inspectedInfo.depthType === 'merchant'
                           ? `${inspectedInfo.catMeta.shortLabel} · Estabelecimento`
                           : 'Categoria em foco'}
                       </span>
                     </div>
-                    <h3 className="font-broadsheet text-lg font-semibold text-[#0B130F] dark:text-[#F2F6F0] truncate mt-0.5">
+                    <h3 className="text-lg font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] mt-0.5 leading-snug">
                       {inspectedInfo.title}
                     </h3>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="font-display-num text-lg font-extrabold text-[#0B130F] dark:text-[#F2F6F0] tabular-nums">
+                    <div className="font-display-num text-lg font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] tabular-nums">
                       R$ {formatBRL(inspectedInfo.value)}
                     </div>
-                    <div className="font-display-num tabular-nums text-[11px] font-bold text-[#3F8A0E] dark:text-[#8CE02C]">
+                    <div className="font-display-num tabular-nums text-[11px] font-bold text-[#0E4D2A] dark:text-[#79C70D]">
                       {inspectedInfo.sharePct.toFixed(1).replace('.', ',')}% do recorte
                     </div>
                   </div>
                 </div>
 
                 {/* Top matching transactions inside selected/hovered D3 node */}
-                <div className="pt-2.5 border-t border-[#E2D8C2] dark:border-[#1B2820]">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E] mb-2">
+                <div className="pt-2.5 border-t border-[#0E2A12]/8 dark:border-[#FBF6EA]/10">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4D6250] dark:text-[#B5CEBC] mb-2">
                     <span className="font-display-num tabular-nums">
                       Principais lançamentos ({inspectedInfo.txCount})
                     </span>
@@ -1207,7 +1286,7 @@ export function CategorySpendingD3Map({
                       <button
                         type="button"
                         onClick={() => setSelectedCategory(inspectedInfo.catMeta.id)}
-                        className="text-[#3F8A0E] dark:text-[#8CE02C] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 text-[#0E4D2A] dark:text-[#79C70D] hover:underline inline-flex items-center gap-0.5 cursor-pointer font-bold"
                       >
                         <span>Isolar</span>
                         <ArrowUpRight className="w-3 h-3" />
@@ -1215,21 +1294,21 @@ export function CategorySpendingD3Map({
                     )}
                   </div>
 
-                  <ul className="divide-y divide-[#E2D8C2]/70 dark:divide-[#1B2820] text-xs">
+                  <ul className="divide-y divide-[#0E2A12]/8 dark:divide-[#FBF6EA]/10 text-xs">
                     {inspectedInfo.sampleTxs.map((tx) => (
                       <li
                         key={tx.id}
                         className="py-2 flex items-center justify-between gap-2.5"
                       >
                         <div className="min-w-0">
-                          <div className="font-medium text-[#0B130F] dark:text-[#F2F6F0] truncate">
+                          <div className="font-semibold text-[#0E2A12] dark:text-[#FBF6EA]">
                             {cleanTxDescription(tx.description)}
                           </div>
-                          <div className="text-[10px] font-display-num tabular-nums text-[#5F5D4D] dark:text-[#8B9B8E] truncate">
+                          <div className="text-[10px] font-display-num tabular-nums text-[#4D6250] dark:text-[#B5CEBC]">
                             {tx.date} · {tx.accountName}
                           </div>
                         </div>
-                        <span className="font-display-num tabular-nums font-bold text-[#0B130F] dark:text-[#F2F6F0] whitespace-nowrap shrink-0">
+                        <span className="font-display-num tabular-nums font-extrabold text-[#0E2A12] dark:text-[#FBF6EA] whitespace-nowrap shrink-0">
                           R$ {formatBRL(Math.abs(tx.amount))}
                         </span>
                       </li>
@@ -1238,7 +1317,7 @@ export function CategorySpendingD3Map({
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-xs text-[#5F5D4D] dark:text-[#8B9B8E]">
+              <p className="mt-4 text-xs text-[#4D6250] dark:text-[#B5CEBC]">
                 Passe o mouse ou toque em qualquer bloco ou círculo para detalhar os lançamentos.
               </p>
             )}
@@ -1246,11 +1325,11 @@ export function CategorySpendingD3Map({
 
           {/* Quick Category Ranking Bar */}
           {categorySummaries.length > 0 && (
-            <div className="pt-3 border-t border-[#E2D8C2] dark:border-[#1B2820] space-y-2">
-              <div className="text-[11px] font-semibold text-[#5F5D4D] dark:text-[#8B9B8E]">
+            <div className="pt-3 border-t border-[#0E2A12]/8 dark:border-[#FBF6EA]/10 space-y-2">
+              <div className="text-[11px] font-semibold text-[#4D6250] dark:text-[#B5CEBC]">
                 Peso por categoria ({selectedMonth === 'all' ? 'Todos' : formatMonthChip(selectedMonth)})
               </div>
-              <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#E2D8C2] dark:bg-[#1B2820]">
+              <div className="h-2.5 w-full rounded-lg overflow-hidden flex bg-[#0E2A12]/10 dark:bg-[#FBF6EA]/12">
                 {categorySummaries.map((cat) => (
                   <button
                     key={cat.meta.id}
